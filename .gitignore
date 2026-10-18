@@ -1,0 +1,101 @@
+# ============================================================
+# Smart Plant (Flutter) - .gitignore  v1.1
+# Golden rule: commit SOURCE only. Anything a machine can
+# regenerate (SDKs, caches, build output) never gets committed.
+# ============================================================
+
+# ----- Secrets / keys (NEVER commit) -----
+.env
+.env.*
+*.pem
+*.keystore
+*.jks
+key.properties
+
+# ----- Miscellaneous (Flutter template) -----
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+.atom/
+.build/
+.buildlog/
+.history/
+.svn/
+migrate_working_dir/
+
+# ----- IntelliJ / Android Studio / VS Code -----
+*.iml
+*.ipr
+*.iws
+.idea/
+.vscode/
+.widget_preview/
+
+# ----- Flutter / Dart / Pub -----
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+**/build/
+**/doc/api/
+**/ios/Flutter/.last_build_id
+app.*.symbols
+app.*.map.json
+
+
+.dart_tool/
+.packages
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+.idea/
+# Java JDK files
+lib/oraclejdk-27/
+
+# ----- Android build & toolchain -----
+/android/app/debug
+/android/app/profile
+/android/app/release
+.gradle/
+**/.gradle/
+local.properties
+**/local.properties
+
+# ----- iOS build & toolchain -----
+**/ios/Pods/
+**/ios/.symlinks/
+**/ios/Flutter/Flutter.framework
+**/ios/Flutter/Flutter.podspec
+**/ios/ServiceDefinitions.json
+
+# ----- Flutter SDK (if ever cloned inside the project = the 2.9 GB culprit) -----
+flutter/
+flutter_sdk/
+
+# ----- Compiled app packages (big binaries -> use GitHub Releases instead) -----
+*.apk
+*.aab
+*.ipa
+*.dmg
+*.exe
+
+# ----- Node / Python caches (build tooling scripts) -----
+node_modules/
+__pycache__/
+.venv/
+venv/
+
+# ----- Duplicated archives (folders are already in the repo) -----
+*.zip
+*.tar.gz
+
+# ----- Workspace internal artifacts -----
+tool-results/
+probe_response.json
