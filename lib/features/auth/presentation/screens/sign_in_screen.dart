@@ -6,6 +6,7 @@ import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../application/auth_controller.dart';
+import '../widgets/auth_cta.dart';
 import '../widgets/social_button.dart';
 import '../widgets/sp_text_field.dart';
 
@@ -92,40 +93,26 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     return Scaffold(
       backgroundColor: SpColors.surface,
       body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) => SingleChildScrollView(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: constraints.maxHeight),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 480),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const _HeroSection(),
-                        const SizedBox(height: 20),
-                        _SignInCard(
-                          form: form,
-                          controller: controller,
-                          emailController: _emailController,
-                          passwordController: _passwordController,
-                          passwordFocus: _passwordFocus,
-                          onForgotPassword: () =>
-                              _showModuleStub('Forgot Password'),
-                          onApple: () => _showModuleStub('Apple Sign-In'),
-                          onGoogle: () => _showModuleStub('Google Sign-In'),
-                        ),
-                        const SizedBox(height: 20),
-                        const _SignUpFooter(),
-                      ],
-                    ),
-                  ),
-                ),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const _HeroSection(),
+              const SizedBox(height: 20),
+              _SignInCard(
+                form: form,
+                controller: controller,
+                emailController: _emailController,
+                passwordController: _passwordController,
+                passwordFocus: _passwordFocus,
+                onForgotPassword: () => _showModuleStub('Forgot Password'),
+                onApple: () => _showModuleStub('Apple Sign-In'),
+                onGoogle: () => _showModuleStub('Google Sign-In'),
               ),
-            ),
+              const SizedBox(height: 20),
+              const _SignUpFooter(),
+            ],
           ),
         ),
       ),
@@ -302,9 +289,16 @@ class _SignInCard extends StatelessWidget {
             onForgotPassword: onForgotPassword,
           ),
           const SizedBox(height: 8),
-          _PrimaryCta(status: form.status, onPressed: () => controller.submit()),
+          AuthCta(
+            label: 'Sign In',
+            submittingLabel: 'Connecting to Greenhouse...',
+            successLabel: 'Welcome, Elena!',
+            busy: form.status == SignInStatus.submitting,
+            success: form.status == SignInStatus.success,
+            onPressed: () => controller.submit(),
+          ),
           const SizedBox(height: 16),
-          const _OrDivider(),
+          const OrDivider(),
           const SizedBox(height: 10),
           SocialButton(
             label: 'Continue with Apple',
@@ -375,125 +369,6 @@ class _UtilityRow extends StatelessWidget {
             'Forgot Password?',
             style: SpTypography.labelLg
                 .copyWith(fontWeight: FontWeight.w700, color: SpColors.primary),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// The three-phase CTA: idle / submitting / success — a direct port of the
-/// prototype's JS button choreography ("Connecting to Greenhouse..." ->
-/// "Welcome, Elena!").
-class _PrimaryCta extends StatelessWidget {
-  const _PrimaryCta({required this.status, required this.onPressed});
-
-  final SignInStatus status;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final bool busy = status != SignInStatus.idle;
-    return PressScale(
-      pressedScale: 0.98,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        decoration: BoxDecoration(
-          color: SpColors.primary, // #0F5238 — the mock's dark forest green
-          borderRadius: BorderRadius.circular(24),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.12),
-              offset: const Offset(0, 4),
-              blurRadius: 10,
-            ),
-          ],
-        ),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(24),
-            onTap: busy ? null : onPressed,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  switch (status) {
-                    SignInStatus.idle => const SizedBox.shrink(),
-                    SignInStatus.submitting => const Padding(
-                        padding: EdgeInsets.only(right: 10),
-                        child: SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor:
-                                AlwaysStoppedAnimation(SpColors.onPrimary),
-                          ),
-                        ),
-                      ),
-                    SignInStatus.success => const Padding(
-                        padding: EdgeInsets.only(right: 10),
-                        child: Icon(
-                          Icons.check_circle,
-                          size: 18,
-                          color: SpColors.onPrimary,
-                        ),
-                      ),
-                  },
-                  Text(
-                    switch (status) {
-                      SignInStatus.idle => 'Sign In',
-                      SignInStatus.submitting => 'Connecting to Greenhouse...',
-                      SignInStatus.success => 'Welcome, Elena!',
-                    },
-                    style: SpTypography.labelLg
-                        .copyWith(color: SpColors.onPrimary),
-                  ),
-                  if (status == SignInStatus.idle) ...[
-                    const SizedBox(width: 8),
-                    const Icon(
-                      Icons.arrow_forward,
-                      size: 18,
-                      color: SpColors.onPrimary,
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Hairline divider with the centered "OR SIGN IN WITH" caption.
-class _OrDivider extends StatelessWidget {
-  const _OrDivider();
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        const Expanded(
-          child: SizedBox(
-            height: 1,
-            child: ColoredBox(color: SpColors.surfaceContainerHigh),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Text(
-            'OR SIGN IN WITH',
-            style: SpTypography.labelSm.copyWith(color: SpColors.outline),
-          ),
-        ),
-        const Expanded(
-          child: SizedBox(
-            height: 1,
-            child: ColoredBox(color: SpColors.surfaceContainerHigh),
           ),
         ),
       ],

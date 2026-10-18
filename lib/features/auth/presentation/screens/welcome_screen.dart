@@ -201,34 +201,20 @@ class _SlideContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) => SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            minHeight:
-                constraints.maxHeight > 40 ? constraints.maxHeight - 40 : 0,
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+      child: Column(
+        children: [
+          _HeroCard(slide: slide),
+          const SizedBox(height: 28),
+          OnboardingStepper(
+            page: page,
+            count: _kSlides.length,
+            onDotTap: onDotTap,
           ),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 560),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _HeroCard(slide: slide),
-                  const SizedBox(height: 28),
-                  OnboardingStepper(
-                    page: page,
-                    count: _kSlides.length,
-                    onDotTap: onDotTap,
-                  ),
-                  const SizedBox(height: 28),
-                  _Headline(slide: slide),
-                ],
-              ),
-            ),
-          ),
-        ),
+          const SizedBox(height: 28),
+          _Headline(slide: slide),
+        ],
       ),
     );
   }
