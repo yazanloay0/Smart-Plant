@@ -174,7 +174,7 @@ class _TelemetryPill extends StatelessWidget {
       // rounded-2xl, bg-surface-container-low/90, p-2.5
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: SpColors.surfaceContainerLow.withOpacity(0.90),
+        color: SpColors.surfaceContainerLow.withValues(alpha: 0.90),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
@@ -189,7 +189,7 @@ class _TelemetryPill extends StatelessWidget {
           Container(
             width: 1,
             height: 24,
-            color: SpColors.outlineVariant.withOpacity(0.50),
+            color: SpColors.outlineVariant.withValues(alpha: 0.50),
           ),
           Expanded(
             child: _TelemetryCell(

@@ -1,5 +1,3 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,81 +7,70 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../application/onboarding_controller.dart';
 import '../widgets/onboarding_stepper.dart';
-import '../widgets/plant_showcase_card.dart';
-import '../widgets/value_prop_badge.dart';
-import '../widgets/welcome_header.dart';
 
-/// Bundled design assets (extracted from the Stitch export renders).
+/// Bundled design asset (see assets/images/ and the README's asset section).
 ///
 /// The original HTML hot-linked `lh3.googleusercontent.com` URLs, but those
 /// links are session-bound and expire (they now return HTTP 403), which made
 /// the pictures disappear. Local assets load instantly, work offline and
-/// never 404. Regenerate with scripts/extract_welcome_assets.py.
+/// never 404.
 const String _kMontyAsset = 'assets/images/monty_deliciosa.jpg';
 const String _kLogoAsset = 'assets/images/logo_smart_planet.png';
-const String _kAvatarAsset = 'assets/images/avatar_elena.png';
 
 /// Copy for one page of the welcome carousel. Page 1 is the designed screen;
 /// pages 2-3 extend the same layout across the care and store story beats.
 class _SlideData {
   const _SlideData({
-    required this.chipText,
     required this.titleLead,
     required this.titleAccent,
-    required this.body,
     required this.moisture,
     required this.light,
   });
 
-  final String chipText;
-
   /// Headline is split so the accent word renders in brand green (`font-black`).
   final String titleLead;
   final String titleAccent;
-  final String body;
 
-  /// Telemetry pill values shown on the showcase card.
+  /// Telemetry values shown under the hero photo.
   final String moisture;
   final String light;
 }
 
 const List<_SlideData> _kSlides = [
   _SlideData(
-    chipText: '🌿 Botany meets Intelligence',
     titleLead: 'Enjoy your life with ',
     titleAccent: 'Plants',
-    body: 'Connect smart soil sensors, diagnose foliage with Dr. Flora AI, and '
-        'curate organic greens tailor-made for your home.',
     moisture: '68% Optimal',
     light: '1,850 Lux',
   ),
   _SlideData(
-    chipText: '🌿 Care on autopilot',
     titleLead: 'Never miss a ',
     titleAccent: 'Watering',
-    body:
-        'Live soil telemetry nudges you before the pot dries out, and the care '
-        'journal remembers every leaf Monty has ever grown.',
     moisture: '31% Refill soon',
     light: '920 Lux',
   ),
   _SlideData(
-    chipText: '🌿 From greenhouse to doorstep',
     titleLead: 'Fresh greens, ',
     titleAccent: 'Delivered',
-    body: 'Browse the Smart Planet store for organic plants and eco supplies, '
-        'shipped carbon-neutral straight to your door.',
     moisture: '74% Optimal',
     light: '2,100 Lux',
   ),
 ];
 
-/// `welcome_onboarding` — first screen of the auth module (Stitch screen 01).
+/// `welcome_onboarding` — first screen of the auth module (Stitch screen 01),
+/// simplified in v1.5 to the minimal Figma layout:
 ///
-/// Fixed shell (header + utility bar + CTA hub) with a swipeable carousel in
-/// the middle: hero showcase card, stepper dots, narrative copy and the three
-/// value-prop badges. Swipe, dot taps and the CTA all share the
-/// [onboardingControllerProvider] state.
+///   logo (top, centered)        -> _TopBar
+///   white hero card: photo +    -> _HeroCard (ClipRRect photo + telemetry
+///   Moisture / Light cells         strip, one _TelemetryCell per metric)
+///   carousel dots               -> OnboardingStepper
+///   "Enjoy your life with X"    -> _Headline (RichText, accent in primary)
+///   Get Started (dark pill)     -> _GetStartedButton
+///   "Already have an account?   -> _CtaHub footer row
+///    Sign In"
+///
+/// Swipe, dot taps and the CTA all share the [onboardingControllerProvider]
+/// state; the header/ambience/value-prop blocks from v1.0–v1.3 were retired.
 class WelcomeScreen extends ConsumerStatefulWidget {
   const WelcomeScreen({super.key});
 
@@ -132,21 +119,12 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     final page = ref.watch(onboardingControllerProvider).page;
 
     return Scaffold(
+      backgroundColor: SpColors.surface,
       body: SafeArea(
         bottom: false,
         child: Column(
           children: [
-            WelcomeHeader(
-              title: 'Authentication',
-              logoAsset: _kLogoAsset,
-              avatarAsset: _kAvatarAsset,
-              onBack: () => Navigator.of(context).maybePop(),
-            ),
-            // Top utility bar: version pill + Skip action (fixed, not swiped).
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-              child: _UtilityBar(onSkip: () => context.go(AppRoutes.home)),
-            ),
+            const _TopBar(logoAsset: _kLogoAsset),
             Expanded(
               child: PageView.builder(
                 controller: _pageController,
@@ -177,7 +155,38 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// One carousel page: hero stage → stepper → narrative → value props
+// Top bar: just the brand logo, centered (mock: leaf mark on light canvas)
+// ─────────────────────────────────────────────────────────────────────────────
+class _TopBar extends StatelessWidget {
+  const _TopBar({required this.logoAsset});
+
+  final String logoAsset;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+      child: SizedBox(
+        height: 44,
+        child: Center(
+          child: Image.asset(
+            logoAsset,
+            height: 26,
+            fit: BoxFit.contain,
+            errorBuilder: (_, __, ___) => const Icon(
+              Icons.eco,
+              size: 24,
+              color: SpColors.primary,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// One carousel page: hero card → stepper → headline
 // ─────────────────────────────────────────────────────────────────────────────
 class _SlideContent extends StatelessWidget {
   const _SlideContent({
@@ -192,148 +201,155 @@ class _SlideContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight:
+                constraints.maxHeight > 40 ? constraints.maxHeight - 40 : 0,
+          ),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _HeroCard(slide: slide),
+                  const SizedBox(height: 28),
+                  OnboardingStepper(
+                    page: page,
+                    count: _kSlides.length,
+                    onDotTap: onDotTap,
+                  ),
+                  const SizedBox(height: 28),
+                  _Headline(slide: slide),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// White hero card: rounded photo + Moisture / Light telemetry strip
+// ─────────────────────────────────────────────────────────────────────────────
+class _HeroCard extends StatelessWidget {
+  const _HeroCard({required this.slide});
+
+  final _SlideData slide;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      // rounded-3xl white card with a soft brand-tinted elevation.
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: SpColors.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: const [
+          BoxShadow(
+            color: SpColors.cardShadow,
+            offset: Offset(0, 8),
+            blurRadius: 24,
+            spreadRadius: -8,
+          ),
+        ],
+      ),
       child: Column(
         children: [
-          _HeroStage(slide: slide),
-          const SizedBox(height: 24),
-          OnboardingStepper(
-            page: page,
-            count: _kSlides.length,
-            onDotTap: onDotTap,
+          ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: Image.asset(
+              _kMontyAsset,
+              height: 300,
+              width: double.infinity,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => const SizedBox(
+                height: 300,
+                child: ColoredBox(color: SpColors.surfaceContainerLow),
+              ),
+            ),
           ),
-          const SizedBox(height: 8),
-          _NarrativeBlock(slide: slide),
-          const SizedBox(height: 24),
-          const _ValuePropsRow(),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: SpColors.surface,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _TelemetryCell(
+                    icon: Icons.water_drop,
+                    label: 'Moisture',
+                    value: slide.moisture,
+                  ),
+                ),
+                Expanded(
+                  child: _TelemetryCell(
+                    icon: Icons.wb_sunny,
+                    label: 'Light',
+                    value: slide.light,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Hero visual stage: ambient eco aura + potted-plant showcase card
-// ─────────────────────────────────────────────────────────────────────────────
-class _HeroStage extends StatelessWidget {
-  const _HeroStage({required this.slide});
-
-  final _SlideData slide;
-
-  @override
-  Widget build(BuildContext context) {
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        // Ambient Eco Aura — blur-3xl / blur-2xl circles behind the card.
-        _BlurCircle(
-          size: 256,
-          color: SpColors.secondaryContainer.withOpacity(0.40),
-          sigma: 64,
-          offset: const Offset(0, -16),
-        ),
-        _BlurCircle(
-          size: 160,
-          color: SpColors.primaryFixed.withOpacity(0.30),
-          sigma: 40,
-          offset: const Offset(48, 32),
-        ),
-        PlantShowcaseCard(
-          plantName: 'Monstera Deliciosa',
-          assetPath: _kMontyAsset,
-          moistureValue: slide.moisture,
-          lightValue: slide.light,
-        ),
-      ],
-    );
-  }
-}
-
-class _BlurCircle extends StatelessWidget {
-  const _BlurCircle({
-    required this.size,
-    required this.color,
-    required this.sigma,
-    this.offset = Offset.zero,
+/// Icon chip + label/value pair — one metric ("Moisture 68% Optimal").
+class _TelemetryCell extends StatelessWidget {
+  const _TelemetryCell({
+    required this.icon,
+    required this.label,
+    required this.value,
   });
 
-  final double size;
-  final Color color;
-  final double sigma;
-  final Offset offset;
+  final IconData icon;
+  final String label;
+  final String value;
 
   @override
   Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: Transform.translate(
-        offset: offset,
-        child: ImageFiltered(
-          imageFilter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
-          child: Container(
-            width: size,
-            height: size,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: color),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Narrative & typography block: chip → headline → body copy
-// ─────────────────────────────────────────────────────────────────────────────
-class _NarrativeBlock extends StatelessWidget {
-  const _NarrativeBlock({required this.slide});
-
-  final _SlideData slide;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
+    return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        // "Botany meets Intelligence" chip.
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-          decoration: BoxDecoration(
-            color: SpColors.secondaryContainer.withOpacity(0.70),
-            borderRadius: BorderRadius.circular(999),
+          width: 36,
+          height: 36,
+          decoration: const BoxDecoration(
+            shape: BoxShape.circle,
+            color: SpColors.surfaceContainerLowest,
           ),
-          child: Text(
-            slide.chipText,
-            style: SpTypography.labelMd.copyWith(
-              color: SpColors.onSecondaryContainer,
-            ),
-          ),
+          child: Icon(icon, size: 18, color: SpColors.primary),
         ),
-        const SizedBox(height: 12),
-        // "Enjoy your life with Plants" — accent word in brand green, w900.
-        RichText(
-          textAlign: TextAlign.center,
-          text: TextSpan(
-            style: SpTypography.headlineLgMobile.copyWith(
-              color: SpColors.onSurface,
+        const SizedBox(width: 10),
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              style: SpTypography.labelSm.copyWith(color: SpColors.outline),
             ),
-            children: [
-              TextSpan(text: slide.titleLead),
-              TextSpan(
-                text: slide.titleAccent,
-                style: const TextStyle(
-                    fontWeight: FontWeight.w900, color: SpColors.primary),
+            const SizedBox(height: 2),
+            Text(
+              value,
+              style: SpTypography.labelLg.copyWith(
+                fontWeight: FontWeight.w700,
+                color: SpColors.onSurface,
               ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 10),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 384),
-          child: Text(
-            slide.body,
-            textAlign: TextAlign.center,
-            style:
-                SpTypography.bodyMd.copyWith(color: SpColors.onSurfaceVariant),
-          ),
+            ),
+          ],
         ),
       ],
     );
@@ -341,46 +357,30 @@ class _NarrativeBlock extends StatelessWidget {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Value proposition micro-badges (grid-cols-3 gap-2)
+// Headline: "Enjoy your life with Plants" — accent word in brand green, w900
 // ─────────────────────────────────────────────────────────────────────────────
-class _ValuePropsRow extends StatelessWidget {
-  const _ValuePropsRow();
+class _Headline extends StatelessWidget {
+  const _Headline({required this.slide});
+
+  final _SlideData slide;
 
   @override
   Widget build(BuildContext context) {
-    // IntrinsicHeight gives the Row a finite height (the tallest badge's
-    // intrinsic height). Without it, CrossAxisAlignment.stretch inside the
-    // unbounded SingleChildScrollView context forces h=Infinity onto the
-    // badges and the renderer throws "BoxConstraints forces an infinite
-    // height". With it, all three cards still share one equal height.
-    return const IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    // 22/30 w800 — sized so the slide-1 headline stays on ONE line like the
+    // mock (26 px wrapped on 375 dp devices).
+    final base = SpTypography.headlineMd.copyWith(fontWeight: FontWeight.w800);
+
+    return RichText(
+      textAlign: TextAlign.center,
+      text: TextSpan(
+        style: base.copyWith(color: SpColors.onSurface),
         children: [
-          Expanded(
-            child: ValuePropBadge(
-              icon: Icons.sensors,
-              iconBackground: SpColors.badgeSensorBg,
-              title: 'IoT Sync',
-              subtitle: 'Real-time',
-            ),
-          ),
-          SizedBox(width: 8),
-          Expanded(
-            child: ValuePropBadge(
-              icon: Icons.psychology,
-              iconBackground: SpColors.primaryFixed,
-              title: 'Dr. Flora AI',
-              subtitle: 'Instant scan',
-            ),
-          ),
-          SizedBox(width: 8),
-          Expanded(
-            child: ValuePropBadge(
-              icon: Icons.local_shipping,
-              iconBackground: SpColors.tertiaryFixed,
-              title: 'Eco Delivery',
-              subtitle: 'Carbon neutral',
+          TextSpan(text: slide.titleLead),
+          TextSpan(
+            text: slide.titleAccent,
+            style: const TextStyle(
+              fontWeight: FontWeight.w900,
+              color: SpColors.primary,
             ),
           ),
         ],
@@ -390,7 +390,7 @@ class _ValuePropsRow extends StatelessWidget {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Primary interactive action hub
+// Primary interactive action hub: Get Started + sign-in footer
 // ─────────────────────────────────────────────────────────────────────────────
 class _CtaHub extends StatelessWidget {
   const _CtaHub({required this.onGetStarted, required this.onSignIn});
@@ -400,50 +400,48 @@ class _CtaHub extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 320),
-          child: SizedBox(
-            width: double.infinity,
-            child: _GetStartedButton(onPressed: onGetStarted),
-          ),
-        ),
-        const SizedBox(height: 14),
-        Text(
-          'Press to explore green sanctuary',
-          style: SpTypography.labelSm.copyWith(color: SpColors.outline),
-        ),
-        const SizedBox(height: 4),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              'Already have an account?',
-              style: SpTypography.bodyMd
-                  .copyWith(color: SpColors.onSurfaceVariant),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 400),
+            child: SizedBox(
+              width: double.infinity,
+              child: _GetStartedButton(onPressed: onGetStarted),
             ),
-            const SizedBox(width: 4),
-            TextButton(
-              onPressed: onSignIn,
-              style: TextButton.styleFrom(
-                foregroundColor: SpColors.primary,
-                minimumSize: const Size(0, 32),
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          const SizedBox(height: 12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                'Already have an account?',
+                style: SpTypography.bodyMd
+                    .copyWith(color: SpColors.onSurfaceVariant),
               ),
-              child: Text(
-                'Sign In',
-                style: SpTypography.labelLg.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: SpColors.primary,
+              const SizedBox(width: 4),
+              TextButton(
+                onPressed: onSignIn,
+                style: TextButton.styleFrom(
+                  foregroundColor: SpColors.primary,
+                  minimumSize: const Size(0, 32),
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: Text(
+                  'Sign In',
+                  style: SpTypography.labelLg.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: SpColors.primary,
+                  ),
                 ),
               ),
-            ),
-          ],
-        ),
-      ],
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -471,7 +469,7 @@ class _GetStartedButton extends StatelessWidget {
         ],
       ),
       child: Material(
-        color: SpColors.primary,
+        color: SpColors.primary, // #0F5238 — the mock's dark forest green
         borderRadius: radius,
         child: InkWell(
           borderRadius: radius,
@@ -494,7 +492,7 @@ class _GetStartedButton extends StatelessWidget {
                   height: 32,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: SpColors.onPrimary.withOpacity(0.20),
+                    color: SpColors.onPrimary.withValues(alpha: 0.20),
                   ),
                   child: const Icon(
                     Icons.arrow_forward,
@@ -505,98 +503,6 @@ class _GetStartedButton extends StatelessWidget {
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Top utility bar: pulsing version pill + Skip
-// ─────────────────────────────────────────────────────────────────────────────
-class _UtilityBar extends StatelessWidget {
-  const _UtilityBar({required this.onSkip});
-
-  final VoidCallback onSkip;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-          decoration: BoxDecoration(
-            color: SpColors.surfaceContainerHigh.withOpacity(0.60),
-            borderRadius: BorderRadius.circular(999),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const _PulseDot(),
-              const SizedBox(width: 6),
-              Text(
-                'SMART PLANET V2.4',
-                style: SpTypography.labelSm.copyWith(
-                  color: SpColors.secondary,
-                  letterSpacing: 0.5,
-                ),
-              ),
-            ],
-          ),
-        ),
-        TextButton(
-          onPressed: onSkip,
-          style: TextButton.styleFrom(
-            foregroundColor: SpColors.secondary,
-            minimumSize: const Size(0, 36),
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          ),
-          child: Text(
-            'Skip',
-            style: SpTypography.labelLg.copyWith(color: SpColors.secondary),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// The animate-pulse dot in the version pill.
-class _PulseDot extends StatefulWidget {
-  const _PulseDot();
-
-  @override
-  State<_PulseDot> createState() => _PulseDotState();
-}
-
-class _PulseDotState extends State<_PulseDot>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 900),
-  )..repeat(reverse: true);
-
-  late final Animation<double> _opacity = Tween<double>(begin: 1.0, end: 0.35)
-      .animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return FadeTransition(
-      opacity: _opacity,
-      child: Container(
-        width: 8,
-        height: 8,
-        decoration: const BoxDecoration(
-          shape: BoxShape.circle,
-          color: SpColors.primary,
         ),
       ),
     );

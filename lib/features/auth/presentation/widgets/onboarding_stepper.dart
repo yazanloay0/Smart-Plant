@@ -39,7 +39,7 @@ class OnboardingStepper extends StatelessWidget {
             decoration: BoxDecoration(
               color: active
                   ? activeColor
-                  : (inactiveColor ?? SpColors.outlineVariant.withOpacity(0.60)),
+                  : (inactiveColor ?? SpColors.outlineVariant.withValues(alpha: 0.60)),
               borderRadius: BorderRadius.circular(999),
             ),
           ),

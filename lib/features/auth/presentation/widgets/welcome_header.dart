@@ -65,7 +65,7 @@ class WelcomeHeader extends StatelessWidget {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: SpColors.primaryContainer.withOpacity(0.20),
+                      color: SpColors.primaryContainer.withValues(alpha: 0.20),
                       width: 2,
                     ),
                   ),
