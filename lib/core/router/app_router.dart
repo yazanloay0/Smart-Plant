@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../features/auth/presentation/screens/sign_in_screen.dart';
 import '../../features/auth/presentation/screens/sign_up_screen.dart';
 import '../../features/auth/presentation/screens/welcome_screen.dart';
+import '../../features/shell/presentation/screens/home_shell_screen.dart';
 
 /// Route paths — plural nouns, no verbs (blueprint REST/routing convention).
 abstract final class AppRoutes {
@@ -17,9 +18,8 @@ abstract final class AppRoutes {
 /// App-wide navigation graph.
 ///
 /// The welcome onboarding screen is the entry point of the `auth` module.
-/// `sign-in`, `sign-up` and `home` are wired as placeholders so the welcome
-/// screen's three exits (Get Started / Skip / Sign In) all compile and
-/// navigate today — replace the stubs as each module lands.
+/// `sign-in` and `sign-up` are shipped; `home` now hosts the tab shell with
+/// the floating bottom navigation bar (its tab bodies land module by module).
 final appRouterProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: AppRoutes.welcome,
@@ -42,27 +42,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.home,
         name: 'home',
-        builder: (context, state) => const _ComingSoonScreen(title: 'Plant Explorer'),
+        builder: (context, state) => const HomeShellScreen(),
       ),
     ],
   );
 });
-
-/// Temporary stand-in for screens that live in other feature modules.
-class _ComingSoonScreen extends StatelessWidget {
-  const _ComingSoonScreen({required this.title});
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: Center(
-        child: Text(
-          '$title — coming from its own feature module',
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-      ),
-    );
-  }
-}

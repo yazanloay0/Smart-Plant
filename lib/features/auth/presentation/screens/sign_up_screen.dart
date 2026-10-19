@@ -160,15 +160,15 @@ class _HeroSection extends StatelessWidget {
         Text(
           'Join the green side',
           textAlign: TextAlign.center,
-          style:
-              SpTypography.headlineLgMobile.copyWith(color: SpColors.onSurface),
+          style: SpTypography.headlineLgMobile
+              .copyWith(color: SpColors.onSurface),
         ),
         const SizedBox(height: 6),
-        // Text(
-        //   'Create your Smart Planet account and start growing today.',
-        //   textAlign: TextAlign.center,
-        //   style: SpTypography.bodyMd.copyWith(color: SpColors.onSurfaceVariant),
-        // ),
+        Text(
+          'Create your Smart Planet account and start growing today.',
+          textAlign: TextAlign.center,
+          style: SpTypography.bodyMd.copyWith(color: SpColors.onSurfaceVariant),
+        ),
       ],
     );
   }
@@ -308,12 +308,14 @@ class _SignUpCard extends StatelessWidget {
               padding: const EdgeInsets.only(top: 8, bottom: 8),
               child: Row(
                 children: [
-                  const Icon(Icons.error_outline, size: 14, color: _kErrorRed),
+                  const Icon(Icons.error_outline,
+                      size: 14, color: _kErrorRed),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       form.errorMessage!,
-                      style: SpTypography.labelSm.copyWith(color: _kErrorRed),
+                      style: SpTypography.labelSm
+                          .copyWith(color: _kErrorRed),
                     ),
                   ),
                 ],
@@ -377,7 +379,8 @@ class _StrengthMeter extends StatelessWidget {
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       color: fill,
-                      borderRadius: const BorderRadius.all(Radius.circular(2)),
+                      borderRadius:
+                          const BorderRadius.all(Radius.circular(2)),
                     ),
                     child: const SizedBox.expand(),
                   ),
@@ -501,7 +504,8 @@ class _SignInFooter extends StatelessWidget {
       children: [
         Text(
           'Already have an account?',
-          style: SpTypography.bodyMd.copyWith(color: SpColors.onSurfaceVariant),
+          style: SpTypography.bodyMd
+              .copyWith(color: SpColors.onSurfaceVariant),
         ),
         const SizedBox(width: 4),
         TextButton(

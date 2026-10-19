@@ -201,20 +201,25 @@ class _SlideContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-      child: Column(
-        children: [
-          _HeroCard(slide: slide),
-          const SizedBox(height: 28),
-          OnboardingStepper(
-            page: page,
-            count: _kSlides.length,
-            onDotTap: onDotTap,
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+          child: Column(
+            children: [
+              _HeroCard(slide: slide),
+              const SizedBox(height: 28),
+              OnboardingStepper(
+                page: page,
+                count: _kSlides.length,
+                onDotTap: onDotTap,
+              ),
+              const SizedBox(height: 28),
+              _Headline(slide: slide),
+            ],
           ),
-          const SizedBox(height: 28),
-          _Headline(slide: slide),
-        ],
+        ),
       ),
     );
   }
@@ -443,9 +448,9 @@ class _GetStartedButton extends StatelessWidget {
 
     return DecoratedBox(
       // shadow 0 12px 28px -6px rgba(15,82,56,0.35)
-      decoration: BoxDecoration(
+      decoration: const BoxDecoration(
         borderRadius: radius,
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
             color: SpColors.ctaShadow,
             offset: Offset(0, 12),

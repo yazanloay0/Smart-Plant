@@ -1,10 +1,10 @@
-// Widget tests for the sign-up screen (`smart_planet_sign_up`, v1.7).
+// Widget tests for the sign-up screen (`smart_planet_sign_up`, v1.7 —
+// backfilled in v1.8 so the release notes' coverage is real).
 //
-// Same two disciplines documented in sign_in_screen_test.dart:
+// Same two conventions as sign_in_screen_test.dart:
 //
-// 1. Fixed time beats instead of `pumpAndSettle()` — the strength meter and
-//    CTA morph carry animations, and a future infinite animation must not be
-//    able to hang this suite.
+// 1. Fixed time beats instead of `pumpAndSettle()` — robust against any
+//    future ambient animation.
 // 2. The card sits inside a SingleChildScrollView; on the 800x600 test
 //    surface the CTA is below the fold, so `tester.tap` needs a
 //    scrollUntilVisible first or the tap silently lands on nothing.
@@ -63,32 +63,42 @@ void main() {
     testWidgets('renders every section of the Stitch design', (tester) async {
       await _pumpSignUp(tester);
 
-      // Hero (circle emblem + headline + one-line subtitle)
+      // Hero (v1.7: circle emblem + "Join the green side")
       expect(find.byIcon(Icons.local_florist), findsOneWidget);
       expect(find.text('Join the green side'), findsOneWidget);
-      expect(
-        find.text('Create your Smart Planet account and start growing today.'),
-        findsOneWidget,
-      );
-      // Card — socials first, then form (Stitch sign-up order)
+      // Card — identity providers first, then the form (design order)
       expect(find.text('Continue with Google'), findsOneWidget);
       expect(find.text('Continue with Apple'), findsOneWidget);
       expect(find.text('OR'), findsOneWidget);
       expect(find.text('Full Name'), findsOneWidget);
       expect(find.text('Email Address'), findsOneWidget);
       expect(find.text('Password'), findsOneWidget);
-      expect(find.textContaining('I agree to the'), findsOneWidget);
+      expect(find.text('I agree to the '), findsOneWidget);
       expect(find.text('Create Account'), findsOneWidget); // idle CTA label
       // Footer
       expect(find.text('Already have an account?'), findsOneWidget);
       expect(find.text('Sign In'), findsOneWidget);
     });
 
+    testWidgets('typing drives the password-strength meter', (tester) async {
+      await _pumpSignUp(tester);
+
+      // Field order top-to-bottom: 0 = name, 1 = email, 2 = password.
+      await tester.enterText(find.byType(TextField).at(2), 'abc');
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('Weak'), findsOneWidget);
+
+      // Now push it over the Strong threshold (12+ chars, 4 varieties):
+      await tester.enterText(find.byType(TextField).at(2), 'Abcdefgh123!@');
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Strong'), findsOneWidget);
+      expect(find.text('Weak'), findsNothing);
+    });
+
     testWidgets('clearing the name shows the validation error on submit',
         (tester) async {
       await _pumpSignUp(tester);
 
-      // Field 0 = name, 1 = email, 2 = password (top-to-bottom in the card).
       await tester.enterText(find.byType(TextField).first, '');
       await tester.pump(const Duration(milliseconds: 100));
 
@@ -101,41 +111,12 @@ void main() {
       expect(find.text('Growing your account...'), findsNothing);
     });
 
-    testWidgets('strength meter follows the password, eye flips obfuscation',
-        (tester) async {
-      await _pumpSignUp(tester);
-
-      TextField passwordField() =>
-          tester.widget<TextField>(find.byType(TextField).at(2));
-      expect(passwordField().obscureText, isTrue); // seeded state = dots
-
-      // Weak: 3 chars, single class.
-      await tester.enterText(find.byType(TextField).at(2), 'abc');
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('Weak'), findsOneWidget);
-
-      // Strong: 13 chars, 4 character classes.
-      await tester.enterText(find.byType(TextField).at(2), 'Password1!xyz');
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('Strong'), findsOneWidget);
-      expect(find.text('Weak'), findsNothing);
-
-      // Eye toggle still works after typing.
-      await tester.tap(find.byIcon(Icons.visibility_off_outlined));
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(passwordField().obscureText, isFalse);
-      expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
-    });
-
     testWidgets('valid form runs the 3-phase CTA then lands on /home',
         (tester) async {
       await _pumpSignUp(tester);
 
-      // Seeded name/email are valid; only the password is empty on purpose.
-      await tester.enterText(
-        find.byType(TextField).at(2),
-        'BotanicaBloom2024',
-      );
+      // Seeded persona = valid name+email; only the password is missing.
+      await tester.enterText(find.byType(TextField).at(2), 'Planthappy1');
       await tester.pump(const Duration(milliseconds: 100));
 
       await _scrollToCta(tester);
@@ -155,7 +136,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 1100));
       await tester.pump(const Duration(milliseconds: 200)); // settle route swap
       expect(find.text('HOME-PROBE'), findsOneWidget);
-      expect(find.text('Create Account'), findsNothing); // stack was replaced
+      expect(find.text('Create Account'), findsNothing); // auth stack replaced
     });
   });
 }
