@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/sp_bottom_nav_bar.dart';
+import '../../../prifile/profile_screen.dart';
+import '../../../ai_doctor/ai_doctor.dart';
 
 /// App shell that owns the bottom navigation bar (home-mock, bottom section).
 ///
@@ -44,8 +46,16 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
       body: IndexedStack(
         index: _currentIndex,
         children: [
-          for (final (:title, :icon) in _tabs)
-            _TabPlaceholder(title: title, icon: icon),
+          for (var i = 0; i < _tabs.length; i++)
+            if (i == 2)
+              const AiDoctorScreen()
+            else if (i == 4)
+              const ProfileScreen()
+            else
+              _TabPlaceholder(
+                title: _tabs[i].title,
+                icon: _tabs[i].icon,
+              ),
         ],
       ),
       bottomNavigationBar: SpBottomNavBar(
