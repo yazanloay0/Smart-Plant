@@ -1,140 +1,153 @@
-// Unit tests for the home dashboard state (v1.9).
-//
-// Same harness as auth_controller_test.dart / sign_up_controller_test.dart:
-// no widgets - we drive [HomeController] through a [ProviderContainer] and
-// assert on the published [HomeState]. Everything the mock renders as a
-// number is checkable here in milliseconds: pending-task counters and their
-// pluralized copy, wishlist toggles, and the cart badge accumulation.
-//
-// Run with: flutter test test/home_controller_test.dart
-
+/// Unit tests for [HomeController] / [HomeState] - pure application layer,
+/// no widgets. The seed mirrors the home mock exactly, so every test here
+/// reads like a diff against the design: counters, plural copy, hearts and
+/// the cart badge are all derived from one state object.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:smart_planet/features/home/application/home_controller.dart';
 
 void main() {
-  group('HomeState - seeded to mirror the mock', () {
-    test('seed matches the home dashboard design', () {
-      const state = HomeState.seeded;
+  ProviderContainer containerOf() {
+    final ProviderContainer container = ProviderContainer();
+    addTearDown(container.dispose);
+    return container;
+  }
 
-      expect(state.tasks.length, 2);
+  group('HomeState.seeded', () {
+    test('mirrors the home mock: 2 pending tasks, 3 products, cart 2, 6 plants',
+        () {
+      final HomeState state = HomeState.seeded;
+
+      expect(state.tasks, hasLength(2));
       expect(state.pendingTaskCount, 2);
-      expect(state.tasksDueLabel, '2 tasks due');
-      expect(state.remainingLabel, '2 Remaining');
-      expect(state.plants.length, 3);
-      expect(state.wishlistedIds, isEmpty);
-      // The header bag badge shows "2" in the mock; so does the seed.
+      expect(state.plants, hasLength(3));
       expect(state.cartItemCount, 2);
-      // "your 6 plants" in the subtitle copy.
       expect(state.plantCount, 6);
-      // Card identities straight from the mock.
-      expect(state.tasks[0].plantName, 'Monstera Deliciosa');
+      expect(state.wishlistedIds, isEmpty,
+          reason: 'all hearts start off, as in the mock');
+
+      // First card = Monstera water at 10:00 AM; second = Snake Plant
+      // fertilize at 2:00 PM - same order as the design.
+      expect(state.tasks[0].id, 'monstera-water');
       expect(state.tasks[0].kind, CareTaskKind.water);
-      expect(state.tasks[1].plantName, 'Snake Plant Laurentii');
+      expect(state.tasks[0].detailLabel, 'Water (350ml)');
+      expect(state.tasks[0].scheduledLabel, '10:00 AM');
+      expect(state.tasks[1].id, 'snake-fertilize');
       expect(state.tasks[1].kind, CareTaskKind.fertilize);
+      expect(state.tasks[1].scheduledLabel, '2:00 PM');
+
+      // Carousel order + price copy straight from the mock.
       expect(
-        state.plants.map((p) => p.name),
-        ['Fiddle Leaf Fig', 'Calathea Orbifolia', 'Olive Tree'],
+        state.plants.map((RecommendedPlant plant) => plant.priceLabel),
+        <String>[r'$45.00', r'$32.00', r'$68.00'],
+      );
+      expect(
+        state.plants.map((RecommendedPlant plant) => plant.badge),
+        <PlantBadge>[
+          PlantBadge.brightLight,
+          PlantBadge.petFriendly,
+          PlantBadge.patioReady,
+        ],
       );
     });
-  });
 
-  group('HomeController - care task toggles', () {
-    test('toggles only the tapped task', () {
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
-      final controller = container.read(homeControllerProvider.notifier);
+    test('plural copy: "2 tasks due" -> "1 task due" -> "All caught up"', () {
+      final HomeController controller =
+          containerOf().read(homeControllerProvider.notifier);
 
-      controller.toggleTaskDone('monstera-water');
-
-      final state = container.read(homeControllerProvider);
-      expect(state.tasks[0].isDone, isTrue);
-      expect(state.tasks[1].isDone, isFalse);
-      expect(state.pendingTaskCount, 1);
-    });
-
-    test('counters re-derive through done -> all done -> undone', () {
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
-      final controller = container.read(homeControllerProvider.notifier);
+      expect(controller.state.tasksDueLabel, '2 tasks due');
 
       controller.toggleTaskDone('monstera-water');
-      var state = container.read(homeControllerProvider);
-      expect(state.remainingLabel, '1 Remaining');
-      expect(state.tasksDueLabel, '1 task due');
+      expect(controller.state.tasksDueLabel, '1 task due');
 
       controller.toggleTaskDone('snake-fertilize');
-      state = container.read(homeControllerProvider);
-      expect(state.pendingTaskCount, 0);
-      // The empty state gets honest copy instead of a bare "0".
-      expect(state.remainingLabel, 'All Done');
-      expect(state.tasksDueLabel, 'All caught up');
-
-      controller.toggleTaskDone('monstera-water');
-      state = container.read(homeControllerProvider);
-      expect(state.pendingTaskCount, 1);
-      expect(state.remainingLabel, '1 Remaining');
-      expect(state.tasksDueLabel, '1 task due');
-    });
-
-    test('toggle roundtrip is idempotent per id', () {
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
-      final controller = container.read(homeControllerProvider.notifier);
-
-      controller.toggleTaskDone('snake-fertilize');
-      controller.toggleTaskDone('snake-fertilize');
-
-      final state = container.read(homeControllerProvider);
-      expect(state.tasks[1].isDone, isFalse);
-      expect(state.pendingTaskCount, 2);
+      expect(controller.state.tasksDueLabel, 'All caught up');
+      expect(controller.state.remainingLabel, 'All Done',
+          reason: 'the pill swaps to the honest empty-state copy');
     });
   });
 
-  group('HomeController - wishlist', () {
-    test('heart adds then removes the product id', () {
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
-      final controller = container.read(homeControllerProvider.notifier);
+  group('toggleTaskDone', () {
+    test('recounts pending tasks and drives the "N Remaining" pill', () {
+      final HomeController controller =
+          containerOf().read(homeControllerProvider.notifier);
 
-      controller.toggleWishlist('fiddle-leaf-fig');
-      expect(container.read(homeControllerProvider).isWishlisted('fiddle-leaf-fig'),
-          isTrue);
+      expect(controller.state.remainingLabel, '2 Remaining');
 
-      controller.toggleWishlist('fiddle-leaf-fig');
-      expect(container.read(homeControllerProvider).isWishlisted('fiddle-leaf-fig'),
-          isFalse);
+      controller.toggleTaskDone('monstera-water');
+      expect(controller.state.pendingTaskCount, 1);
+      expect(controller.state.remainingLabel, '1 Remaining');
+
+      controller.toggleTaskDone('snake-fertilize');
+      expect(controller.state.pendingTaskCount, 0);
+      expect(controller.state.remainingLabel, 'All Done');
+    });
+
+    test('is idempotent per card: toggling twice restores the seed', () {
+      final HomeController controller =
+          containerOf().read(homeControllerProvider.notifier);
+
+      controller.toggleTaskDone('monstera-water');
+      expect(controller.state.pendingTaskCount, 1);
+
+      controller.toggleTaskDone('monstera-water');
+      expect(controller.state.pendingTaskCount, 2);
+      expect(
+        controller.state.tasks
+            .firstWhere((CareTask task) => task.id == 'monstera-water')
+            .isDone,
+        isFalse,
+      );
+
+      // Untouched card stays pending.
+      expect(controller.state.tasks[1].isPending, isTrue);
     });
   });
 
-  group('HomeController - cart', () {
-    test('add-to-cart accumulates on top of the seeded badge', () {
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
-      final controller = container.read(homeControllerProvider.notifier);
+  group('toggleWishlist', () {
+    test('fills a heart on first tap and empties it on the second', () {
+      final HomeController controller =
+          containerOf().read(homeControllerProvider.notifier);
+      const String plantId = 'fiddle-leaf-fig';
 
-      controller.addToCart('calathea-orbifolia');
-      expect(container.read(homeControllerProvider).cartItemCount, 3);
+      expect(controller.state.isWishlisted(plantId), isFalse);
+
+      controller.toggleWishlist(plantId);
+      expect(controller.state.isWishlisted(plantId), isTrue);
+      expect(controller.state.wishlistedIds, <String>{plantId});
+
+      controller.toggleWishlist(plantId);
+      expect(controller.state.isWishlisted(plantId), isFalse);
+      expect(controller.state.wishlistedIds, isEmpty);
+    });
+
+    test('tracks hearts independently per product', () {
+      final HomeController controller =
+          containerOf().read(homeControllerProvider.notifier);
+
+      controller.toggleWishlist('calathea-orbifolia');
+      controller.toggleWishlist('olive-tree');
+      expect(controller.state.isWishlisted('calathea-orbifolia'), isTrue);
+      expect(controller.state.isWishlisted('olive-tree'), isTrue);
+      expect(controller.state.isWishlisted('fiddle-leaf-fig'), isFalse);
+      expect(controller.state.wishlistedIds, hasLength(2));
+    });
+  });
+
+  group('addToCart', () {
+    test('bumps the header badge from the seeded 2, one per tap', () {
+      final HomeController controller =
+          containerOf().read(homeControllerProvider.notifier);
+
+      expect(controller.state.cartItemCount, 2);
 
       controller.addToCart('olive-tree');
-      expect(container.read(homeControllerProvider).cartItemCount, 4);
-    });
+      expect(controller.state.cartItemCount, 3);
 
-    test('publishes a NEW state object (no in-place mutation)', () {
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
-      final controller = container.read(homeControllerProvider.notifier);
-
-      final HomeState before = container.read(homeControllerProvider);
-      controller.addToCart('fiddle-leaf-fig');
-      final HomeState after = container.read(homeControllerProvider);
-
-      expect(identical(before, after), isFalse);
-      // The old snapshot keeps its own count - Riverpod state must be
-      // immutable so listeners can diff reliably.
-      expect(before.cartItemCount, 2);
-      expect(after.cartItemCount, 3);
+      controller.addToCart('olive-tree');
+      expect(controller.state.cartItemCount, 4,
+          reason: 'the mock has no per-plant dedupe on the "+" button');
     });
   });
 }

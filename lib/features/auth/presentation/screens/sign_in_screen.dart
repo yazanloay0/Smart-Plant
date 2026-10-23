@@ -303,6 +303,8 @@ class _SignInCard extends StatelessWidget {
           SocialButton(
             label: 'Continue with Apple',
             svgData: kAppleLogoSvg,
+            // Monochrome logo - tint from the theme, not the hardcoded fill.
+            monochromeTint: SpColors.onSurface,
             onTap: onApple,
           ),
           const SizedBox(height: 10),

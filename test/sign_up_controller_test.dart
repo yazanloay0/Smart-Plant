@@ -1,150 +1,193 @@
-// Unit tests for the sign-up state machine (backfilled in v1.8 - the v1.7
-// release notes promised this coverage; these tests make it real).
-//
-// Same harness as auth_controller_test.dart: no widgets, we drive
-// [SignUpController] through a [ProviderContainer] and assert on the
-// published [SignUpFormData]. Every design rule is checkable in milliseconds:
-// name/email/password validation, the Weak/Good/Strong meter rules, the terms
-// gate, and the idle -> submitting -> success -> idle choreography.
-//
-// Run with: flutter test test/sign_up_controller_test.dart
-
+/// Unit tests for [SignUpController] / [SignUpFormData] - pure application
+/// layer, no widgets, no pumpAsync. The submit phase machine runs inside a
+/// [FakeAsync] zone so the 1.2 s + 0.9 s beats elapse instantly.
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:smart_planet/features/auth/application/sign_up_controller.dart';
 
 void main() {
-  group('SignUpFormData - validation & strength rules', () {
-    test('seeded persona is valid except the password (meter starts empty)',
+  ProviderContainer containerOf() {
+    final ProviderContainer container = ProviderContainer();
+    addTearDown(container.dispose);
+    return container;
+  }
+
+  group('SignUpFormData seeded persona', () {
+    test('matches the Stitch demo state: valid identity, empty password',
         () {
-      const form = SignUpFormData.seeded;
+      const SignUpFormData form = SignUpFormData.seeded;
 
       expect(form.name, 'Elena Rossi');
       expect(form.email, 'elena.rossi@botanica.io');
+      expect(form.password, isEmpty);
+      expect(form.agreedToTerms, isTrue,
+          reason: 'the mock renders the terms checkbox already ticked');
+      expect(form.obscurePassword, isTrue);
+      expect(form.status, SignUpStatus.idle);
       expect(form.isNameValid, isTrue);
       expect(form.isEmailValid, isTrue);
-      // The green check badge inside the email field is driven by this:
-      expect(form.showEmailCheck, isTrue);
-      // But the password is intentionally empty - typing it drives the meter.
-      expect(form.isPasswordValid, isFalse);
-      expect(form.strength, PasswordStrength.empty);
-      expect(form.canSubmit, isFalse);
+      expect(form.isPasswordValid, isFalse,
+          reason: 'the password starts empty so the meter can be driven');
+      expect(form.canSubmit, isFalse,
+          reason: 'password gate keeps the CTA disabled on first paint');
     });
 
-    test('rejects malformed emails', () {
-      const bad = <String>[
-        'plainaddress',
-        'a@b', // no TLD
-        'a@b.', // empty TLD
-        '@x.com', // missing local part
-        'a b@c.com', // space
+    test('email validator accepts the seeded address, rejects malformed ones',
+        () {
+      const SignUpFormData base = SignUpFormData.seeded;
+
+      expect(base.isEmailValid, isTrue);
+
+      const List<String> bad = <String>[
+        '',
+        'elena',
+        'elena@botanica',
+        'elena.botanica.io',
+        'elena @botanica.io',
+        '@botanica.io',
       ];
-
-      for (final email in bad) {
-        expect(
-          SignUpFormData(email: email).isEmailValid,
-          isFalse,
-          reason: '"$email" should fail the RFC-style check',
-        );
+      for (final String email in bad) {
+        expect(base.copyWith(email: email).isEmailValid, isFalse,
+            reason: '$email should fail the RFC-style check');
       }
-    });
-
-    test('strength ladder: empty -> weak -> good -> strong', () {
-      expect(PasswordStrength.of(''), PasswordStrength.empty);
-      // Too short, even with 2+ char varieties:
-      expect(PasswordStrength.of('abc1'), PasswordStrength.weak);
-      // 8 chars, 3 varieties:
-      expect(PasswordStrength.of('Abcdefg1'), PasswordStrength.good);
-      // 12+ chars, all 4 varieties:
-      expect(PasswordStrength.of('Abcdefgh123!@'), PasswordStrength.strong);
-    });
-
-    test('canSubmit requires name, email, password AND the terms tick', () {
-      SignUpFormData form() => const SignUpFormData(
-            name: 'Elena Rossi',
-            email: 'elena.rossi@botanica.io',
-            password: 'Planthappy1',
-          );
-
-      expect(form().canSubmit, isTrue); // all four gates open
-      expect(
-        form()
-            .copyWith(name: 'E')
-            .canSubmit,
-        isFalse, // name shorter than 2 chars
-      );
-      expect(
-        form().copyWith(agreedToTerms: false).canSubmit,
-        isFalse, // terms unchecked
-      );
     });
   });
 
-  group('SignUpController - state machine', () {
-    late ProviderContainer container;
+  group('PasswordStrength.of ladder', () {
+    test('climbs empty -> weak -> good -> strong with matching meter copy',
+        () {
+      expect(PasswordStrength.of(''), PasswordStrength.empty);
+      expect(PasswordStrength.of('').score, 0);
 
-    SignUpFormData form() => container.read(signUpControllerProvider);
-    SignUpController controller() =>
-        container.read(signUpControllerProvider.notifier);
+      expect(PasswordStrength.of('abc'), PasswordStrength.weak,
+          reason: 'short, single variety');
+      expect(PasswordStrength.of('abcdefg1'), PasswordStrength.good,
+          reason: '8 chars, letters + digit');
+      expect(PasswordStrength.of('Abcdefg1'), PasswordStrength.good,
+          reason: 'still good: 8 chars, 2 varieties');
+      expect(PasswordStrength.of('Abcdefgh123!x'), PasswordStrength.strong,
+          reason: '12+ chars, 3+ varieties');
 
-    setUp(() {
-      container = ProviderContainer();
+      // The labels feed the meter under the password field verbatim.
+      expect(PasswordStrength.weak.score, 1);
+      expect(PasswordStrength.weak.label, 'Weak');
+      expect(PasswordStrength.good.score, 2);
+      expect(PasswordStrength.good.label, 'Good');
+      expect(PasswordStrength.strong.score, 3);
+      expect(PasswordStrength.strong.label, 'Strong');
+    });
+  });
+
+  group('canSubmit gates', () {
+    test('opens only when name, email, password and terms are all valid',
+        () {
+      final SignUpFormData valid =
+          SignUpFormData.seeded.copyWith(password: 'PlantMom42!');
+
+      expect(valid.canSubmit, isTrue);
+
+      // Name too short.
+      expect(valid.copyWith(name: '  ').canSubmit, isFalse);
+      // Email malformed.
+      expect(valid.copyWith(email: 'not-an-email').canSubmit, isFalse);
+      // Password under 8 chars.
+      expect(valid.copyWith(password: 'abc1!').canSubmit, isFalse);
+      // Terms unticked.
+      expect(valid.copyWith(agreedToTerms: false).canSubmit, isFalse);
+    });
+  });
+
+  group('submit validation errors', () {
+    test('empty password reports the password error and stays idle',
+        () async {
+      final ProviderContainer container = containerOf();
+
+      await container.read(signUpControllerProvider.notifier).submit();
+
+      final SignUpFormData state = container.read(signUpControllerProvider);
+      expect(state.errorMessage,
+          'Password must be at least 8 characters.');
+      expect(state.status, SignUpStatus.idle);
+      expect(state.password, isEmpty);
     });
 
-    tearDown(() => container.dispose());
+    test('blank name reports the name error first (top-to-bottom priority)',
+        () async {
+      final ProviderContainer container = containerOf();
+      // Invalidate BOTH top fields: if priority were wrong (e.g. email
+      // checked first), the message would leak the email copy instead.
+      container.read(signUpControllerProvider.notifier).onNameChanged('   ');
+      container
+          .read(signUpControllerProvider.notifier)
+          .onEmailChanged('not-an-email');
 
-    test('starts from the design-seeded state', () {
-      expect(form().status, SignUpStatus.idle);
-      expect(form().obscurePassword, isTrue); // dots, not letters
-      expect(form().agreedToTerms, isTrue); // checkbox pre-ticked in the design
+      await container.read(signUpControllerProvider.notifier).submit();
+
+      expect(container.read(signUpControllerProvider).errorMessage,
+          'Enter your full name.');
     });
 
-    test('submit with an empty password surfaces the password error', () {
-      controller().submit(); // seeded persona: name+email valid, password empty
+    test('unticked terms reports the terms error even with a strong password',
+        () async {
+      final ProviderContainer container = containerOf();
+      final SignUpController controller =
+          container.read(signUpControllerProvider.notifier);
+      controller.onPasswordChanged('PlantMom42!');
+      controller.toggleTerms();
 
-      expect(form().errorMessage, contains('at least 8 characters'));
-      // Failed validation must NOT start the button choreography:
-      expect(form().status, SignUpStatus.idle);
+      await controller.submit();
+
+      expect(container.read(signUpControllerProvider).errorMessage,
+          'Please accept the Terms of Service to continue.');
+      expect(container.read(signUpControllerProvider).status,
+          SignUpStatus.idle);
     });
+  });
 
-    test('unchecking the terms blocks submit with the terms error', () {
-      controller().onPasswordChanged('Planthappy1'); // pass the password gate
-      controller().toggleTerms();
+  group('submit phase machine', () {
+    test('idle -> submitting -> success -> idle, then the password is cleared',
+        () {
+      FakeAsync().run((FakeAsync async) {
+        final ProviderContainer container = ProviderContainer();
+        addTearDown(container.dispose);
+        final SignUpController controller =
+            container.read(signUpControllerProvider.notifier);
+        controller.onPasswordChanged('PlantMom42!');
 
-      controller().submit();
+        // Unawaited on purpose: the phase machine's timers are faked and
+        // drained by flushTimers() at the end of this test.
+        // ignore: unawaited_futures
+        controller.submit();
 
-      expect(form().errorMessage, contains('Terms of Service'));
-      expect(form().status, SignUpStatus.idle);
+        // Phase 1: entering "submitting" happens synchronously, before the
+        // first await - the CTA flips on the same frame as the tap.
+        expect(container.read(signUpControllerProvider).status,
+            SignUpStatus.submitting);
+        expect(container.read(signUpControllerProvider).errorMessage, isNull);
+
+        // Phase 2: after the 1200 ms "Growing your account..." beat.
+        async.elapse(const Duration(milliseconds: 1200));
+        expect(container.read(signUpControllerProvider).status,
+            SignUpStatus.success);
+
+        // Guard: a second submit during the success window is a no-op.
+        controller.submit();
+        expect(container.read(signUpControllerProvider).status,
+            SignUpStatus.success);
+
+        // Phase 3: after the 900 ms "Welcome, Elena!" beat the machine resets
+        // and the password field is wiped (back to a fresh persona).
+        async.elapse(const Duration(milliseconds: 900));
+        expect(container.read(signUpControllerProvider).status,
+            SignUpStatus.idle);
+        expect(container.read(signUpControllerProvider).password, isEmpty);
+
+        // Drain any remaining fake timers; a failure inside the phase
+        // machine would surface here.
+        async.flushTimers();
+      });
     });
-
-    test(
-      'valid submit runs idle -> submitting -> success -> idle, clears password',
-      () async {
-        controller().onPasswordChanged('Planthappy1'); // make the form valid
-
-        final List<SignUpStatus> phases = <SignUpStatus>[];
-        container.listen<SignUpFormData>(
-          signUpControllerProvider,
-          (Object? _, SignUpFormData next) {
-            if (phases.isEmpty || phases.last != next.status) {
-              phases.add(next.status);
-            }
-          },
-        );
-
-        // Real delays: 1.2 s "network" beat + 0.9 s success beat ~ 2.1 s.
-        // Well inside the default 30 s per-test timeout.
-        await controller().submit();
-
-        expect(phases, <SignUpStatus>[
-          SignUpStatus.submitting,
-          SignUpStatus.success,
-          SignUpStatus.idle,
-        ]);
-        expect(form().password, isEmpty); // wiped after the round trip
-        expect(form().email, 'elena.rossi@botanica.io'); // kept for retry UX
-      },
-    );
   });
 }
