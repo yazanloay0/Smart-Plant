@@ -70,11 +70,16 @@ const double _kNavClearance = 130;
 /// stub the sign-up screen uses. "Scan My Plant" is real navigation: it asks
 /// the shell to switch to the AI Doctor tab.
 class HomeScreen extends ConsumerWidget {
-  const HomeScreen({super.key, this.onOpenAiDoctor});
+  const HomeScreen({super.key, this.onOpenAiDoctor, this.onOpenStore});
 
   /// Called by "Scan My Plant". The shell passes a callback that flips the
   /// tab bar to the AI Doctor destination - the first real cross-tab wire.
   final VoidCallback? onOpenAiDoctor;
+
+  /// Called by the recommended section's "See All" and the header cart
+  /// button. The shell passes a callback that flips the tab bar to the
+  /// Store destination (v1.10); standalone it falls back to the stub.
+  final VoidCallback? onOpenStore;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -91,7 +96,10 @@ class HomeScreen extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _HomeHeader(cartItemCount: state.cartItemCount),
+              _HomeHeader(
+                cartItemCount: state.cartItemCount,
+                onOpenCart: onOpenStore,
+              ),
               _GreetingBlock(
                 tasksDueLabel: state.tasksDueLabel,
                 plantCount: state.plantCount,
@@ -115,7 +123,8 @@ class HomeScreen extends ConsumerWidget {
                   controller.addToCart(plant.id);
                   _showAddedToCart(context, plant.name);
                 },
-                onSeeAll: () => _showModuleStub(context, 'Store'),
+                onSeeAll: onOpenStore ??
+                    () => _showModuleStub(context, 'Store'),
               ),
               _ServicesBanner(
                 onExplore: () => _showModuleStub(context, 'Garden Services'),
@@ -167,9 +176,13 @@ void _showAddedToCart(BuildContext context, String plantName) {
 // Header: brand, breadcrumb and the three tappable entry points
 // -----------------------------------------------------------------------------
 class _HomeHeader extends StatelessWidget {
-  const _HomeHeader({required this.cartItemCount});
+  const _HomeHeader({required this.cartItemCount, this.onOpenCart});
 
   final int cartItemCount;
+
+  /// Wire to the Store tab once the shell provides one; standalone the
+  /// cart button keeps its honest module stub.
+  final VoidCallback? onOpenCart;
 
   void _stub(BuildContext context, String module) =>
       _showModuleStub(context, module);
@@ -236,7 +249,8 @@ class _HomeHeader extends StatelessWidget {
             icon: Icons.shopping_bag_outlined,
             semanticLabel: 'Shopping cart',
             badgeLabel: '$cartItemCount',
-            onPressed: () => _stub(context, 'Store'),
+            onPressed:
+                onOpenCart ?? () => _stub(context, 'Store'),
           ),
           const SizedBox(width: 4),
           Padding(

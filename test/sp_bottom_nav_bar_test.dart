@@ -1,86 +1,146 @@
-// Widget tests for `SpBottomNavBar` - the floating tab bar ported from the
-// home mock (Home | Store | AI Doctor | My Garden | Profile).
+// Widget tests for the floating bottom navigation bar (home-mock, v1.8).
 //
-// Coverage: all five destinations render, active/inactive tinting follows the
-// mock (brand green vs muted gray-green), tap indices are reported correctly,
-// and the center AI Doctor slot really is the raised green circle.
+// The bar is a hand-rolled Stack (white sheet + 5 destinations) because the
+// mock's center action is a 60 dp circle overlapping the sheet's top edge -
+// geometry the stock NavigationBar cannot express. These tests pin down the
+// three things that make the bar "the mock": the destination set, the
+// selected tint contract, and the raised center circle's geometry.
+//
+// Run with: flutter test test/sp_bottom_nav_bar_test.dart
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import 'package:smart_planet/core/theme/app_colors.dart';
 import 'package:smart_planet/core/widgets/sp_bottom_nav_bar.dart';
 
-Widget _host({required int selected, required ValueChanged<int> onTap}) {
+Widget _host({int selectedIndex = 0, required ValueChanged<int> onTap}) {
   return MaterialApp(
     home: Scaffold(
-      body: const SizedBox.shrink(),
-      bottomNavigationBar: SpBottomNavBar(selectedIndex: selected, onTap: onTap),
+      body: const SizedBox.expand(),
+      bottomNavigationBar: SpBottomNavBar(
+        selectedIndex: selectedIndex,
+        onTap: onTap,
+      ),
     ),
   );
 }
 
 void main() {
-  testWidgets('renders all five destinations from the mock', (tester) async {
-    await tester.pumpWidget(_host(selected: 0, onTap: (_) {}));
+  group('SpBottomNavBar', () {
+    testWidgets('renders the five mock destinations in mock order',
+        (tester) async {
+      await tester.pumpWidget(
+        _host(selectedIndex: 0, onTap: (_) {}),
+      );
 
-    expect(find.text('Home'), findsOneWidget);
-    expect(find.text('Store'), findsOneWidget);
-    expect(find.text('AI Doctor'), findsOneWidget);
-    expect(find.text('My Garden'), findsOneWidget);
-    expect(find.text('Profile'), findsOneWidget);
-  });
+      // Labels, in the exact order of SpBottomNavBar.destinations.
+      expect(
+        find.text('Home'),
+        findsOneWidget,
+      );
+      expect(find.text('Store'), findsOneWidget);
+      expect(find.text('AI Doctor'), findsOneWidget);
+      expect(find.text('My Garden'), findsOneWidget);
+      expect(find.text('Profile'), findsOneWidget);
 
-  testWidgets('active destination is brand green, inactive gray-green',
-      (tester) async {
-    await tester.pumpWidget(_host(selected: 0, onTap: (_) {}));
+      // Side icons use the outlined variants from the mock.
+      expect(find.byIcon(Icons.home_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.shopping_bag_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.eco_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.person_outline), findsOneWidget);
+      // The center slot always shows the scan artwork.
+      expect(find.byIcon(Icons.document_scanner), findsOneWidget);
+    });
 
-    expect(
-      tester.widget<Icon>(find.byIcon(Icons.home_outlined)).color,
-      SpColors.primary,
-    );
-    expect(
-      tester.widget<Icon>(find.byIcon(Icons.shopping_bag_outlined)).color,
-      SpColors.onSurfaceVariant,
-    );
-    expect(
-      tester.widget<Icon>(find.byIcon(Icons.eco_outlined)).color,
-      SpColors.onSurfaceVariant,
-    );
-  });
+    testWidgets('selected destination tints primary, the rest stay muted',
+        (tester) async {
+      await tester.pumpWidget(
+        _host(selectedIndex: 0, onTap: (_) {}),
+      );
 
-  testWidgets('tapping a destination reports its index', (tester) async {
-    var tapped = -1;
-    await tester.pumpWidget(_host(selected: 0, onTap: (i) => tapped = i));
+      // Active side item: brand green icon + bold label.
+      expect(
+        tester.widget<Icon>(find.byIcon(Icons.home_outlined)).color,
+        SpColors.primary,
+      );
+      expect(
+        tester.widget<Text>(find.text('Home')).style?.fontWeight,
+        FontWeight.w700,
+      );
 
-    await tester.tap(find.text('My Garden'));
-    expect(tapped, 3);
+      // Inactive side items: muted gray-green + regular label.
+      expect(
+        tester.widget<Icon>(find.byIcon(Icons.shopping_bag_outlined)).color,
+        SpColors.onSurfaceVariant,
+      );
+      expect(
+        tester.widget<Text>(find.text('Store')).style?.fontWeight,
+        FontWeight.w500,
+      );
 
-    await tester.tap(find.text('AI Doctor'));
-    expect(tapped, 2);
+      // Switch the selection - the tint contract flips with it.
+      await tester.pumpWidget(
+        _host(selectedIndex: 1, onTap: (_) {}),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(
+        tester.widget<Icon>(find.byIcon(Icons.shopping_bag_outlined)).color,
+        SpColors.primary,
+      );
+      expect(
+        tester.widget<Icon>(find.byIcon(Icons.home_outlined)).color,
+        SpColors.onSurfaceVariant,
+      );
+    });
 
-    await tester.tap(find.text('Store'));
-    expect(tapped, 1);
-  });
+    testWidgets('reports the tapped destination index, including the center',
+        (tester) async {
+      final List<int> taps = <int>[];
+      await tester.pumpWidget(
+        _host(selectedIndex: 0, onTap: taps.add),
+      );
 
-  testWidgets('AI Doctor slot is the raised white-ringed green circle',
-      (tester) async {
-    await tester.pumpWidget(_host(selected: 2, onTap: (_) {}));
+      await tester.tap(find.text('Store'));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(taps, <int>[1]);
 
-    // The dark-green inner circle exists exactly once...
-    final greenCircle = find.byWidgetPredicate(
-      (w) =>
-          w is Container &&
-          w.decoration is BoxDecoration &&
-          (w.decoration! as BoxDecoration).color == SpColors.primaryContainer,
-    );
-    expect(greenCircle, findsOneWidget);
+      // The raised center slot routes through the same callback.
+      await tester.tap(find.text('AI Doctor'));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(taps, <int>[1, 2]);
 
-    // ...its scan icon is white...
-    expect(
-      tester.widget<Icon>(find.byIcon(Icons.document_scanner)).color,
-      SpColors.onPrimary,
-    );
+      // And the regular side items keep their stable indices.
+      await tester.tap(find.text('Profile'));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(taps, <int>[1, 2, 4]);
+    });
 
-    // ...and the label underneath reads "AI Doctor".
-    expect(find.text('AI Doctor'), findsOneWidget);
+    testWidgets('raises the AI Doctor circle: 60 dp, 5 dp ring, scan icon',
+        (tester) async {
+      await tester.pumpWidget(
+        _host(selectedIndex: 0, onTap: (_) {}),
+      );
+
+      final Finder scanIcon = find.byIcon(Icons.document_scanner);
+
+      // The scan icon is painted in onPrimary inside the green inner circle.
+      expect(
+        tester.widget<Icon>(scanIcon).color,
+        SpColors.onPrimary,
+      );
+
+      // Its enclosing Container is the 60 dp circle with the 5 dp white ring
+      // baked in as padding - the two measurements that make the mock's
+      // raised center action.
+      final Finder circleFinder =
+          find.ancestor(of: scanIcon, matching: find.byType(Container)).first;
+      expect(
+        tester.widget<Container>(circleFinder).padding,
+        EdgeInsets.all(5),
+      );
+      expect(tester.getSize(circleFinder).width, 60);
+      expect(tester.getSize(circleFinder).height, 60);
+    });
   });
 }
