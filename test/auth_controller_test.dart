@@ -2,7 +2,7 @@
 //
 // These run WITHOUT widgets: we drive [AuthController] directly through a
 // [ProviderContainer] and assert on its published [SignInFormData] states.
-// This is the payoff of keeping the screen a "pure reflection" of state —
+// This is the payoff of keeping the screen a "pure reflection" of state -
 // every rule from the design (email regex, 8-char password, the idle ->
 // submitting -> success -> idle choreography) is checkable in milliseconds.
 //
@@ -14,9 +14,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_planet/features/auth/application/auth_controller.dart';
 
 void main() {
-  group('SignInFormData — validation rules', () {
+  group('SignInFormData - validation rules', () {
     test('seeded mock credentials from the Stitch design are valid', () {
-      final form = SignInFormData.seeded;
+      const form = SignInFormData.seeded;
 
       expect(form.email, 'elena.rossi@botanica.io');
       expect(form.isEmailValid, isTrue);
@@ -45,12 +45,12 @@ void main() {
     });
 
     test('requires at least 8 password characters', () {
-      expect(SignInFormData(password: 'Sh0rt!').isPasswordValid, isFalse);
-      expect(SignInFormData(password: 'longenough1').isPasswordValid, isTrue);
+      expect(const SignInFormData(password: 'Sh0rt!').isPasswordValid, isFalse);
+      expect(const SignInFormData(password: 'longenough1').isPasswordValid, isTrue);
     });
   });
 
-  group('AuthController — state machine', () {
+  group('AuthController - state machine', () {
     late ProviderContainer container;
 
     SignInFormData form() => container.read(authControllerProvider);
@@ -90,7 +90,7 @@ void main() {
     test('submit with an invalid email surfaces the email error', () {
       controller().onEmailChanged('broken');
 
-      controller().submit(); // validation branch — returns synchronously
+      controller().submit(); // validation branch - returns synchronously
 
       expect(form().errorMessage, contains('valid email'));
       // Failed validation must NOT start the button choreography:
@@ -129,7 +129,7 @@ void main() {
           },
         );
 
-        // Real delays: 1.2 s "network" beat + 0.9 s success beat ≈ 2.1 s.
+        // Real delays: 1.2 s "network" beat + 0.9 s success beat ~ 2.1 s.
         // Well inside the default 30 s per-test timeout.
         await controller().submit();
 

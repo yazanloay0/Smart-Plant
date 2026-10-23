@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -7,7 +6,7 @@ import '../../features/auth/presentation/screens/sign_up_screen.dart';
 import '../../features/auth/presentation/screens/welcome_screen.dart';
 import '../../features/shell/presentation/screens/home_shell_screen.dart';
 
-/// Route paths — plural nouns, no verbs (blueprint REST/routing convention).
+/// Route paths - plural nouns, no verbs (blueprint REST/routing convention).
 abstract final class AppRoutes {
   static const String welcome = '/welcome';
   static const String signIn = '/sign-in';

@@ -1,14 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Phases of the sign-up flow — mirrors [SignInStatus] so both auth screens
+/// Phases of the sign-up flow - mirrors [SignInStatus] so both auth screens
 /// share the same button choreography contract:
 /// idle -> submitting ("Growing your account...") -> success ("Welcome, Elena!").
 enum SignUpStatus { idle, submitting, success }
 
 /// Password strength model for the meter under the password field.
 ///
-/// 0 = nothing typed · 1 = Weak · 2 = Good · 3 = Strong.
-/// The rule set is intentionally simple and explainable — swap it for a real
+/// 0 = nothing typed | 1 = Weak | 2 = Good | 3 = Strong.
+/// The rule set is intentionally simple and explainable - swap it for a real
 /// entropy estimator (e.g. zxcvbn) when the data layer lands.
 enum PasswordStrength {
   empty(0, ''),
@@ -37,7 +37,7 @@ enum PasswordStrength {
 
 /// Immutable form state for the sign-up screen.
 ///
-/// Same hand-rolled (no freezed) convention as [SignInFormData] — the auth
+/// Same hand-rolled (no freezed) convention as [SignInFormData] - the auth
 /// module runs without build_runner.
 class SignUpFormData {
   const SignUpFormData({
@@ -52,7 +52,7 @@ class SignUpFormData {
 
   /// Seed mirrors the Stitch sign-up screen's pre-filled demo persona
   /// ("Elena Rossi"), so the app opens in the exact state the design shows.
-  /// The password starts empty on purpose — typing it is what drives the
+  /// The password starts empty on purpose - typing it is what drives the
   /// strength meter.
   static const SignUpFormData seeded = SignUpFormData(
     name: 'Elena Rossi',
@@ -69,7 +69,7 @@ class SignUpFormData {
   final bool obscurePassword;
   final SignUpStatus status;
 
-  /// Validation feedback shown under the card — same `error` token as sign-in.
+  /// Validation feedback shown under the card - same `error` token as sign-in.
   final String? errorMessage;
 
   bool get isNameValid => name.trim().length >= 2;
@@ -174,6 +174,6 @@ class SignUpController extends Notifier<SignUpFormData> {
   }
 }
 
-/// camelCase + `Provider` suffix — naming convention enforced by the blueprint.
+/// camelCase + `Provider` suffix - naming convention enforced by the blueprint.
 final signUpControllerProvider =
     NotifierProvider<SignUpController, SignUpFormData>(SignUpController.new);
