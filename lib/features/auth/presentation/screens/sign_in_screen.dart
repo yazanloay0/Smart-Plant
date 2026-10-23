@@ -12,7 +12,7 @@ import '../widgets/sp_text_field.dart';
 
 const Color _kErrorRed = Color(0xFFBA1A1A); // `error` token from the design.
 
-/// `smart_planet_sign_in` — the auth module's login page, simplified in v1.6
+/// `smart_planet_sign_in` - the auth module's login page, simplified in v1.6
 /// to the user's minimal Figma mock:
 ///
 ///   white circle logo placeholder      -> _HeroSection emblem
@@ -56,7 +56,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
 
   /// Success beat: the controller holds "Welcome, Elena!" for ~0.9 s, then
   /// this listener replaces the auth stack with the home shell.
-  /// `ref.listen` always hands us a NULLABLE previous state — the first
+  /// `ref.listen` always hands us a NULLABLE previous state - the first
   /// emission after mount has nothing to compare against yet. That is why
   /// [prev] is `SignInFormData?` while [next] never is.
   void _onFormChanged(SignInFormData? prev, SignInFormData next) {
@@ -120,9 +120,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
+// -----------------------------------------------------------------------------
 // Hero: white circle logo placeholder + headline (mock v1.6)
-// ─────────────────────────────────────────────────────────────────────────────
+// -----------------------------------------------------------------------------
 class _HeroSection extends StatelessWidget {
   const _HeroSection();
 
@@ -164,9 +164,9 @@ class _HeroSection extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
+// -----------------------------------------------------------------------------
 // Sign-in card
-// ─────────────────────────────────────────────────────────────────────────────
+// -----------------------------------------------------------------------------
 class _SignInCard extends StatelessWidget {
   const _SignInCard({
     required this.form,
@@ -376,9 +376,9 @@ class _UtilityRow extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
+// -----------------------------------------------------------------------------
 // Footer
-// ─────────────────────────────────────────────────────────────────────────────
+// -----------------------------------------------------------------------------
 class _SignUpFooter extends StatelessWidget {
   const _SignUpFooter();
 

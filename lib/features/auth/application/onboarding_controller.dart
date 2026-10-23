@@ -7,7 +7,7 @@ const int kOnboardingPageCount = 3;
 ///
 /// Deliberately hand-rolled (no freezed) so the welcome slice runs without
 /// build_runner. When the full app scaffolds and freezed lands, migrate this
-/// to a `@freezed` class — the public API below stays identical.
+/// to a `@freezed` class - the public API below stays identical.
 class OnboardingState {
   const OnboardingState({this.page = 0});
 
@@ -43,6 +43,6 @@ class OnboardingController extends Notifier<OnboardingState> {
   void previousPage() => onPageChanged(state.page - 1);
 }
 
-/// camelCase + `Provider` suffix — naming enforced by CI lint per blueprint.
+/// camelCase + `Provider` suffix - naming enforced by CI lint per blueprint.
 final onboardingControllerProvider =
     NotifierProvider<OnboardingController, OnboardingState>(OnboardingController.new);

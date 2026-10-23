@@ -57,7 +57,7 @@ const List<_SlideData> _kSlides = [
   ),
 ];
 
-/// `welcome_onboarding` — first screen of the auth module (Stitch screen 01),
+/// `welcome_onboarding` - first screen of the auth module (Stitch screen 01),
 /// simplified in v1.5 to the minimal Figma layout:
 ///
 ///   logo (top, centered)        -> _TopBar
@@ -70,7 +70,7 @@ const List<_SlideData> _kSlides = [
 ///    Sign In"
 ///
 /// Swipe, dot taps and the CTA all share the [onboardingControllerProvider]
-/// state; the header/ambience/value-prop blocks from v1.0–v1.3 were retired.
+/// state; the header/ambience/value-prop blocks from v1.0-v1.3 were retired.
 class WelcomeScreen extends ConsumerStatefulWidget {
   const WelcomeScreen({super.key});
 
@@ -154,9 +154,9 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
+// -----------------------------------------------------------------------------
 // Top bar: just the brand logo, centered (mock: leaf mark on light canvas)
-// ─────────────────────────────────────────────────────────────────────────────
+// -----------------------------------------------------------------------------
 class _TopBar extends StatelessWidget {
   const _TopBar({required this.logoAsset});
 
@@ -185,9 +185,9 @@ class _TopBar extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// One carousel page: hero card → stepper → headline
-// ─────────────────────────────────────────────────────────────────────────────
+// -----------------------------------------------------------------------------
+// One carousel page: hero card -> stepper -> headline
+// -----------------------------------------------------------------------------
 class _SlideContent extends StatelessWidget {
   const _SlideContent({
     required this.slide,
@@ -201,33 +201,28 @@ class _SlideContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 420),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-          child: Column(
-            children: [
-              _HeroCard(slide: slide),
-              const SizedBox(height: 28),
-              OnboardingStepper(
-                page: page,
-                count: _kSlides.length,
-                onDotTap: onDotTap,
-              ),
-              const SizedBox(height: 28),
-              _Headline(slide: slide),
-            ],
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+      child: Column(
+        children: [
+          _HeroCard(slide: slide),
+          const SizedBox(height: 28),
+          OnboardingStepper(
+            page: page,
+            count: _kSlides.length,
+            onDotTap: onDotTap,
           ),
-        ),
+          const SizedBox(height: 28),
+          _Headline(slide: slide),
+        ],
       ),
     );
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
+// -----------------------------------------------------------------------------
 // White hero card: rounded photo + Moisture / Light telemetry strip
-// ─────────────────────────────────────────────────────────────────────────────
+// -----------------------------------------------------------------------------
 class _HeroCard extends StatelessWidget {
   const _HeroCard({required this.slide});
 
@@ -297,7 +292,7 @@ class _HeroCard extends StatelessWidget {
   }
 }
 
-/// Icon chip + label/value pair — one metric ("Moisture 68% Optimal").
+/// Icon chip + label/value pair - one metric ("Moisture 68% Optimal").
 class _TelemetryCell extends StatelessWidget {
   const _TelemetryCell({
     required this.icon,
@@ -347,9 +342,9 @@ class _TelemetryCell extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Headline: "Enjoy your life with Plants" — accent word in brand green, w900
-// ─────────────────────────────────────────────────────────────────────────────
+// -----------------------------------------------------------------------------
+// Headline: "Enjoy your life with Plants" - accent word in brand green, w900
+// -----------------------------------------------------------------------------
 class _Headline extends StatelessWidget {
   const _Headline({required this.slide});
 
@@ -357,7 +352,7 @@ class _Headline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 22/30 w800 — sized so the slide-1 headline stays on ONE line like the
+    // 22/30 w800 - sized so the slide-1 headline stays on ONE line like the
     // mock (26 px wrapped on 375 dp devices).
     final base = SpTypography.headlineMd.copyWith(fontWeight: FontWeight.w800);
 
@@ -380,9 +375,9 @@ class _Headline extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
+// -----------------------------------------------------------------------------
 // Primary interactive action hub: Get Started + sign-in footer
-// ─────────────────────────────────────────────────────────────────────────────
+// -----------------------------------------------------------------------------
 class _CtaHub extends StatelessWidget {
   const _CtaHub({required this.onGetStarted, required this.onSignIn});
 
@@ -409,8 +404,8 @@ class _CtaHub extends StatelessWidget {
             children: [
               Text(
                 'Already have an account?',
-                style: SpTypography.bodyMd
-                    .copyWith(color: SpColors.onSurfaceVariant),
+                style:
+                    SpTypography.bodyMd.copyWith(color: SpColors.onSurfaceVariant),
               ),
               const SizedBox(width: 4),
               TextButton(
@@ -460,7 +455,7 @@ class _GetStartedButton extends StatelessWidget {
         ],
       ),
       child: Material(
-        color: SpColors.primary, // #0F5238 — the mock's dark forest green
+        color: SpColors.primary, // #0F5238 - the mock's dark forest green
         borderRadius: radius,
         child: InkWell(
           borderRadius: radius,
