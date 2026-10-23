@@ -1,5 +1,5 @@
-// Widget tests for `SpBottomNavBar` — the floating tab bar ported from the
-// home mock (Home · Store · AI Doctor · My Garden · Profile).
+// Widget tests for `SpBottomNavBar` - the floating tab bar ported from the
+// home mock (Home | Store | AI Doctor | My Garden | Profile).
 //
 // Coverage: all five destinations render, active/inactive tinting follows the
 // mock (brand green vs muted gray-green), tap indices are reported correctly,
@@ -65,7 +65,7 @@ void main() {
       (tester) async {
     await tester.pumpWidget(_host(selected: 2, onTap: (_) {}));
 
-    // The dark-green inner circle exists exactly once…
+    // The dark-green inner circle exists exactly once...
     final greenCircle = find.byWidgetPredicate(
       (w) =>
           w is Container &&
@@ -74,13 +74,13 @@ void main() {
     );
     expect(greenCircle, findsOneWidget);
 
-    // …its scan icon is white…
+    // ...its scan icon is white...
     expect(
       tester.widget<Icon>(find.byIcon(Icons.document_scanner)).color,
       SpColors.onPrimary,
     );
 
-    // …and the label underneath reads "AI Doctor".
+    // ...and the label underneath reads "AI Doctor".
     expect(find.text('AI Doctor'), findsOneWidget);
   });
 }

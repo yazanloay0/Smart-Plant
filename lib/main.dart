@@ -22,7 +22,7 @@ class SmartPlanetApp extends ConsumerWidget {
       // Wide-window polish (web/desktop): the screens are designed for a
       // phone canvas, so a maximized browser window would stretch the
       // Scaffold edge-to-edge. `MaterialApp.builder` sits ABOVE the
-      // navigator, wrapping EVERY route once — one place, all pages.
+      // navigator, wrapping EVERY route once - one place, all pages.
       //
       //   ColoredBox  -> tints the gutters the same pale mint as the app
       //                  background (otherwise they'd be default white)

@@ -7,7 +7,7 @@ import '../../../../core/theme/app_typography.dart';
 /// Brand SVGs copied verbatim from the Stitch sign-in screen, so the logos
 /// stay pixel-identical to the design (no generic stand-in icons).
 ///
-/// Apple's path is monochrome — `fill="#0B1F14"` (on-surface) replaces the
+/// Apple's path is monochrome - `fill="#0B1F14"` (on-surface) replaces the
 /// prototype's `fill-current`. Google's four paths keep their brand colors.
 const String _kAppleLogoSvg = '''
 <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
@@ -26,7 +26,7 @@ const String _kGoogleLogoSvg = '''
 const String kAppleLogoSvg = _kAppleLogoSvg;
 const String kGoogleLogoSvg = _kGoogleLogoSvg;
 
-/// Full-width third-party identity provider button — port of the prototype's
+/// Full-width third-party identity provider button - port of the prototype's
 /// `grid-cols-1` social block: `surface-container-low` fill, 12 px radius,
 /// 20 px brand SVG + `label-lg` text, press-scale of 0.99.
 class SocialButton extends StatelessWidget {

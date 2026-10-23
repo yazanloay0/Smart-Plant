@@ -1,25 +1,33 @@
-// Widget tests for `HomeShellScreen` — the tab shell that hosts the floating
-// bottom navigation bar from the home mock.
+// Widget tests for `HomeShellScreen` - the tab shell that hosts the floating
+// bottom navigation bar and, since v1.9, the REAL home dashboard as tab 0.
 //
-// Coverage: opens on the Home tab, nav taps switch tab bodies, and the
-// IndexedStack keeps all five tab bodies alive (state preservation by design).
+// Coverage: opens on the dashboard, nav taps switch tabs (asserted on the
+// IndexedStack index, not just findability), every tab body stays alive in the
+// tree, and the dashboard's "Scan My Plant" CTA flips the shell to the AI
+// Doctor tab - the first real cross-tab wire.
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_planet/features/shell/presentation/screens/home_shell_screen.dart';
 
 Future<void> _pumpShell(WidgetTester tester) async {
-  await tester.pumpWidget(const MaterialApp(home: HomeShellScreen()));
+  await tester.pumpWidget(
+    const ProviderScope(child: MaterialApp(home: HomeShellScreen())),
+  );
   await tester.pumpAndSettle();
 }
 
+int? _stackIndex(WidgetTester tester) =>
+    tester.widget<IndexedStack>(find.byType(IndexedStack)).index;
+
 void main() {
-  testWidgets('opens on the Home tab by default', (tester) async {
+  testWidgets('opens on the real Home dashboard by default', (tester) async {
     await _pumpShell(tester);
 
-    expect(find.text('Home — coming from its own feature module'),
-        findsOneWidget);
-    // The nav bar itself is present with all five labels.
-    expect(find.text('Home'), findsOneWidget);
+    expect(find.text('Good morning,\nElena'), findsOneWidget);
+    expect(_stackIndex(tester), 0);
+    // "Home" renders twice: header breadcrumb + nav label.
+    expect(find.text('Home'), findsNWidgets(2));
     expect(find.text('AI Doctor'), findsOneWidget);
     expect(find.text('Profile'), findsOneWidget);
   });
@@ -29,31 +37,46 @@ void main() {
 
     await tester.tap(find.text('Store'));
     await tester.pumpAndSettle();
-    expect(find.text('Store — coming from its own feature module'),
+    expect(find.text('Store - coming from its own feature module'),
         findsOneWidget);
-
-    await tester.tap(find.text('AI Doctor'));
-    await tester.pumpAndSettle();
-    expect(find.text('AI Doctor — coming from its own feature module'),
-        findsOneWidget);
+    expect(_stackIndex(tester), 1);
 
     await tester.tap(find.text('My Garden'));
     await tester.pumpAndSettle();
-    expect(find.text('My Garden — coming from its own feature module'),
+    expect(find.text('My Garden - coming from its own feature module'),
         findsOneWidget);
+    expect(_stackIndex(tester), 3);
   });
 
   testWidgets('IndexedStack keeps every tab body alive in the tree',
       (tester) async {
     await _pumpShell(tester);
 
-    // All five placeholders exist offstage too — that is the point of
-    // IndexedStack: switching tabs never rebuilds or resets them.
-    for (final tab in ['Home', 'Store', 'AI Doctor', 'My Garden', 'Profile']) {
+    // The dashboard plus all four placeholders exist offstage too - that is
+    // the point of IndexedStack: switching tabs never rebuilds or resets them.
+    expect(find.text('Good morning,\nElena'), findsOneWidget);
+    for (final tab in ['Store', 'AI Doctor', 'My Garden', 'Profile']) {
       expect(
-        find.text('$tab — coming from its own feature module'),
+        find.text('$tab - coming from its own feature module'),
         findsOneWidget,
       );
     }
+  });
+
+  testWidgets('"Scan My Plant" flips the shell to the AI Doctor tab',
+      (tester) async {
+    await _pumpShell(tester);
+
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('scan-my-plant')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.byKey(const Key('scan-my-plant')));
+    await tester.pumpAndSettle();
+
+    expect(_stackIndex(tester), 2);
+    expect(find.text('AI Doctor - coming from its own feature module'),
+        findsOneWidget);
   });
 }

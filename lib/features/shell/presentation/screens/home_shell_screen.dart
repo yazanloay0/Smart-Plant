@@ -1,21 +1,12 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/sp_bottom_nav_bar.dart';
+import '../../../home/presentation/screens/home_screen.dart';
 import '../../../prifile/profile_screen.dart';
 import '../../../ai_doctor/ai_doctor.dart';
 
-/// App shell that owns the bottom navigation bar (home-mock, bottom section).
-///
-/// Per the architecture blueprint, every tab body is delivered by its own
-/// feature module (`home`, `store`, `ai_doctor`, `garden`, `profile`). Until
-/// each module lands, the shell renders an honest placeholder — only the
-/// navigation chrome itself is production code today.
-///
-/// Tab switching is deliberately local state + [IndexedStack]: it keeps every
-/// tab's state alive for free and avoids go_router `StatefulShellRoute`
-/// complexity while there are no real tab routes to deep-link into yet.
+/// App shell that owns the bottom navigation bar.
 class HomeShellScreen extends StatefulWidget {
   const HomeShellScreen({super.key});
 
@@ -26,36 +17,36 @@ class HomeShellScreen extends StatefulWidget {
 class _HomeShellScreenState extends State<HomeShellScreen> {
   int _currentIndex = 0;
 
-  static const List<({String title, IconData icon})> _tabs = [
-    (title: 'Home', icon: Icons.home_outlined),
-    (title: 'Store', icon: Icons.shopping_bag_outlined),
-    (title: 'AI Doctor', icon: Icons.document_scanner),
-    (title: 'My Garden', icon: Icons.eco_outlined),
-    (title: 'Profile', icon: Icons.person_outline),
-  ];
+  void _onDestinationTap(int index) {
+    setState(() => _currentIndex = index);
+  }
 
-  void _onDestinationTap(int index) => setState(() => _currentIndex = index);
+  /// Opens the AI Doctor tab from the Home dashboard.
+  void _openAiDoctor() {
+    _onDestinationTap(2);
+  }
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Scaffold(
-      backgroundColor: SpColors.surface,
-      // Let tab content scroll behind the floating bar — required for the
-      // inset "floating sheet" look from the mock.
+      backgroundColor: colors.surface,
       extendBody: true,
       body: IndexedStack(
         index: _currentIndex,
         children: [
-          for (var i = 0; i < _tabs.length; i++)
-            if (i == 2)
-              const AiDoctorScreen()
-            else if (i == 4)
-              const ProfileScreen()
-            else
-              _TabPlaceholder(
-                title: _tabs[i].title,
-                icon: _tabs[i].icon,
-              ),
+          HomeScreen(onOpenAiDoctor: _openAiDoctor),
+          const _TabPlaceholder(
+            title: 'Store',
+            icon: Icons.shopping_bag_outlined,
+          ),
+          const AiDoctorScreen(),
+          const _TabPlaceholder(
+            title: 'My Garden',
+            icon: Icons.eco_outlined,
+          ),
+          const ProfileScreen(),
         ],
       ),
       bottomNavigationBar: SpBottomNavBar(
@@ -66,31 +57,45 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
   }
 }
 
-/// Honest stand-in for a tab body that its own feature module will ship.
+/// Placeholder for a tab that is not implemented yet.
 class _TabPlaceholder extends StatelessWidget {
-  const _TabPlaceholder({required this.title, required this.icon});
+  const _TabPlaceholder({
+    required this.title,
+    required this.icon,
+  });
 
   final String title;
   final IconData icon;
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          CircleAvatar(
-            radius: 28,
-            backgroundColor: SpColors.secondaryContainer,
-            child: Icon(icon, size: 26, color: SpColors.primary),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            '$title — coming from its own feature module',
-            textAlign: TextAlign.center,
-            style: SpTypography.titleMd.copyWith(color: SpColors.onSurface),
-          ),
-        ],
+    final colors = Theme.of(context).colorScheme;
+
+    return ColoredBox(
+      color: colors.surface,
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CircleAvatar(
+              radius: 28,
+              backgroundColor: colors.primaryContainer,
+              child: Icon(
+                icon,
+                size: 26,
+                color: colors.primary,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              '$title - coming from its own feature module',
+              textAlign: TextAlign.center,
+              style: SpTypography.titleMd.copyWith(
+                color: colors.onSurface,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

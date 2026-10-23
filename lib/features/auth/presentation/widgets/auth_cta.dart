@@ -4,7 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import 'social_button.dart';
 
-/// The three-phase primary CTA shared by the auth screens — a direct port of
+/// The three-phase primary CTA shared by the auth screens - a direct port of
 /// the prototype's JS button choreography.
 ///
 /// Takes PRIMITIVES (`busy` / `success`) instead of a status enum on purpose:
@@ -41,7 +41,7 @@ class AuthCta extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         decoration: BoxDecoration(
-          color: SpColors.primary, // #0F5238 — the mock's dark forest green
+          color: SpColors.primary, // #0F5238 - the mock's dark forest green
           borderRadius: BorderRadius.circular(24),
           boxShadow: [
             BoxShadow(
@@ -110,7 +110,7 @@ class AuthCta extends StatelessWidget {
   }
 }
 
-/// Hairline divider with a centered caption — shared by both auth cards
+/// Hairline divider with a centered caption - shared by both auth cards
 /// (sign-in says "OR SIGN IN WITH", sign-up says "OR").
 class OrDivider extends StatelessWidget {
   const OrDivider({this.caption = 'OR SIGN IN WITH', super.key});
