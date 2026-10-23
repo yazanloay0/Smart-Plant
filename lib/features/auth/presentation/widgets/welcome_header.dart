@@ -4,7 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 
 /// Fixed top bar of every auth-module "stack" screen: back button, brand
-/// logo, screen title, profile avatar — mirrors the Stitch shell header.
+/// logo, screen title, profile avatar - mirrors the Stitch shell header.
 class WelcomeHeader extends StatelessWidget {
   const WelcomeHeader({
     super.key,

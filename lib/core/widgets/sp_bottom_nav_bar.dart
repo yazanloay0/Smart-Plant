@@ -4,16 +4,16 @@ import 'package:flutter/services.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
 
-/// Floating bottom navigation bar — Flutter port of the home-mock tab bar:
-/// Home · Store · **AI Doctor** (raised center) · My Garden · Profile.
+/// Floating bottom navigation bar - Flutter port of the home-mock tab bar:
+/// Home | Store | **AI Doctor** (raised center) | My Garden | Profile.
 ///
 /// Why hand-rolled instead of [NavigationBar]: the mock's center action is a
-/// 60 dp circle that overlaps the bar's top edge, wrapped in a white ring —
+/// 60 dp circle that overlaps the bar's top edge, wrapped in a white ring -
 /// no stock Material bar can express that. So this widget is a [Stack]:
 /// first the floating white sheet, then the five destinations painted on top.
 ///
 /// Geometry (measured off the 390 dp mock):
-///  * total widget height 106 dp; the white sheet spans y 20→96 (76 dp tall),
+///  * total widget height 106 dp; the white sheet spans y 20->96 (76 dp tall),
 ///    28 dp corner radius, 16 dp side insets, floating 10 dp above the bottom
 ///  * the AI Doctor circle starts at y 0, so ~40 % of it rises above the sheet
 ///  * side items use a 32 dp top padding, putting every label on one shared
@@ -28,7 +28,7 @@ class SpBottomNavBar extends StatelessWidget {
   /// Index of the active destination (0-based, matches the tap indices).
   final int selectedIndex;
 
-  /// Called with the tapped destination index (0 = Home … 4 = Profile).
+  /// Called with the tapped destination index (0 = Home ... 4 = Profile).
   final ValueChanged<int> onTap;
 
   static const double _totalHeight = 106;
@@ -60,7 +60,7 @@ class SpBottomNavBar extends StatelessWidget {
         child: Stack(
           clipBehavior: Clip.none,
           children: [
-            // ── Layer 1: the floating white sheet ────────────────────────
+            // -- Layer 1: the floating white sheet ------------------------
             Positioned(
               left: _sheetInset,
               right: _sheetInset,
@@ -80,7 +80,7 @@ class SpBottomNavBar extends StatelessWidget {
                 ),
               ),
             ),
-            // ── Layer 2: the five destinations, evenly spread ────────────
+            // -- Layer 2: the five destinations, evenly spread ------------
             Positioned(
               left: _sheetInset,
               right: _sheetInset,
@@ -158,7 +158,7 @@ class _NavDestination extends StatelessWidget {
           onTap: onTap,
           customBorder: const StadiumBorder(),
           child: Padding(
-            // 32 top + 24 icon + 4 gap = 60 → label baseline matches the
+            // 32 top + 24 icon + 4 gap = 60 -> label baseline matches the
             // AI Doctor slot (whose circle is exactly 60 dp tall).
             padding: const EdgeInsets.only(top: 32),
             child: Column(
