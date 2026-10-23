@@ -6,7 +6,7 @@
 // 1. This suite pumps fixed time beats instead of `pumpAndSettle()`. The
 //    v1.0-v1.5 screen had an infinitely repeating pulsing telemetry dot that
 //    made pumpAndSettle hang forever; v1.6 removed that chip, but fixed beats
-//    stay robust — a future ambient animation can't silently break the suite.
+//    stay robust - a future ambient animation can't silently break the suite.
 // 2. The card sits inside a SingleChildScrollView; on the 800x600 test
 //    surface the CTA is below the fold, so `tester.tap` needs a
 //    scrollUntilVisible first or the tap silently lands on nothing.
@@ -46,7 +46,7 @@ Future<void> _pumpSignIn(WidgetTester tester) async {
       child: MaterialApp.router(routerConfig: _testRouter()),
     ),
   );
-  // Fixed beat instead of pumpAndSettle — see the file-top note. The SVG
+  // Fixed beat instead of pumpAndSettle - see the file-top note. The SVG
   // logos and images finish decoding within this window.
   await tester.pump(const Duration(milliseconds: 400));
 }
@@ -125,17 +125,17 @@ void main() {
       await _scrollToCta(tester);
       await tester.tap(find.text('Sign In'));
 
-      // Phase 1 — "network" beat (controller waits 1.2 s).
+      // Phase 1 - "network" beat (controller waits 1.2 s).
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('Connecting to Greenhouse...'), findsOneWidget);
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
-      // Phase 2 — success beat (listener also schedules the 0.9 s hop).
+      // Phase 2 - success beat (listener also schedules the 0.9 s hop).
       await tester.pump(const Duration(milliseconds: 1200));
       expect(find.text('Welcome, Elena!'), findsOneWidget);
       expect(find.byIcon(Icons.check_circle), findsOneWidget);
 
-      // Phase 3 — pushReplacement('/home') fired during the 0.9 s window.
+      // Phase 3 - pushReplacement('/home') fired during the 0.9 s window.
       await tester.pump(const Duration(milliseconds: 1100));
       await tester.pump(const Duration(milliseconds: 200)); // settle route swap
       expect(find.text('HOME-PROBE'), findsOneWidget);

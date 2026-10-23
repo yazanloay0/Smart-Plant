@@ -1,4 +1,4 @@
-// Unit tests for the sign-up state machine (backfilled in v1.8 — the v1.7
+// Unit tests for the sign-up state machine (backfilled in v1.8 - the v1.7
 // release notes promised this coverage; these tests make it real).
 //
 // Same harness as auth_controller_test.dart: no widgets, we drive
@@ -15,10 +15,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_planet/features/auth/application/sign_up_controller.dart';
 
 void main() {
-  group('SignUpFormData — validation & strength rules', () {
+  group('SignUpFormData - validation & strength rules', () {
     test('seeded persona is valid except the password (meter starts empty)',
         () {
-      final form = SignUpFormData.seeded;
+      const form = SignUpFormData.seeded;
 
       expect(form.name, 'Elena Rossi');
       expect(form.email, 'elena.rossi@botanica.io');
@@ -26,7 +26,7 @@ void main() {
       expect(form.isEmailValid, isTrue);
       // The green check badge inside the email field is driven by this:
       expect(form.showEmailCheck, isTrue);
-      // But the password is intentionally empty — typing it drives the meter.
+      // But the password is intentionally empty - typing it drives the meter.
       expect(form.isPasswordValid, isFalse);
       expect(form.strength, PasswordStrength.empty);
       expect(form.canSubmit, isFalse);
@@ -61,7 +61,7 @@ void main() {
     });
 
     test('canSubmit requires name, email, password AND the terms tick', () {
-      SignUpFormData form() => SignUpFormData(
+      SignUpFormData form() => const SignUpFormData(
             name: 'Elena Rossi',
             email: 'elena.rossi@botanica.io',
             password: 'Planthappy1',
@@ -81,7 +81,7 @@ void main() {
     });
   });
 
-  group('SignUpController — state machine', () {
+  group('SignUpController - state machine', () {
     late ProviderContainer container;
 
     SignUpFormData form() => container.read(signUpControllerProvider);
@@ -133,7 +133,7 @@ void main() {
           },
         );
 
-        // Real delays: 1.2 s "network" beat + 0.9 s success beat ≈ 2.1 s.
+        // Real delays: 1.2 s "network" beat + 0.9 s success beat ~ 2.1 s.
         // Well inside the default 30 s per-test timeout.
         await controller().submit();
 

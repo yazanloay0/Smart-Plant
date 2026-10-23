@@ -13,7 +13,7 @@ import '../widgets/sp_text_field.dart';
 
 const Color _kErrorRed = Color(0xFFBA1A1A); // `error` token from the design.
 
-/// `smart_planet_sign_up` — the auth module's registration page (v1.7).
+/// `smart_planet_sign_up` - the auth module's registration page (v1.7).
 ///
 /// Built in the same minimal language as the simplified sign-in (v1.6):
 /// circle emblem + headline hero, ONE white card holding everything, single
@@ -62,7 +62,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
 
   /// Success beat: the controller holds "Welcome, Elena!" for ~0.9 s, then
   /// this listener replaces the auth stack with the home shell. Remember:
-  /// `ref.listen` always hands us a NULLABLE previous state — the first
+  /// `ref.listen` always hands us a NULLABLE previous state - the first
   /// emission after mount has nothing to compare against yet.
   void _onFormChanged(SignUpFormData? prev, SignUpFormData next) {
     if (prev?.status != SignUpStatus.success &&
@@ -124,9 +124,9 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
+// -----------------------------------------------------------------------------
 // Hero: circle emblem + headline + one-line subtitle (Stitch sign-up design)
-// ─────────────────────────────────────────────────────────────────────────────
+// -----------------------------------------------------------------------------
 class _HeroSection extends StatelessWidget {
   const _HeroSection();
 
@@ -174,9 +174,9 @@ class _HeroSection extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
+// -----------------------------------------------------------------------------
 // Sign-up card
-// ─────────────────────────────────────────────────────────────────────────────
+// -----------------------------------------------------------------------------
 class _SignUpCard extends StatelessWidget {
   const _SignUpCard({
     required this.form,
@@ -337,7 +337,7 @@ class _SignUpCard extends StatelessWidget {
 }
 
 /// Live password-strength bar: green-family fill over a neutral track, with
-/// the verdict label on the right ("Weak" / "Good" / "Strong" — empty while
+/// the verdict label on the right ("Weak" / "Good" / "Strong" - empty while
 /// nothing is typed). Scoring lives in [PasswordStrength], the UI just renders.
 class _StrengthMeter extends StatelessWidget {
   const _StrengthMeter({required this.strength});
@@ -354,7 +354,7 @@ class _StrengthMeter extends StatelessWidget {
       PasswordStrength.weak => _weak,
       PasswordStrength.good => _good,
       PasswordStrength.strong => _strong,
-      PasswordStrength.empty => _weak, // width is 0 — color irrelevant
+      PasswordStrength.empty => _weak, // width is 0 - color irrelevant
     };
     final double fraction = strength.score / PasswordStrength.strong.score;
 
@@ -491,9 +491,9 @@ class _TermsRowState extends State<_TermsRow> {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
+// -----------------------------------------------------------------------------
 // Footer
-// ─────────────────────────────────────────────────────────────────────────────
+// -----------------------------------------------------------------------------
 class _SignInFooter extends StatelessWidget {
   const _SignInFooter();
 
