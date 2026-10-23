@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 
-/// Smart Planet text field — Flutter port of the sign-in card's input pattern:
+/// Smart Planet text field - Flutter port of the sign-in card's input pattern:
 ///
 /// - label above (`label-md`, on-surface)
 /// - 12 px-radius container filled `surface-container-low`
@@ -36,7 +36,7 @@ class SpTextField extends StatelessWidget {
   final FocusNode? focusNode;
   final String? hint;
 
-  /// `type="password"` — letter-spacing widens so dots read like the mock.
+  /// `type="password"` - letter-spacing widens so dots read like the mock.
   final bool obscure;
   final TextInputType? keyboardType;
   final TextInputAction? textInputAction;

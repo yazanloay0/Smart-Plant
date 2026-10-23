@@ -6,8 +6,8 @@ enum SignInStatus { idle, submitting, success }
 
 /// Immutable form state for the sign-in screen.
 ///
-/// Hand-rolled (no freezed) on purpose — same convention as
-/// [OnboardingState] — so the auth module runs without build_runner.
+/// Hand-rolled (no freezed) on purpose - same convention as
+/// [OnboardingState] - so the auth module runs without build_runner.
 class SignInFormData {
   const SignInFormData({
     this.email = '',
@@ -20,7 +20,7 @@ class SignInFormData {
 
   /// Mock seed values lifted 1:1 from the Stitch screen's `value=` attributes
   /// (`elena.rossi@botanica.io` / `BotanicaBloom2024`) so the demo opens in the
-  /// exact state the design shows — including the green "valid email" badge.
+  /// exact state the design shows - including the green "valid email" badge.
   static const SignInFormData seeded = SignInFormData(
     email: 'elena.rossi@botanica.io',
     password: 'BotanicaBloom2024',
@@ -36,7 +36,7 @@ class SignInFormData {
   /// we render the app's `error` token #BA1A1A from the Tailwind palette).
   final String? errorMessage;
 
-  /// Loose RFC-style check — good enough for client-side UX. The server has
+  /// Loose RFC-style check - good enough for client-side UX. The server has
   /// the final word (see TODO in [AuthController.submit]).
   bool get isEmailValid =>
       RegExp(r'^[\w.+-]+@[\w-]+(\.[\w-]+)+$').hasMatch(email);
@@ -74,7 +74,7 @@ class SignInFormData {
 ///
 /// Owns every piece of mutable state the UI reflects: text values, the
 /// password-visibility toggle, remember-me, the button phase machine and
-/// validation feedback. The screen stays a pure function of this state —
+/// validation feedback. The screen stays a pure function of this state -
 /// that is what makes the button's idle -> submitting -> success animation
 /// deterministic and testable.
 class AuthController extends Notifier<SignInFormData> {
@@ -126,6 +126,6 @@ class AuthController extends Notifier<SignInFormData> {
   }
 }
 
-/// camelCase + `Provider` suffix — naming convention enforced by the blueprint.
+/// camelCase + `Provider` suffix - naming convention enforced by the blueprint.
 final authControllerProvider =
     NotifierProvider<AuthController, SignInFormData>(AuthController.new);
