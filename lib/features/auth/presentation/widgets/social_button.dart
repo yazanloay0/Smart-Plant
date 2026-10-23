@@ -29,16 +29,28 @@ const String kGoogleLogoSvg = _kGoogleLogoSvg;
 /// Full-width third-party identity provider button - port of the prototype's
 /// `grid-cols-1` social block: `surface-container-low` fill, 12 px radius,
 /// 20 px brand SVG + `label-lg` text, press-scale of 0.99.
+///
+/// Rendering is hardened: the logo is excluded from semantics (the label
+/// text already conveys meaning) and an `errorBuilder` keeps a malformed
+/// SVG string from crashing the whole screen.
 class SocialButton extends StatelessWidget {
   const SocialButton({
     super.key,
     required this.label,
     required this.svgData,
+    this.monochromeTint,
     this.onTap,
   });
 
   final String label;
   final String svgData;
+
+  /// Optional flat re-tint for MONOCHROME logos (Apple). Leave null for
+  /// full-color brand art (Google) - a srcIn filter would flatten every
+  /// path to one color. Applied at render time so the tint always follows
+  /// the active theme instead of the SVG's hardcoded light-theme fill.
+  final Color? monochromeTint;
+
   final VoidCallback? onTap;
 
   @override
@@ -56,7 +68,17 @@ class SocialButton extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                SvgPicture.string(svgData, width: 20, height: 20),
+                SvgPicture.string(
+                  svgData,
+                  width: 20,
+                  height: 20,
+                  excludeFromSemantics: true,
+                  colorFilter: monochromeTint == null
+                      ? null
+                      : ColorFilter.mode(monochromeTint!, BlendMode.srcIn),
+                  errorBuilder: (_, __, ___) =>
+                      const SizedBox(width: 20, height: 20),
+                ),
                 const SizedBox(width: 10),
                 Text(
                   label,

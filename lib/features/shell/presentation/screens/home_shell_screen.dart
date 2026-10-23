@@ -4,12 +4,13 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/sp_bottom_nav_bar.dart';
 import '../../../home/presentation/screens/home_screen.dart';
+import '../../../store/presentation/screens/store_screen.dart';
 
 /// App shell that owns the bottom navigation bar (home-mock, bottom section).
 ///
-/// Tab bodies are delivered by their own feature modules. The Home tab is
-/// REAL since v1.9 - [HomeScreen] renders the full dashboard - while the
-/// other four tabs keep honest placeholders until their modules land.
+/// Tab bodies are delivered by their own feature modules. Home is REAL since
+/// v1.9 and Store since v1.10 - the other three tabs keep honest placeholders
+/// until their modules land.
 ///
 /// Tab switching is deliberately local state + [IndexedStack]: it keeps every
 /// tab's state alive for free and avoids go_router `StatefulShellRoute`
@@ -30,6 +31,10 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
   /// the AI Doctor tab (destination index 2 in [SpBottomNavBar.destinations]).
   void _openAiDoctor() => _onDestinationTap(2);
 
+  /// Cross-tab wire for the home screen's "See All" + header cart button:
+  /// both land on the Store tab (destination index 1).
+  void _openStore() => _onDestinationTap(1);
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -41,11 +46,12 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
         index: _currentIndex,
         children: [
           // Tab 0 - Home: the real dashboard feature module.
-          HomeScreen(onOpenAiDoctor: _openAiDoctor),
-          const _TabPlaceholder(
-            title: 'Store',
-            icon: Icons.shopping_bag_outlined,
+          HomeScreen(
+            onOpenAiDoctor: _openAiDoctor,
+            onOpenStore: _openStore,
           ),
+          // Tab 1 - Store: the real marketplace feature module.
+          StoreScreen(onOpenAiDoctor: _openAiDoctor),
           const _TabPlaceholder(
             title: 'AI Doctor',
             icon: Icons.document_scanner,
