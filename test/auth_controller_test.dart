@@ -16,7 +16,7 @@ import 'package:smart_planet/features/auth/application/auth_controller.dart';
 void main() {
   group('SignInFormData - validation rules', () {
     test('seeded mock credentials from the Stitch design are valid', () {
-      const form = SignInFormData.seeded;
+      final form = SignInFormData.seeded;
 
       expect(form.email, 'elena.rossi@botanica.io');
       expect(form.isEmailValid, isTrue);
@@ -45,8 +45,8 @@ void main() {
     });
 
     test('requires at least 8 password characters', () {
-      expect(const SignInFormData(password: 'Sh0rt!').isPasswordValid, isFalse);
-      expect(const SignInFormData(password: 'longenough1').isPasswordValid, isTrue);
+      expect(SignInFormData(password: 'Sh0rt!').isPasswordValid, isFalse);
+      expect(SignInFormData(password: 'longenough1').isPasswordValid, isTrue);
     });
   });
 
