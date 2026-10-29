@@ -135,11 +135,13 @@ void main() {
       expect(find.text('Welcome, Elena!'), findsOneWidget);
       expect(find.byIcon(Icons.check_circle), findsOneWidget);
 
-      // Phase 3 - pushReplacement('/home') fired during the 0.9 s window.
-      await tester.pump(const Duration(milliseconds: 1100));
-      await tester.pump(const Duration(milliseconds: 200)); // settle route swap
+      // Phase 3 - wait for navigation and finish the route transition.
+      await tester.pump(const Duration(milliseconds: 1000));
+      await tester.pumpAndSettle(const Duration(milliseconds: 100));
+
       expect(find.text('HOME-PROBE'), findsOneWidget);
-      expect(find.text('Sign In'), findsNothing); // auth stack was replaced
+      expect(find.byType(SignInScreen), findsNothing);
+      expect(find.text('Sign In'), findsNothing);
     });
   });
 }

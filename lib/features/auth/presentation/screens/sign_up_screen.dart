@@ -64,11 +64,14 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
   /// this listener replaces the auth stack with the home shell. Remember:
   /// `ref.listen` always hands us a NULLABLE previous state - the first
   /// emission after mount has nothing to compare against yet.
+
   void _onFormChanged(SignUpFormData? prev, SignUpFormData next) {
     if (prev?.status != SignUpStatus.success &&
         next.status == SignUpStatus.success) {
-      Future<void>.delayed(const Duration(milliseconds: 900), () {
-        if (mounted) context.pushReplacement(AppRoutes.home);
+      Future<void>.delayed(const Duration(milliseconds: 500), () {
+        if (mounted) {
+          context.pushReplacement(AppRoutes.home);
+        }
       });
     }
   }
@@ -160,8 +163,8 @@ class _HeroSection extends StatelessWidget {
         Text(
           'Join the green side',
           textAlign: TextAlign.center,
-          style: SpTypography.headlineLgMobile
-              .copyWith(color: SpColors.onSurface),
+          style:
+              SpTypography.headlineLgMobile.copyWith(color: SpColors.onSurface),
         ),
         const SizedBox(height: 6),
         Text(
@@ -308,14 +311,12 @@ class _SignUpCard extends StatelessWidget {
               padding: const EdgeInsets.only(top: 8, bottom: 8),
               child: Row(
                 children: [
-                  const Icon(Icons.error_outline,
-                      size: 14, color: _kErrorRed),
+                  const Icon(Icons.error_outline, size: 14, color: _kErrorRed),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       form.errorMessage!,
-                      style: SpTypography.labelSm
-                          .copyWith(color: _kErrorRed),
+                      style: SpTypography.labelSm.copyWith(color: _kErrorRed),
                     ),
                   ),
                 ],
@@ -379,8 +380,7 @@ class _StrengthMeter extends StatelessWidget {
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       color: fill,
-                      borderRadius:
-                          const BorderRadius.all(Radius.circular(2)),
+                      borderRadius: const BorderRadius.all(Radius.circular(2)),
                     ),
                     child: const SizedBox.expand(),
                   ),
@@ -504,8 +504,7 @@ class _SignInFooter extends StatelessWidget {
       children: [
         Text(
           'Already have an account?',
-          style: SpTypography.bodyMd
-              .copyWith(color: SpColors.onSurfaceVariant),
+          style: SpTypography.bodyMd.copyWith(color: SpColors.onSurfaceVariant),
         ),
         const SizedBox(width: 4),
         TextButton(

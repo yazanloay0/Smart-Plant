@@ -13,7 +13,8 @@ Widget _host({required int selected, required ValueChanged<int> onTap}) {
   return MaterialApp(
     home: Scaffold(
       body: const SizedBox.shrink(),
-      bottomNavigationBar: SpBottomNavBar(selectedIndex: selected, onTap: onTap),
+      bottomNavigationBar:
+          SpBottomNavBar(selectedIndex: selected, onTap: onTap),
     ),
   );
 }
@@ -68,9 +69,10 @@ void main() {
     // The dark-green inner circle exists exactly once...
     final greenCircle = find.byWidgetPredicate(
       (w) =>
-          w is Container &&
+          w is DecoratedBox &&
           w.decoration is BoxDecoration &&
-          (w.decoration! as BoxDecoration).color == SpColors.primaryContainer,
+          (w.decoration as BoxDecoration).color == SpColors.primaryContainer &&
+          (w.decoration as BoxDecoration).shape == BoxShape.circle,
     );
     expect(greenCircle, findsOneWidget);
 

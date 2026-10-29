@@ -10,22 +10,8 @@ import '../widgets/auth_cta.dart';
 import '../widgets/social_button.dart';
 import '../widgets/sp_text_field.dart';
 
-const Color _kErrorRed = Color(0xFFBA1A1A); // `error` token from the design.
+const Color _kErrorRed = Color(0xFFBA1A1A);
 
-/// `smart_planet_sign_in` - the auth module's login page, simplified in v1.6
-/// to the user's minimal Figma mock:
-///
-///   white circle logo placeholder      -> _HeroSection emblem
-///   "Let's Get Started!" headline      -> _HeroSection
-///   white card: email / password /     -> _SignInCard
-///   remember + forgot / CTA / socials
-///   "Don't have an account? Sign up"   -> _SignUpFooter
-///
-/// Retired vs v1.3-v1.5: WelcomeHeader bar, ambient glow orbs, spark badge,
-/// "Botanical Telemetry" chip + pulsing dot, subtitle paragraph, SSL
-/// assurance strip. All mutable state still lives in [authControllerProvider];
-/// the widget is a pure reflection of it, and a [ref.listen] block performs
-/// the success navigation.
 class SignInScreen extends ConsumerStatefulWidget {
   const SignInScreen({super.key});
 
@@ -41,6 +27,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   @override
   void initState() {
     super.initState();
+
     final form = ref.read(authControllerProvider);
     _emailController = TextEditingController(text: form.email);
     _passwordController = TextEditingController(text: form.password);
@@ -54,16 +41,19 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     super.dispose();
   }
 
-  /// Success beat: the controller holds "Welcome, Elena!" for ~0.9 s, then
-  /// this listener replaces the auth stack with the home shell.
-  /// `ref.listen` always hands us a NULLABLE previous state - the first
-  /// emission after mount has nothing to compare against yet. That is why
-  /// [prev] is `SignInFormData?` while [next] never is.
   void _onFormChanged(SignInFormData? prev, SignInFormData next) {
     if (prev?.status != SignInStatus.success &&
         next.status == SignInStatus.success) {
+      final email = next.email.trim().toLowerCase();
+
       Future<void>.delayed(const Duration(milliseconds: 900), () {
-        if (mounted) context.pushReplacement(AppRoutes.home);
+        if (!mounted) return;
+
+        if (email == 'admin@smartplant.com') {
+          context.go(AppRoutes.admin);
+        } else {
+          context.go(AppRoutes.home);
+        }
       });
     }
   }
@@ -77,8 +67,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           backgroundColor: SpColors.onSurface,
           content: Text(
             '$module ships with its own feature module.',
-            style: SpTypography.bodyMd
-                .copyWith(color: SpColors.surfaceContainerLowest),
+            style: SpTypography.bodyMd.copyWith(
+              color: SpColors.surfaceContainerLowest,
+            ),
           ),
         ),
       );
@@ -86,7 +77,11 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
 
   @override
   Widget build(BuildContext context) {
-    ref.listen<SignInFormData>(authControllerProvider, _onFormChanged);
+    ref.listen<SignInFormData>(
+      authControllerProvider,
+      _onFormChanged,
+    );
+
     final form = ref.watch(authControllerProvider);
     final controller = ref.read(authControllerProvider.notifier);
 
@@ -120,9 +115,6 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   }
 }
 
-// -----------------------------------------------------------------------------
-// Hero: white circle logo placeholder + headline (mock v1.6)
-// -----------------------------------------------------------------------------
 class _HeroSection extends StatelessWidget {
   const _HeroSection();
 
@@ -144,8 +136,6 @@ class _HeroSection extends StatelessWidget {
               ),
             ],
           ),
-          // The mock ships a blank white circle as a logo placeholder; the
-          // brand leaf stands in until the real mark is exported.
           child: const Icon(
             Icons.local_florist,
             size: 32,
@@ -156,17 +146,15 @@ class _HeroSection extends StatelessWidget {
         Text(
           "Let's Get Started!",
           textAlign: TextAlign.center,
-          style: SpTypography.headlineLgMobile
-              .copyWith(color: SpColors.onSurface),
+          style: SpTypography.headlineLgMobile.copyWith(
+            color: SpColors.onSurface,
+          ),
         ),
       ],
     );
   }
 }
 
-// -----------------------------------------------------------------------------
-// Sign-in card
-// -----------------------------------------------------------------------------
 class _SignInCard extends StatelessWidget {
   const _SignInCard({
     required this.form,
@@ -270,14 +258,18 @@ class _SignInCard extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 8),
               child: Row(
                 children: [
-                  const Icon(Icons.error_outline,
-                      size: 14, color: _kErrorRed),
+                  const Icon(
+                    Icons.error_outline,
+                    size: 14,
+                    color: _kErrorRed,
+                  ),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       form.errorMessage!,
-                      style: SpTypography.labelSm
-                          .copyWith(color: _kErrorRed),
+                      style: SpTypography.labelSm.copyWith(
+                        color: _kErrorRed,
+                      ),
                     ),
                   ),
                 ],
@@ -317,7 +309,6 @@ class _SignInCard extends StatelessWidget {
   }
 }
 
-/// Remember-me checkbox + Forgot-password link row.
 class _UtilityRow extends StatelessWidget {
   const _UtilityRow({
     required this.rememberMe,
@@ -340,7 +331,10 @@ class _UtilityRow extends StatelessWidget {
             value: rememberMe,
             onChanged: (_) => onRememberChanged(),
             activeColor: SpColors.primary,
-            side: const BorderSide(color: SpColors.outlineVariant, width: 1.5),
+            side: const BorderSide(
+              color: SpColors.outlineVariant,
+              width: 1.5,
+            ),
             materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
         ),
@@ -350,16 +344,15 @@ class _UtilityRow extends StatelessWidget {
           behavior: HitTestBehavior.opaque,
           child: Text(
             'Remember me',
-            style: SpTypography.bodyMd
-                .copyWith(color: SpColors.onSurfaceVariant),
+            style: SpTypography.bodyMd.copyWith(
+              color: SpColors.onSurfaceVariant,
+            ),
           ),
         ),
         const Spacer(),
         TextButton(
           onPressed: onForgotPassword,
           style: TextButton.styleFrom(
-            // Mock v1.6 renders the link in the brand green (same hue as the
-            // "Sign up" footer link), bold, next to the dark "Remember me".
             foregroundColor: SpColors.primary,
             padding: const EdgeInsets.symmetric(horizontal: 4),
             minimumSize: const Size(0, 32),
@@ -367,8 +360,10 @@ class _UtilityRow extends StatelessWidget {
           ),
           child: Text(
             'Forgot Password?',
-            style: SpTypography.labelLg
-                .copyWith(fontWeight: FontWeight.w700, color: SpColors.primary),
+            style: SpTypography.labelLg.copyWith(
+              fontWeight: FontWeight.w700,
+              color: SpColors.primary,
+            ),
           ),
         ),
       ],
@@ -376,9 +371,6 @@ class _UtilityRow extends StatelessWidget {
   }
 }
 
-// -----------------------------------------------------------------------------
-// Footer
-// -----------------------------------------------------------------------------
 class _SignUpFooter extends StatelessWidget {
   const _SignUpFooter();
 
@@ -389,8 +381,9 @@ class _SignUpFooter extends StatelessWidget {
       children: [
         Text(
           "Don't have an account?",
-          style: SpTypography.bodyMd
-              .copyWith(color: SpColors.onSurfaceVariant),
+          style: SpTypography.bodyMd.copyWith(
+            color: SpColors.onSurfaceVariant,
+          ),
         ),
         const SizedBox(width: 4),
         TextButton(
@@ -403,7 +396,9 @@ class _SignUpFooter extends StatelessWidget {
           ),
           child: Text(
             'Sign up',
-            style: SpTypography.labelLg.copyWith(color: SpColors.primary),
+            style: SpTypography.labelLg.copyWith(
+              color: SpColors.primary,
+            ),
           ),
         ),
       ],
