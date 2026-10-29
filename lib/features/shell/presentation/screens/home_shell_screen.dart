@@ -5,8 +5,9 @@ import '../../../../core/widgets/sp_bottom_nav_bar.dart';
 import '../../../home/presentation/screens/home_screen.dart';
 import '../../../prifile/profile_screen.dart';
 import '../../../ai_doctor/ai_doctor.dart';
+import '../../../store/store_screen.dart';
+import '../../../my_garden/my_garden_screen.dart';
 
-/// App shell that owns the bottom navigation bar.
 class HomeShellScreen extends StatefulWidget {
   const HomeShellScreen({super.key});
 
@@ -17,11 +18,21 @@ class HomeShellScreen extends StatefulWidget {
 class _HomeShellScreenState extends State<HomeShellScreen> {
   int _currentIndex = 0;
 
+  static const double _webBreakpoint = 800;
+  static const double _sidebarWidth = 250;
+
+  static const List<({String title, IconData icon})> _destinations = [
+    (title: 'Home', icon: Icons.home_outlined),
+    (title: 'Store', icon: Icons.shopping_bag_outlined),
+    (title: 'AI Doctor', icon: Icons.document_scanner_outlined),
+    (title: 'My Garden', icon: Icons.eco_outlined),
+    (title: 'Profile', icon: Icons.person_outline),
+  ];
+
   void _onDestinationTap(int index) {
     setState(() => _currentIndex = index);
   }
 
-  /// Opens the AI Doctor tab from the Home dashboard.
   void _openAiDoctor() {
     _onDestinationTap(2);
   }
@@ -30,73 +41,127 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
 
-    return Scaffold(
-      backgroundColor: colors.surface,
-      extendBody: true,
-      body: IndexedStack(
-        index: _currentIndex,
-        children: [
-          HomeScreen(onOpenAiDoctor: _openAiDoctor),
-          const _TabPlaceholder(
-            title: 'Store',
-            icon: Icons.shopping_bag_outlined,
-          ),
-          const AiDoctorScreen(),
-          const _TabPlaceholder(
-            title: 'My Garden',
-            icon: Icons.eco_outlined,
-          ),
-          const ProfileScreen(),
-        ],
-      ),
-      bottomNavigationBar: SpBottomNavBar(
-        selectedIndex: _currentIndex,
-        onTap: _onDestinationTap,
-      ),
-    );
-  }
-}
+    final pages = [
+      HomeScreen(onOpenAiDoctor: _openAiDoctor),
+      StoreScreen(onOpenAiDoctor: _openAiDoctor),
+      const AiDoctorScreen(),
+      const MyGardenScreen(),
+      const ProfileScreen(),
+    ];
 
-/// Placeholder for a tab that is not implemented yet.
-class _TabPlaceholder extends StatelessWidget {
-  const _TabPlaceholder({
-    required this.title,
-    required this.icon,
-  });
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isWideScreen = constraints.maxWidth >= _webBreakpoint;
 
-  final String title;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-
-    return ColoredBox(
-      color: colors.surface,
-      child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            CircleAvatar(
-              radius: 28,
-              backgroundColor: colors.primaryContainer,
-              child: Icon(
-                icon,
-                size: 26,
-                color: colors.primary,
-              ),
+        if (!isWideScreen) {
+          return Scaffold(
+            backgroundColor: colors.surface,
+            extendBody: true,
+            body: IndexedStack(
+              index: _currentIndex,
+              children: pages,
             ),
-            const SizedBox(height: 16),
-            Text(
-              '$title - coming from its own feature module',
-              textAlign: TextAlign.center,
-              style: SpTypography.titleMd.copyWith(
-                color: colors.onSurface,
-              ),
+            bottomNavigationBar: SpBottomNavBar(
+              selectedIndex: _currentIndex,
+              onTap: _onDestinationTap,
             ),
-          ],
-        ),
-      ),
+          );
+        }
+
+        return Scaffold(
+          backgroundColor: colors.surface,
+          body: SafeArea(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(
+                  width: _sidebarWidth,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: colors.surfaceContainer,
+                      border: Border(
+                        right: BorderSide(
+                          color: colors.outlineVariant,
+                          width: 1,
+                        ),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            24,
+                            28,
+                            16,
+                            32,
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.eco,
+                                size: 32,
+                                color: colors.primary,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  'SmartPlant',
+                                  style: SpTypography.titleMd.copyWith(
+                                    color: colors.onSurface,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        for (var i = 0; i < _destinations.length; i++)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 4,
+                            ),
+                            child: ListTile(
+                              selected: _currentIndex == i,
+                              leading: Icon(_destinations[i].icon),
+                              title: Text(_destinations[i].title),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              selectedTileColor: colors.primaryContainer,
+                              selectedColor: colors.onPrimaryContainer,
+                              onTap: () => _onDestinationTap(i),
+                            ),
+                          ),
+                        const Spacer(),
+                        Padding(
+                          padding: const EdgeInsets.all(20),
+                          child: Text(
+                            'Your plants, healthier.',
+                            style: SpTypography.bodyMd.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: ColoredBox(
+                    color: colors.surface,
+                    child: IndexedStack(
+                      index: _currentIndex,
+                      children: pages,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
