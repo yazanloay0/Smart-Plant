@@ -236,6 +236,7 @@ class _SignUpCard extends StatelessWidget {
           SocialButton(
             label: l10n.continueWithApple,
             svgData: kAppleLogoSvg,
+            monochromeTint: SpColors.onSurface,
             onTap: () => onSocial('apple'),
           ),
           const SizedBox(height: 16),

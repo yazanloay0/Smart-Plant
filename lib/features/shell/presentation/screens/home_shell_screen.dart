@@ -7,9 +7,13 @@ import '../../../../l10n/generated/app_localizations.dart';
 import '../../../home/presentation/screens/home_screen.dart';
 import '../../../prifile/profile_screen.dart';
 import '../../../ai_doctor/ai_doctor.dart';
-import '../../../store/store_screen.dart';
+import '../../../store/presentation/screens/store_screen.dart';
 import '../../../my_garden/my_garden_screen.dart';
 
+/// Main application shell.
+///
+/// Keeps all five feature screens alive using IndexedStack.
+/// Supports mobile navigation and a desktop sidebar.
 class HomeShellScreen extends StatefulWidget {
   const HomeShellScreen({super.key});
 
@@ -24,11 +28,18 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
   static const double _sidebarWidth = 250;
 
   void _onDestinationTap(int index) {
-    setState(() => _currentIndex = index);
+    setState(() {
+      _currentIndex = index;
+    });
   }
 
   void _openAiDoctor() {
     _onDestinationTap(2);
+  }
+
+  /// Opens the Store tab from Home or another feature.
+  void _openStore() {
+    _onDestinationTap(1);
   }
 
   @override
@@ -45,8 +56,13 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
     ];
 
     final pages = [
-      HomeScreen(onOpenAiDoctor: _openAiDoctor),
-      StoreScreen(onOpenAiDoctor: _openAiDoctor),
+      HomeScreen(
+        onOpenAiDoctor: _openAiDoctor,
+        onOpenStore: _openStore,
+      ),
+      StoreScreen(
+        onOpenAiDoctor: _openAiDoctor,
+      ),
       const AiDoctorScreen(),
       const MyGardenScreen(),
       const ProfileScreen(),
@@ -56,6 +72,7 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
       builder: (context, constraints) {
         final isWideScreen = constraints.maxWidth >= _webBreakpoint;
 
+        // Mobile and tablet layout.
         if (!isWideScreen) {
           return Scaffold(
             backgroundColor: colors.surface,
@@ -71,6 +88,7 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
           );
         }
 
+        // Desktop and web layout.
         return Scaffold(
           backgroundColor: colors.surface,
           body: SafeArea(
@@ -109,7 +127,7 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Text(
-                                  'SmartPlant',
+                                  l10n.appName,
                                   style: SpTypography.titleMd.copyWith(
                                     color: colors.onSurface,
                                     fontWeight: FontWeight.bold,
