@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 import '../../application/auth_controller.dart';
 import '../widgets/auth_cta.dart';
 import '../widgets/social_button.dart';
@@ -59,6 +60,14 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   }
 
   void _showModuleStub(String module) {
+    final l10n = AppLocalizations.of(context)!;
+
+    final message = switch (module) {
+      'forgot' => l10n.forgotPasswordModule,
+      'apple' => l10n.appleSignInModule,
+      _ => l10n.googleSignInModule,
+    };
+
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
@@ -66,7 +75,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           behavior: SnackBarBehavior.floating,
           backgroundColor: SpColors.onSurface,
           content: Text(
-            '$module ships with its own feature module.',
+            message,
             style: SpTypography.bodyMd.copyWith(
               color: SpColors.surfaceContainerLowest,
             ),
@@ -84,6 +93,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
 
     final form = ref.watch(authControllerProvider);
     final controller = ref.read(authControllerProvider.notifier);
+    final l10n = AppLocalizations.of(context)!;
 
     return Scaffold(
       backgroundColor: SpColors.surface,
@@ -101,9 +111,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                 emailController: _emailController,
                 passwordController: _passwordController,
                 passwordFocus: _passwordFocus,
-                onForgotPassword: () => _showModuleStub('Forgot Password'),
-                onApple: () => _showModuleStub('Apple Sign-In'),
-                onGoogle: () => _showModuleStub('Google Sign-In'),
+                onForgotPassword: () => _showModuleStub('forgot'),
+                onApple: () => _showModuleStub('apple'),
+                onGoogle: () => _showModuleStub('google'),
               ),
               const SizedBox(height: 20),
               const _SignUpFooter(),
@@ -120,6 +130,8 @@ class _HeroSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
     return Column(
       children: [
         Container(
@@ -144,7 +156,7 @@ class _HeroSection extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         Text(
-          "Let's Get Started!",
+          l10n.letsGetStarted,
           textAlign: TextAlign.center,
           style: SpTypography.headlineLgMobile.copyWith(
             color: SpColors.onSurface,
@@ -178,6 +190,8 @@ class _SignInCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -195,9 +209,9 @@ class _SignInCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SpTextField(
-            label: 'Email Address',
+            label: l10n.emailAddress,
             icon: Icons.mail_outlined,
-            hint: 'name@example.com',
+            hint: l10n.emailHint,
             controller: emailController,
             keyboardType: TextInputType.emailAddress,
             textInputAction: TextInputAction.next,
@@ -223,9 +237,9 @@ class _SignInCard extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           SpTextField(
-            label: 'Password',
+            label: l10n.password,
             icon: Icons.lock_outlined,
-            hint: 'Enter your password',
+            hint: l10n.passwordHint,
             controller: passwordController,
             focusNode: passwordFocus,
             obscure: form.obscurePassword,
@@ -282,24 +296,24 @@ class _SignInCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           AuthCta(
-            label: 'Sign In',
-            submittingLabel: 'Connecting to Greenhouse...',
-            successLabel: 'Welcome, Elena!',
+            label: l10n.signIn,
+            submittingLabel: l10n.connectingGreenhouse,
+            successLabel: l10n.welcomeElena,
             busy: form.status == SignInStatus.submitting,
             success: form.status == SignInStatus.success,
             onPressed: () => controller.submit(),
           ),
           const SizedBox(height: 16),
-          const OrDivider(),
+          OrDivider(),
           const SizedBox(height: 10),
           SocialButton(
-            label: 'Continue with Apple',
+            label: l10n.continueWithApple,
             svgData: kAppleLogoSvg,
             onTap: onApple,
           ),
           const SizedBox(height: 10),
           SocialButton(
-            label: 'Continue with Google',
+            label: l10n.continueWithGoogle,
             svgData: kGoogleLogoSvg,
             onTap: onGoogle,
           ),
@@ -322,6 +336,8 @@ class _UtilityRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
     return Row(
       children: [
         SizedBox(
@@ -343,7 +359,7 @@ class _UtilityRow extends StatelessWidget {
           onTap: onRememberChanged,
           behavior: HitTestBehavior.opaque,
           child: Text(
-            'Remember me',
+            l10n.rememberMe,
             style: SpTypography.bodyMd.copyWith(
               color: SpColors.onSurfaceVariant,
             ),
@@ -359,7 +375,7 @@ class _UtilityRow extends StatelessWidget {
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
           child: Text(
-            'Forgot Password?',
+            l10n.forgotPassword,
             style: SpTypography.labelLg.copyWith(
               fontWeight: FontWeight.w700,
               color: SpColors.primary,
@@ -376,13 +392,17 @@ class _SignUpFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Text(
-          "Don't have an account?",
-          style: SpTypography.bodyMd.copyWith(
-            color: SpColors.onSurfaceVariant,
+        Flexible(
+          child: Text(
+            l10n.dontHaveAccount,
+            style: SpTypography.bodyMd.copyWith(
+              color: SpColors.onSurfaceVariant,
+            ),
           ),
         ),
         const SizedBox(width: 4),
@@ -395,7 +415,7 @@ class _SignUpFooter extends StatelessWidget {
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
           child: Text(
-            'Sign up',
+            l10n.signUp,
             style: SpTypography.labelLg.copyWith(
               color: SpColors.primary,
             ),

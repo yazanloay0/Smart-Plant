@@ -5,20 +5,14 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/localization/locale_provider.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 import '../../application/onboarding_controller.dart';
 import '../widgets/onboarding_stepper.dart';
 
-/// Bundled design asset (see assets/images/ and the README's asset section).
-///
-/// The original HTML hot-linked `lh3.googleusercontent.com` URLs, but those
-/// links are session-bound and expire (they now return HTTP 403), which made
-/// the pictures disappear. Local assets load instantly, work offline and
-/// never 404.
 const String _kMontyAsset = 'assets/images/monty_deliciosa.jpg';
 const String _kLogoAsset = 'assets/images/logo_smart_planet.png';
 
-/// Copy for one page of the welcome carousel. Page 1 is the designed screen;
-/// pages 2-3 extend the same layout across the care and store story beats.
 class _SlideData {
   const _SlideData({
     required this.titleLead,
@@ -27,50 +21,36 @@ class _SlideData {
     required this.light,
   });
 
-  /// Headline is split so the accent word renders in brand green (`font-black`).
   final String titleLead;
   final String titleAccent;
-
-  /// Telemetry values shown under the hero photo.
   final String moisture;
   final String light;
 }
 
-const List<_SlideData> _kSlides = [
-  _SlideData(
-    titleLead: 'Enjoy your life with ',
-    titleAccent: 'Plants',
-    moisture: '68% Optimal',
-    light: '1,850 Lux',
-  ),
-  _SlideData(
-    titleLead: 'Never miss a ',
-    titleAccent: 'Watering',
-    moisture: '31% Refill soon',
-    light: '920 Lux',
-  ),
-  _SlideData(
-    titleLead: 'Fresh greens, ',
-    titleAccent: 'Delivered',
-    moisture: '74% Optimal',
-    light: '2,100 Lux',
-  ),
-];
+// Localized onboarding slides.
+List<_SlideData> _buildSlides(AppLocalizations l10n) {
+  return [
+    _SlideData(
+      titleLead: l10n.slide1Lead,
+      titleAccent: l10n.slide1Accent,
+      moisture: l10n.slide1Moisture,
+      light: l10n.slide1Light,
+    ),
+    _SlideData(
+      titleLead: l10n.slide2Lead,
+      titleAccent: l10n.slide2Accent,
+      moisture: l10n.slide2Moisture,
+      light: l10n.slide2Light,
+    ),
+    _SlideData(
+      titleLead: l10n.slide3Lead,
+      titleAccent: l10n.slide3Accent,
+      moisture: l10n.slide3Moisture,
+      light: l10n.slide3Light,
+    ),
+  ];
+}
 
-/// `welcome_onboarding` - first screen of the auth module (Stitch screen 01),
-/// simplified in v1.5 to the minimal Figma layout:
-///
-///   logo (top, centered)        -> _TopBar
-///   white hero card: photo +    -> _HeroCard (ClipRRect photo + telemetry
-///   Moisture / Light cells         strip, one _TelemetryCell per metric)
-///   carousel dots               -> OnboardingStepper
-///   "Enjoy your life with X"    -> _Headline (RichText, accent in primary)
-///   Get Started (dark pill)     -> _GetStartedButton
-///   "Already have an account?   -> _CtaHub footer row
-///    Sign In"
-///
-/// Swipe, dot taps and the CTA all share the [onboardingControllerProvider]
-/// state; the header/ambience/value-prop blocks from v1.0-v1.3 were retired.
 class WelcomeScreen extends ConsumerStatefulWidget {
   const WelcomeScreen({super.key});
 
@@ -87,14 +67,13 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     super.dispose();
   }
 
-  /// Provider changes are the single animation trigger: dot taps and CTA
-  /// presses mutate state here; the listener below animates the PageView.
   void _onDotTap(int index) {
     ref.read(onboardingControllerProvider.notifier).onPageChanged(index);
   }
 
   void _onCtaPressed() {
     final state = ref.read(onboardingControllerProvider);
+
     if (state.isLastPage) {
       context.push(AppRoutes.signUp);
     } else {
@@ -104,19 +83,25 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    ref.listen<OnboardingState>(onboardingControllerProvider, (previous, next) {
-      final currentPage =
-          _pageController.hasClients ? _pageController.page?.round() : null;
-      if (currentPage != null && currentPage != next.page) {
-        _pageController.animateToPage(
-          next.page,
-          duration: const Duration(milliseconds: 350),
-          curve: Curves.easeOutCubic,
-        );
-      }
-    });
+    ref.listen<OnboardingState>(
+      onboardingControllerProvider,
+      (previous, next) {
+        final currentPage =
+            _pageController.hasClients ? _pageController.page?.round() : null;
+
+        if (currentPage != null && currentPage != next.page) {
+          _pageController.animateToPage(
+            next.page,
+            duration: const Duration(milliseconds: 350),
+            curve: Curves.easeOutCubic,
+          );
+        }
+      },
+    );
 
     final page = ref.watch(onboardingControllerProvider).page;
+    final l10n = AppLocalizations.of(context)!;
+    final slides = _buildSlides(l10n);
 
     return Scaffold(
       backgroundColor: SpColors.surface,
@@ -128,18 +113,19 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
             Expanded(
               child: PageView.builder(
                 controller: _pageController,
-                itemCount: _kSlides.length,
-                onPageChanged: (index) => ref
-                    .read(onboardingControllerProvider.notifier)
-                    .onPageChanged(index),
+                itemCount: slides.length,
+                onPageChanged: (index) {
+                  ref
+                      .read(onboardingControllerProvider.notifier)
+                      .onPageChanged(index);
+                },
                 itemBuilder: (context, index) => _SlideContent(
-                  slide: _kSlides[index],
+                  slide: slides[index],
                   page: page,
                   onDotTap: _onDotTap,
                 ),
               ),
             ),
-            // Primary interactive action hub (fixed above the safe area).
             SafeArea(
               top: false,
               child: _CtaHub(
@@ -155,30 +141,103 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
 }
 
 // -----------------------------------------------------------------------------
-// Top bar: just the brand logo, centered (mock: leaf mark on light canvas)
+// Top bar: language selector + centered logo
 // -----------------------------------------------------------------------------
-class _TopBar extends StatelessWidget {
+
+class _TopBar extends ConsumerWidget {
   const _TopBar({required this.logoAsset});
 
   final String logoAsset;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
+    final locale = ref.watch(localeProvider);
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
       child: SizedBox(
         height: 44,
-        child: Center(
-          child: Image.asset(
-            logoAsset,
-            height: 26,
-            fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) => const Icon(
-              Icons.eco,
-              size: 24,
-              color: SpColors.primary,
+        child: Row(
+          children: [
+            PopupMenuButton<String>(
+              tooltip: l10n.changeLanguage,
+              onSelected: (code) {
+                ref.read(localeProvider.notifier).changeLocale(code);
+              },
+              itemBuilder: (context) => [
+                PopupMenuItem<String>(
+                  value: 'ar',
+                  child: Row(
+                    children: [
+                      const Text('🇵🇸'),
+                      const SizedBox(width: 10),
+                      Text(l10n.arabic),
+                    ],
+                  ),
+                ),
+                PopupMenuItem<String>(
+                  value: 'en',
+                  child: Row(
+                    children: [
+                      const Text('🇬🇧'),
+                      const SizedBox(width: 10),
+                      Text(l10n.english),
+                    ],
+                  ),
+                ),
+              ],
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 7,
+                ),
+                decoration: BoxDecoration(
+                  color: SpColors.surfaceContainerLowest,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: SpColors.outline),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.language,
+                      size: 17,
+                      color: SpColors.primary,
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      locale.languageCode == 'ar' ? 'AR' : 'EN',
+                      style: SpTypography.labelSm.copyWith(
+                        color: SpColors.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const Icon(
+                      Icons.keyboard_arrow_down,
+                      size: 16,
+                      color: SpColors.primary,
+                    ),
+                  ],
+                ),
+              ),
             ),
-          ),
+            Expanded(
+              child: Center(
+                child: Image.asset(
+                  logoAsset,
+                  height: 26,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) => const Icon(
+                    Icons.eco,
+                    size: 24,
+                    color: SpColors.primary,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 76),
+          ],
         ),
       ),
     );
@@ -188,6 +247,7 @@ class _TopBar extends StatelessWidget {
 // -----------------------------------------------------------------------------
 // One carousel page: hero card -> stepper -> headline
 // -----------------------------------------------------------------------------
+
 class _SlideContent extends StatelessWidget {
   const _SlideContent({
     required this.slide,
@@ -209,7 +269,7 @@ class _SlideContent extends StatelessWidget {
           const SizedBox(height: 28),
           OnboardingStepper(
             page: page,
-            count: _kSlides.length,
+            count: 3,
             onDotTap: onDotTap,
           ),
           const SizedBox(height: 28),
@@ -221,8 +281,9 @@ class _SlideContent extends StatelessWidget {
 }
 
 // -----------------------------------------------------------------------------
-// White hero card: rounded photo + Moisture / Light telemetry strip
+// White hero card: photo + Moisture / Light telemetry
 // -----------------------------------------------------------------------------
+
 class _HeroCard extends StatelessWidget {
   const _HeroCard({required this.slide});
 
@@ -230,8 +291,9 @@ class _HeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
     return Container(
-      // rounded-3xl white card with a soft brand-tinted elevation.
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: SpColors.surfaceContainerLowest,
@@ -256,13 +318,18 @@ class _HeroCard extends StatelessWidget {
               fit: BoxFit.cover,
               errorBuilder: (_, __, ___) => const SizedBox(
                 height: 300,
-                child: ColoredBox(color: SpColors.surfaceContainerLow),
+                child: ColoredBox(
+                  color: SpColors.surfaceContainerLow,
+                ),
               ),
             ),
           ),
           const SizedBox(height: 12),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 10,
+            ),
             decoration: BoxDecoration(
               color: SpColors.surface,
               borderRadius: BorderRadius.circular(16),
@@ -272,14 +339,14 @@ class _HeroCard extends StatelessWidget {
                 Expanded(
                   child: _TelemetryCell(
                     icon: Icons.water_drop,
-                    label: 'Moisture',
+                    label: l10n.moisture,
                     value: slide.moisture,
                   ),
                 ),
                 Expanded(
                   child: _TelemetryCell(
                     icon: Icons.wb_sunny,
-                    label: 'Light',
+                    label: l10n.light,
                     value: slide.light,
                   ),
                 ),
@@ -292,7 +359,10 @@ class _HeroCard extends StatelessWidget {
   }
 }
 
-/// Icon chip + label/value pair - one metric ("Moisture 68% Optimal").
+// -----------------------------------------------------------------------------
+// Telemetry cell
+// -----------------------------------------------------------------------------
+
 class _TelemetryCell extends StatelessWidget {
   const _TelemetryCell({
     required this.icon,
@@ -316,26 +386,34 @@ class _TelemetryCell extends StatelessWidget {
             shape: BoxShape.circle,
             color: SpColors.surfaceContainerLowest,
           ),
-          child: Icon(icon, size: 18, color: SpColors.primary),
+          child: Icon(
+            icon,
+            size: 18,
+            color: SpColors.primary,
+          ),
         ),
         const SizedBox(width: 10),
-        Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              label,
-              style: SpTypography.labelSm.copyWith(color: SpColors.outline),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              value,
-              style: SpTypography.labelLg.copyWith(
-                fontWeight: FontWeight.w700,
-                color: SpColors.onSurface,
+        Flexible(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: SpTypography.labelSm.copyWith(
+                  color: SpColors.outline,
+                ),
               ),
-            ),
-          ],
+              const SizedBox(height: 2),
+              Text(
+                value,
+                style: SpTypography.labelLg.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: SpColors.onSurface,
+                ),
+              ),
+            ],
+          ),
         ),
       ],
     );
@@ -343,8 +421,9 @@ class _TelemetryCell extends StatelessWidget {
 }
 
 // -----------------------------------------------------------------------------
-// Headline: "Enjoy your life with Plants" - accent word in brand green, w900
+// Headline: localized text with green accent
 // -----------------------------------------------------------------------------
+
 class _Headline extends StatelessWidget {
   const _Headline({required this.slide});
 
@@ -352,14 +431,17 @@ class _Headline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 22/30 w800 - sized so the slide-1 headline stays on ONE line like the
-    // mock (26 px wrapped on 375 dp devices).
-    final base = SpTypography.headlineMd.copyWith(fontWeight: FontWeight.w800);
+    final base = SpTypography.headlineMd.copyWith(
+      fontWeight: FontWeight.w800,
+    );
 
     return RichText(
       textAlign: TextAlign.center,
+      textDirection: Directionality.of(context),
       text: TextSpan(
-        style: base.copyWith(color: SpColors.onSurface),
+        style: base.copyWith(
+          color: SpColors.onSurface,
+        ),
         children: [
           TextSpan(text: slide.titleLead),
           TextSpan(
@@ -376,36 +458,50 @@ class _Headline extends StatelessWidget {
 }
 
 // -----------------------------------------------------------------------------
-// Primary interactive action hub: Get Started + sign-in footer
+// Primary actions: Get Started + Sign In
 // -----------------------------------------------------------------------------
+
 class _CtaHub extends StatelessWidget {
-  const _CtaHub({required this.onGetStarted, required this.onSignIn});
+  const _CtaHub({
+    required this.onGetStarted,
+    required this.onSignIn,
+  });
 
   final VoidCallback onGetStarted;
   final VoidCallback onSignIn;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 400),
+            constraints: const BoxConstraints(
+              maxWidth: 400,
+            ),
             child: SizedBox(
               width: double.infinity,
-              child: _GetStartedButton(onPressed: onGetStarted),
+              child: _GetStartedButton(
+                onPressed: onGetStarted,
+                label: l10n.getStarted,
+              ),
             ),
           ),
           const SizedBox(height: 12),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(
-                'Already have an account?',
-                style:
-                    SpTypography.bodyMd.copyWith(color: SpColors.onSurfaceVariant),
+              Flexible(
+                child: Text(
+                  l10n.alreadyHaveAccount,
+                  style: SpTypography.bodyMd.copyWith(
+                    color: SpColors.onSurfaceVariant,
+                  ),
+                ),
               ),
               const SizedBox(width: 4),
               TextButton(
@@ -413,11 +509,13 @@ class _CtaHub extends StatelessWidget {
                 style: TextButton.styleFrom(
                   foregroundColor: SpColors.primary,
                   minimumSize: const Size(0, 32),
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                  ),
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
                 child: Text(
-                  'Sign In',
+                  l10n.signIn,
                   style: SpTypography.labelLg.copyWith(
                     fontWeight: FontWeight.w700,
                     color: SpColors.primary,
@@ -432,17 +530,26 @@ class _CtaHub extends StatelessWidget {
   }
 }
 
+// -----------------------------------------------------------------------------
+// Get Started button
+// -----------------------------------------------------------------------------
+
 class _GetStartedButton extends StatelessWidget {
-  const _GetStartedButton({required this.onPressed});
+  const _GetStartedButton({
+    required this.onPressed,
+    required this.label,
+  });
 
   final VoidCallback onPressed;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
-    const radius = BorderRadius.all(Radius.circular(28));
+    const radius = BorderRadius.all(
+      Radius.circular(28),
+    );
 
     return DecoratedBox(
-      // shadow 0 12px 28px -6px rgba(15,82,56,0.35)
       decoration: const BoxDecoration(
         borderRadius: radius,
         boxShadow: [
@@ -455,7 +562,7 @@ class _GetStartedButton extends StatelessWidget {
         ],
       ),
       child: Material(
-        color: SpColors.primary, // #0F5238 - the mock's dark forest green
+        color: SpColors.primary,
         borderRadius: radius,
         child: InkWell(
           borderRadius: radius,
@@ -466,7 +573,7 @@ class _GetStartedButton extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
-                  'Get Started',
+                  label,
                   style: SpTypography.labelLg.copyWith(
                     fontWeight: FontWeight.w700,
                     color: SpColors.onPrimary,
@@ -478,10 +585,14 @@ class _GetStartedButton extends StatelessWidget {
                   height: 32,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: SpColors.onPrimary.withValues(alpha: 0.20),
+                    color: SpColors.onPrimary.withValues(
+                      alpha: 0.20,
+                    ),
                   ),
-                  child: const Icon(
-                    Icons.arrow_forward,
+                  child: Icon(
+                    Directionality.of(context) == TextDirection.rtl
+                        ? Icons.arrow_back
+                        : Icons.arrow_forward,
                     size: 20,
                     color: SpColors.onPrimary,
                   ),
