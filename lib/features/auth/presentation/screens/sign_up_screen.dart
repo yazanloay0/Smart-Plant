@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,31 +8,14 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 import '../../application/sign_up_controller.dart';
 import '../widgets/auth_cta.dart';
 import '../widgets/social_button.dart';
 import '../widgets/sp_text_field.dart';
 
-const Color _kErrorRed = Color(0xFFBA1A1A); // `error` token from the design.
+const Color _kErrorRed = Color(0xFFBA1A1A);
 
-/// `smart_planet_sign_up` - the auth module's registration page (v1.7).
-///
-/// Built in the same minimal language as the simplified sign-in (v1.6):
-/// circle emblem + headline hero, ONE white card holding everything, single
-/// footer row. Ported from the Stitch `smart_planet_sign_up` design:
-///
-///   "Join the green side" headline      -> _HeroSection
-///   Continue with Google / Apple pills  -> SocialButton (SVG logos verbatim)
-///   "OR" hairline                       -> OrDivider (shared with sign-in)
-///   Full Name / Email / Password fields -> SpTextField x3
-///   password strength meter             -> _StrengthMeter (Weak/Good/Strong)
-///   Terms checkbox w/ inline links      -> _TermsRow (TapGestureRecognizer)
-///   "Create Account ->" dark pill       -> AuthCta 3-phase machine
-///   "Already have an account? Sign In"  -> _SignInFooter
-///
-/// All mutable state lives in [signUpControllerProvider]; the widget is a
-/// pure reflection of it, and a [ref.listen] block performs the success
-/// navigation to /home (same 0.9 s beat contract as sign-in).
 class SignUpScreen extends ConsumerStatefulWidget {
   const SignUpScreen({super.key});
 
@@ -46,7 +31,9 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
   @override
   void initState() {
     super.initState();
+
     final form = ref.read(signUpControllerProvider);
+
     _nameController = TextEditingController(text: form.name);
     _emailController = TextEditingController(text: form.email);
     _passwordController = TextEditingController(text: form.password);
@@ -60,20 +47,28 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     super.dispose();
   }
 
-  /// Success beat: the controller holds "Welcome, Elena!" for ~0.9 s, then
-  /// this listener replaces the auth stack with the home shell. Remember:
-  /// `ref.listen` always hands us a NULLABLE previous state - the first
-  /// emission after mount has nothing to compare against yet.
   void _onFormChanged(SignUpFormData? prev, SignUpFormData next) {
     if (prev?.status != SignUpStatus.success &&
         next.status == SignUpStatus.success) {
-      Future<void>.delayed(const Duration(milliseconds: 900), () {
-        if (mounted) context.pushReplacement(AppRoutes.home);
+      Future<void>.delayed(const Duration(milliseconds: 500), () {
+        if (mounted) {
+          context.pushReplacement(AppRoutes.home);
+        }
       });
     }
   }
 
   void _showModuleStub(String module) {
+    final l10n = AppLocalizations.of(context)!;
+
+    final message = switch (module) {
+      'google' => l10n.googleSignUpModule,
+      'apple' => l10n.appleSignUpModule,
+      'terms' => l10n.termsModule,
+      'privacy' => l10n.privacyModule,
+      _ => module,
+    };
+
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
@@ -81,9 +76,10 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
           behavior: SnackBarBehavior.floating,
           backgroundColor: SpColors.onSurface,
           content: Text(
-            '$module ships with its own feature module.',
-            style: SpTypography.bodyMd
-                .copyWith(color: SpColors.surfaceContainerLowest),
+            message,
+            style: SpTypography.bodyMd.copyWith(
+              color: SpColors.surfaceContainerLowest,
+            ),
           ),
         ),
       );
@@ -91,9 +87,15 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
 
   @override
   Widget build(BuildContext context) {
-    ref.listen<SignUpFormData>(signUpControllerProvider, _onFormChanged);
+    ref.listen<SignUpFormData>(
+      signUpControllerProvider,
+      _onFormChanged,
+    );
+
     final form = ref.watch(signUpControllerProvider);
     final controller = ref.read(signUpControllerProvider.notifier);
+
+    final l10n = AppLocalizations.of(context)!;
 
     return Scaffold(
       backgroundColor: SpColors.surface,
@@ -103,7 +105,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const _HeroSection(),
+              _HeroSection(l10n: l10n),
               const SizedBox(height: 20),
               _SignUpCard(
                 form: form,
@@ -125,10 +127,15 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
 }
 
 // -----------------------------------------------------------------------------
-// Hero: circle emblem + headline + one-line subtitle (Stitch sign-up design)
+// Hero Section
 // -----------------------------------------------------------------------------
+
 class _HeroSection extends StatelessWidget {
-  const _HeroSection();
+  const _HeroSection({
+    required this.l10n,
+  });
+
+  final AppLocalizations l10n;
 
   @override
   Widget build(BuildContext context) {
@@ -148,8 +155,6 @@ class _HeroSection extends StatelessWidget {
               ),
             ],
           ),
-          // Same brand stand-in as sign-in: the mock ships a blank white
-          // circle as a logo placeholder; the leaf emblem fills it.
           child: const Icon(
             Icons.local_florist,
             size: 32,
@@ -158,16 +163,19 @@ class _HeroSection extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         Text(
-          'Join the green side',
+          l10n.joinGreenSide,
           textAlign: TextAlign.center,
-          style: SpTypography.headlineLgMobile
-              .copyWith(color: SpColors.onSurface),
+          style: SpTypography.headlineLgMobile.copyWith(
+            color: SpColors.onSurface,
+          ),
         ),
         const SizedBox(height: 6),
         Text(
-          'Create your Smart Planet account and start growing today.',
+          l10n.signUpSubtitle,
           textAlign: TextAlign.center,
-          style: SpTypography.bodyMd.copyWith(color: SpColors.onSurfaceVariant),
+          style: SpTypography.bodyMd.copyWith(
+            color: SpColors.onSurfaceVariant,
+          ),
         ),
       ],
     );
@@ -175,8 +183,9 @@ class _HeroSection extends StatelessWidget {
 }
 
 // -----------------------------------------------------------------------------
-// Sign-up card
+// Sign-up Card
 // -----------------------------------------------------------------------------
+
 class _SignUpCard extends StatelessWidget {
   const _SignUpCard({
     required this.form,
@@ -190,14 +199,18 @@ class _SignUpCard extends StatelessWidget {
 
   final SignUpFormData form;
   final SignUpController controller;
+
   final TextEditingController nameController;
   final TextEditingController emailController;
   final TextEditingController passwordController;
+
   final void Function(String module) onSocial;
   final void Function(String module) onLegalLink;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -214,36 +227,38 @@ class _SignUpCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Stitch sign-up puts identity providers FIRST, form after.
           SocialButton(
-            label: 'Continue with Google',
+            label: l10n.continueWithGoogle,
             svgData: kGoogleLogoSvg,
-            onTap: () => onSocial('Google Sign-Up'),
+            onTap: () => onSocial('google'),
           ),
           const SizedBox(height: 10),
           SocialButton(
-            label: 'Continue with Apple',
+            label: l10n.continueWithApple,
             svgData: kAppleLogoSvg,
-            // Monochrome logo - tint from the theme, not the hardcoded fill.
             monochromeTint: SpColors.onSurface,
-            onTap: () => onSocial('Apple Sign-Up'),
+            onTap: () => onSocial('apple'),
           ),
           const SizedBox(height: 16),
-          const OrDivider(caption: 'OR'),
+          OrDivider(caption: l10n.or),
           const SizedBox(height: 16),
+
+          // Full Name
           SpTextField(
-            label: 'Full Name',
+            label: l10n.fullName,
             icon: Icons.person_outline,
-            hint: 'Your name',
+            hint: l10n.yourName,
             controller: nameController,
             textInputAction: TextInputAction.next,
             onChanged: controller.onNameChanged,
           ),
           const SizedBox(height: 16),
+
+          // Email
           SpTextField(
-            label: 'Email Address',
+            label: l10n.emailAddress,
             icon: Icons.mail_outlined,
-            hint: 'name@example.com',
+            hint: l10n.emailHint,
             controller: emailController,
             keyboardType: TextInputType.emailAddress,
             textInputAction: TextInputAction.next,
@@ -254,7 +269,7 @@ class _SignUpCard extends StatelessWidget {
               child: Container(
                 width: 20,
                 height: 20,
-                margin: const EdgeInsets.only(left: 8),
+                margin: const EdgeInsetsDirectional.only(start: 8),
                 decoration: const BoxDecoration(
                   shape: BoxShape.circle,
                   color: SpColors.primary,
@@ -268,10 +283,12 @@ class _SignUpCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
+
+          // Password
           SpTextField(
-            label: 'Password',
+            label: l10n.password,
             icon: Icons.lock_outlined,
-            hint: 'Create a password (8+ characters)',
+            hint: l10n.createPasswordHint,
             controller: passwordController,
             obscure: form.obscurePassword,
             textInputAction: TextInputAction.done,
@@ -297,37 +314,50 @@ class _SignUpCard extends StatelessWidget {
               ),
             ),
           ),
+
           const SizedBox(height: 10),
-          _StrengthMeter(strength: form.strength),
+
+          _StrengthMeter(
+            strength: form.strength,
+          ),
+
           const SizedBox(height: 8),
+
           _TermsRow(
             agreed: form.agreedToTerms,
             onToggle: controller.toggleTerms,
             onLink: onLegalLink,
           ),
+
           if (form.errorMessage != null)
             Padding(
               padding: const EdgeInsets.only(top: 8, bottom: 8),
               child: Row(
                 children: [
-                  const Icon(Icons.error_outline,
-                      size: 14, color: _kErrorRed),
+                  const Icon(
+                    Icons.error_outline,
+                    size: 14,
+                    color: _kErrorRed,
+                  ),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       form.errorMessage!,
-                      style: SpTypography.labelSm
-                          .copyWith(color: _kErrorRed),
+                      style: SpTypography.labelSm.copyWith(
+                        color: _kErrorRed,
+                      ),
                     ),
                   ),
                 ],
               ),
             ),
+
           const SizedBox(height: 8),
+
           AuthCta(
-            label: 'Create Account',
-            submittingLabel: 'Growing your account...',
-            successLabel: 'Welcome, Elena!',
+            label: l10n.signUp,
+            submittingLabel: l10n.growingAccount,
+            successLabel: l10n.welcomeElena,
             busy: form.status == SignUpStatus.submitting,
             success: form.status == SignUpStatus.success,
             onPressed: () => controller.submit(),
@@ -338,11 +368,14 @@ class _SignUpCard extends StatelessWidget {
   }
 }
 
-/// Live password-strength bar: green-family fill over a neutral track, with
-/// the verdict label on the right ("Weak" / "Good" / "Strong" - empty while
-/// nothing is typed). Scoring lives in [PasswordStrength], the UI just renders.
+// -----------------------------------------------------------------------------
+// Password Strength Meter
+// -----------------------------------------------------------------------------
+
 class _StrengthMeter extends StatelessWidget {
-  const _StrengthMeter({required this.strength});
+  const _StrengthMeter({
+    required this.strength,
+  });
 
   final PasswordStrength strength;
 
@@ -352,13 +385,23 @@ class _StrengthMeter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
     final Color fill = switch (strength) {
       PasswordStrength.weak => _weak,
       PasswordStrength.good => _good,
       PasswordStrength.strong => _strong,
-      PasswordStrength.empty => _weak, // width is 0 - color irrelevant
+      PasswordStrength.empty => _weak,
     };
+
     final double fraction = strength.score / PasswordStrength.strong.score;
+
+    final String strengthLabel = switch (strength) {
+      PasswordStrength.weak => l10n.weakPassword,
+      PasswordStrength.good => l10n.goodPassword,
+      PasswordStrength.strong => l10n.strongPassword,
+      PasswordStrength.empty => '',
+    };
 
     return Row(
       children: [
@@ -370,7 +413,9 @@ class _StrengthMeter extends StatelessWidget {
                 const DecoratedBox(
                   decoration: BoxDecoration(
                     color: SpColors.surfaceContainerHigh,
-                    borderRadius: BorderRadius.all(Radius.circular(2)),
+                    borderRadius: BorderRadius.all(
+                      Radius.circular(2),
+                    ),
                   ),
                   child: SizedBox.expand(),
                 ),
@@ -381,8 +426,9 @@ class _StrengthMeter extends StatelessWidget {
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       color: fill,
-                      borderRadius:
-                          const BorderRadius.all(Radius.circular(2)),
+                      borderRadius: const BorderRadius.all(
+                        Radius.circular(2),
+                      ),
                     ),
                     child: const SizedBox.expand(),
                   ),
@@ -394,8 +440,10 @@ class _StrengthMeter extends StatelessWidget {
         if (strength != PasswordStrength.empty) ...[
           const SizedBox(width: 10),
           Text(
-            strength.label,
-            style: SpTypography.labelSm.copyWith(color: fill),
+            strengthLabel,
+            style: SpTypography.labelSm.copyWith(
+              color: fill,
+            ),
           ),
         ],
       ],
@@ -403,9 +451,10 @@ class _StrengthMeter extends StatelessWidget {
   }
 }
 
-/// Terms checkbox with inline legal links. Needs to be STATEFUL only for the
-/// [TapGestureRecognizer] lifecycle: recognizers must be disposed, and the
-/// cleanest place is a small widget that owns them.
+// -----------------------------------------------------------------------------
+// Terms and Conditions
+// -----------------------------------------------------------------------------
+
 class _TermsRow extends StatefulWidget {
   const _TermsRow({
     required this.agreed,
@@ -428,10 +477,12 @@ class _TermsRowState extends State<_TermsRow> {
   @override
   void initState() {
     super.initState();
+
     _termsRecognizer = TapGestureRecognizer()
-      ..onTap = () => widget.onLink('Terms of Service');
+      ..onTap = () => widget.onLink('terms');
+
     _privacyRecognizer = TapGestureRecognizer()
-      ..onTap = () => widget.onLink('Privacy Policy');
+      ..onTap = () => widget.onLink('privacy');
   }
 
   @override
@@ -443,8 +494,12 @@ class _TermsRowState extends State<_TermsRow> {
 
   @override
   Widget build(BuildContext context) {
-    final TextStyle body =
-        SpTypography.labelSm.copyWith(color: SpColors.onSurfaceVariant);
+    final l10n = AppLocalizations.of(context)!;
+
+    final TextStyle body = SpTypography.labelSm.copyWith(
+      color: SpColors.onSurfaceVariant,
+    );
+
     final TextStyle link = SpTypography.labelSm.copyWith(
       color: SpColors.primary,
       fontWeight: FontWeight.w700,
@@ -461,7 +516,10 @@ class _TermsRowState extends State<_TermsRow> {
             value: widget.agreed,
             onChanged: (_) => widget.onToggle(),
             activeColor: SpColors.primary,
-            side: const BorderSide(color: SpColors.outlineVariant, width: 1.5),
+            side: const BorderSide(
+              color: SpColors.outlineVariant,
+              width: 1.5,
+            ),
             materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
         ),
@@ -469,17 +527,20 @@ class _TermsRowState extends State<_TermsRow> {
         Expanded(
           child: Text.rich(
             TextSpan(
-              text: 'I agree to the ',
+              text: l10n.agreeToThe,
               style: body,
               children: [
                 TextSpan(
-                  text: 'Terms of Service',
+                  text: l10n.termsOfService,
                   style: link,
                   recognizer: _termsRecognizer,
                 ),
-                const TextSpan(text: ' and '),
                 TextSpan(
-                  text: 'Privacy Policy',
+                  text: l10n.and,
+                  style: body,
+                ),
+                TextSpan(
+                  text: l10n.privacyPolicy,
                   style: link,
                   recognizer: _privacyRecognizer,
                 ),
@@ -494,20 +555,24 @@ class _TermsRowState extends State<_TermsRow> {
 }
 
 // -----------------------------------------------------------------------------
-// Footer
+// Sign-in Footer
 // -----------------------------------------------------------------------------
+
 class _SignInFooter extends StatelessWidget {
   const _SignInFooter();
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Text(
-          'Already have an account?',
-          style: SpTypography.bodyMd
-              .copyWith(color: SpColors.onSurfaceVariant),
+          l10n.alreadyHaveAccount,
+          style: SpTypography.bodyMd.copyWith(
+            color: SpColors.onSurfaceVariant,
+          ),
         ),
         const SizedBox(width: 4),
         TextButton(
@@ -519,7 +584,7 @@ class _SignInFooter extends StatelessWidget {
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
           child: Text(
-            'Sign In',
+            l10n.signIn,
             style: SpTypography.labelLg.copyWith(
               color: SpColors.primary,
               fontWeight: FontWeight.w700,
