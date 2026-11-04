@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/sp_bottom_nav_bar.dart';
+import '../../../../l10n/generated/app_localizations.dart';
+
 import '../../../home/presentation/screens/home_screen.dart';
 import '../../../prifile/profile_screen.dart';
 import '../../../ai_doctor/ai_doctor.dart';
@@ -21,14 +23,6 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
   static const double _webBreakpoint = 800;
   static const double _sidebarWidth = 250;
 
-  static const List<({String title, IconData icon})> _destinations = [
-    (title: 'Home', icon: Icons.home_outlined),
-    (title: 'Store', icon: Icons.shopping_bag_outlined),
-    (title: 'AI Doctor', icon: Icons.document_scanner_outlined),
-    (title: 'My Garden', icon: Icons.eco_outlined),
-    (title: 'Profile', icon: Icons.person_outline),
-  ];
-
   void _onDestinationTap(int index) {
     setState(() => _currentIndex = index);
   }
@@ -40,6 +34,15 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context)!;
+
+    final destinations = [
+      (title: l10n.home, icon: Icons.home_outlined),
+      (title: l10n.store, icon: Icons.shopping_bag_outlined),
+      (title: l10n.aiDoctor, icon: Icons.document_scanner_outlined),
+      (title: l10n.garden, icon: Icons.eco_outlined),
+      (title: l10n.profile, icon: Icons.person_outline),
+    ];
 
     final pages = [
       HomeScreen(onOpenAiDoctor: _openAiDoctor),
@@ -79,8 +82,8 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       color: colors.surfaceContainer,
-                      border: Border(
-                        right: BorderSide(
+                      border: BorderDirectional(
+                        end: BorderSide(
                           color: colors.outlineVariant,
                           width: 1,
                         ),
@@ -90,7 +93,7 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Padding(
-                          padding: const EdgeInsets.fromLTRB(
+                          padding: const EdgeInsetsDirectional.fromSTEB(
                             24,
                             28,
                             16,
@@ -116,7 +119,7 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
                             ],
                           ),
                         ),
-                        for (var i = 0; i < _destinations.length; i++)
+                        for (var i = 0; i < destinations.length; i++)
                           Padding(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 12,
@@ -124,8 +127,8 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
                             ),
                             child: ListTile(
                               selected: _currentIndex == i,
-                              leading: Icon(_destinations[i].icon),
-                              title: Text(_destinations[i].title),
+                              leading: Icon(destinations[i].icon),
+                              title: Text(destinations[i].title),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
                               ),
@@ -138,7 +141,7 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
                         Padding(
                           padding: const EdgeInsets.all(20),
                           child: Text(
-                            'Your plants, healthier.',
+                            l10n.yourPlantsHealthier,
                             style: SpTypography.bodyMd.copyWith(
                               color: colors.onSurfaceVariant,
                             ),
