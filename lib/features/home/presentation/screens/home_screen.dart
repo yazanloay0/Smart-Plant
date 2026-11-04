@@ -54,9 +54,14 @@ const List<BoxShadow> _kTaskShadow = [
 const double _kNavClearance = 130;
 
 class HomeScreen extends ConsumerWidget {
-  const HomeScreen({super.key, this.onOpenAiDoctor});
+  const HomeScreen({super.key, this.onOpenAiDoctor, this.onOpenStore});
 
   final VoidCallback? onOpenAiDoctor;
+
+  /// Called by the recommended section's "See All" and the header cart
+  /// button. The shell passes a callback that flips the tab bar to the
+  /// Store destination. Standalone it falls back to the stub.
+  final VoidCallback? onOpenStore;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -73,7 +78,10 @@ class HomeScreen extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _HomeHeader(cartItemCount: state.cartItemCount),
+              _HomeHeader(
+                cartItemCount: state.cartItemCount,
+                onOpenCart: onOpenStore,
+              ),
               _GreetingBlock(
                 tasksDueLabel: state.tasksDueLabel,
                 plantCount: state.plantCount,
@@ -100,7 +108,8 @@ class HomeScreen extends ConsumerWidget {
                   controller.addToCart(plant.id);
                   _showAddedToCart(context, plant.name);
                 },
-                onSeeAll: () => _showModuleStub(context, l10n.store),
+                onSeeAll:
+                    onOpenStore ?? () => _showModuleStub(context, l10n.store),
               ),
               _ServicesBanner(
                 onExplore: () => _showModuleStub(
@@ -160,9 +169,13 @@ void _showAddedToCart(BuildContext context, String plantName) {
 // -----------------------------------------------------------------------------
 
 class _HomeHeader extends StatelessWidget {
-  const _HomeHeader({required this.cartItemCount});
+  const _HomeHeader({
+    required this.cartItemCount,
+    this.onOpenCart,
+  });
 
   final int cartItemCount;
+  final VoidCallback? onOpenCart;
 
   @override
   Widget build(BuildContext context) {
@@ -229,7 +242,7 @@ class _HomeHeader extends StatelessWidget {
             icon: Icons.shopping_bag_outlined,
             semanticLabel: l10n.shoppingCart,
             badgeLabel: '$cartItemCount',
-            onPressed: () => _showModuleStub(context, l10n.store),
+            onPressed: onOpenCart ?? () => _showModuleStub(context, l10n.store),
           ),
           const SizedBox(width: 4),
           Padding(

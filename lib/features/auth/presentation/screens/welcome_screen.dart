@@ -552,7 +552,7 @@ class _GetStartedButton extends StatelessWidget {
     return DecoratedBox(
       decoration: const BoxDecoration(
         borderRadius: radius,
-        boxShadow: [
+        boxShadow: const [
           BoxShadow(
             color: SpColors.ctaShadow,
             offset: Offset(0, 12),
