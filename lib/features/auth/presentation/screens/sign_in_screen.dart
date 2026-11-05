@@ -5,11 +5,17 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+<<<<<<< Updated upstream
+=======
+import '../../../../core/widgets/sp_language_button.dart';
+import '../../../../l10n/generated/app_localizations.dart';
+>>>>>>> Stashed changes
 import '../../application/auth_controller.dart';
 import '../widgets/auth_cta.dart';
 import '../widgets/social_button.dart';
 import '../widgets/sp_text_field.dart';
 
+<<<<<<< Updated upstream
 const Color _kErrorRed = Color(0xFFBA1A1A); // `error` token from the design.
 
 /// `smart_planet_sign_in` - the auth module's login page, simplified in v1.6
@@ -26,6 +32,8 @@ const Color _kErrorRed = Color(0xFFBA1A1A); // `error` token from the design.
 /// assurance strip. All mutable state still lives in [authControllerProvider];
 /// the widget is a pure reflection of it, and a [ref.listen] block performs
 /// the success navigation.
+=======
+>>>>>>> Stashed changes
 class SignInScreen extends ConsumerStatefulWidget {
   const SignInScreen({super.key});
 
@@ -98,6 +106,19 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Row(
+                children: [
+                  if (context.canPop())
+                    IconButton(
+                      onPressed: () => context.pop(),
+                      icon: const Icon(Icons.arrow_back),
+                      color: SpColors.onSurface,
+                    ),
+                  const Spacer(),
+                  const SpLanguageButton(),
+                ],
+              ),
+              const SizedBox(height: 8),
               const _HeroSection(),
               const SizedBox(height: 20),
               _SignInCard(
@@ -135,14 +156,8 @@ class _HeroSection extends StatelessWidget {
           height: 64,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: SpColors.surfaceContainerLowest,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.06),
-                offset: const Offset(0, 4),
-                blurRadius: 12,
-              ),
-            ],
+            color: SpColors.primaryFixed,
+            border: Border.all(color: SpColors.hairline),
           ),
           // The mock ships a blank white circle as a logo placeholder; the
           // brand leaf stands in until the real mark is exported.
@@ -194,12 +209,14 @@ class _SignInCard extends StatelessWidget {
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: SpColors.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: SpColors.hairline),
+        boxShadow: const [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            offset: const Offset(0, 4),
-            blurRadius: 12,
+            color: SpColors.softShadow,
+            offset: Offset(0, 8),
+            blurRadius: 24,
+            spreadRadius: -8,
           ),
         ],
       ),
@@ -270,14 +287,28 @@ class _SignInCard extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 8),
               child: Row(
                 children: [
+<<<<<<< Updated upstream
                   const Icon(Icons.error_outline,
                       size: 14, color: _kErrorRed),
+=======
+                  const Icon(
+                    Icons.error_outline,
+                    size: 14,
+                    color: SpColors.danger,
+                  ),
+>>>>>>> Stashed changes
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       form.errorMessage!,
+<<<<<<< Updated upstream
                       style: SpTypography.labelSm
                           .copyWith(color: _kErrorRed),
+=======
+                      style: SpTypography.labelSm.copyWith(
+                        color: SpColors.danger,
+                      ),
+>>>>>>> Stashed changes
                     ),
                   ),
                 ],
@@ -303,6 +334,10 @@ class _SignInCard extends StatelessWidget {
           SocialButton(
             label: 'Continue with Apple',
             svgData: kAppleLogoSvg,
+<<<<<<< Updated upstream
+=======
+            monochromeTint: SpColors.onSurface,
+>>>>>>> Stashed changes
             onTap: onApple,
           ),
           const SizedBox(height: 10),

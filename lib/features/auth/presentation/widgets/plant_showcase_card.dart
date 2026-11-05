@@ -3,9 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 
-/// Hero showcase card from the welcome design: the potted Monstera
-/// ("Monty") on a white organic-depth card, with a species badge on top and
-/// the live sensor telemetry pill at the bottom.
 class PlantShowcaseCard extends StatelessWidget {
   const PlantShowcaseCard({
     super.key,
@@ -20,7 +17,6 @@ class PlantShowcaseCard extends StatelessWidget {
 
   final String plantName;
 
-  /// Bundle-relative asset path, e.g. `assets/images/monty_deliciosa.jpg`.
   final String assetPath;
   final String moistureValue;
   final String lightValue;
@@ -32,11 +28,9 @@ class PlantShowcaseCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: width,
-      // aspect-[4/5], rounded-[32px], bg-surface-container-lowest,
-      // shadow 0 20px 48px -12px rgba(15,82,56,0.12)
       decoration: BoxDecoration(
         color: SpColors.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(32),
+        borderRadius: BorderRadius.circular(24),
         boxShadow: const [
           BoxShadow(
             color: SpColors.cardShadow,
@@ -116,7 +110,8 @@ class _TopRow extends StatelessWidget {
               ),
             ],
           ),
-          child: const Icon(Icons.auto_awesome, size: 18, color: SpColors.primary),
+          child:
+              const Icon(Icons.auto_awesome, size: 18, color: SpColors.primary),
         ),
       ],
     );
@@ -133,7 +128,6 @@ class _PlantImage extends StatelessWidget {
     return Image.asset(
       assetPath,
       fit: BoxFit.contain,
-      // fade-in once the frame is ready (works for assets too)
       frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
         if (wasSynchronouslyLoaded) return child;
         return AnimatedOpacity(
@@ -146,9 +140,11 @@ class _PlantImage extends StatelessWidget {
       errorBuilder: (_, __, ___) => Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.local_florist, size: 96, color: SpColors.primaryFixed),
+          const Icon(Icons.local_florist,
+              size: 96, color: SpColors.primaryFixed),
           const SizedBox(height: 8),
-          Text('Monty', style: SpTypography.labelMd.copyWith(color: SpColors.outline)),
+          Text('Monty',
+              style: SpTypography.labelMd.copyWith(color: SpColors.outline)),
         ],
       ),
     );
@@ -171,7 +167,6 @@ class _TelemetryPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      // rounded-2xl, bg-surface-container-low/90, p-2.5
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: SpColors.surfaceContainerLow.withValues(alpha: 0.90),
@@ -226,7 +221,8 @@ class _TelemetryCell extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(label, style: SpTypography.labelSm.copyWith(color: SpColors.outline)),
+            Text(label,
+                style: SpTypography.labelSm.copyWith(color: SpColors.outline)),
             Text(
               value,
               style: SpTypography.labelMd.copyWith(

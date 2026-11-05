@@ -6,11 +6,17 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+<<<<<<< Updated upstream
+=======
+import '../../../../core/widgets/sp_language_button.dart';
+import '../../../../l10n/generated/app_localizations.dart';
+>>>>>>> Stashed changes
 import '../../application/sign_up_controller.dart';
 import '../widgets/auth_cta.dart';
 import '../widgets/social_button.dart';
 import '../widgets/sp_text_field.dart';
 
+<<<<<<< Updated upstream
 const Color _kErrorRed = Color(0xFFBA1A1A); // `error` token from the design.
 
 /// `smart_planet_sign_up` - the auth module's registration page (v1.7).
@@ -31,6 +37,8 @@ const Color _kErrorRed = Color(0xFFBA1A1A); // `error` token from the design.
 /// All mutable state lives in [signUpControllerProvider]; the widget is a
 /// pure reflection of it, and a [ref.listen] block performs the success
 /// navigation to /home (same 0.9 s beat contract as sign-in).
+=======
+>>>>>>> Stashed changes
 class SignUpScreen extends ConsumerStatefulWidget {
   const SignUpScreen({super.key});
 
@@ -103,7 +111,24 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+<<<<<<< Updated upstream
               const _HeroSection(),
+=======
+              Row(
+                children: [
+                  if (context.canPop())
+                    IconButton(
+                      onPressed: () => context.pop(),
+                      icon: const Icon(Icons.arrow_back),
+                      color: SpColors.onSurface,
+                    ),
+                  const Spacer(),
+                  const SpLanguageButton(),
+                ],
+              ),
+              const SizedBox(height: 8),
+              _HeroSection(l10n: l10n),
+>>>>>>> Stashed changes
               const SizedBox(height: 20),
               _SignUpCard(
                 form: form,
@@ -124,9 +149,12 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
   }
 }
 
+<<<<<<< Updated upstream
 // -----------------------------------------------------------------------------
 // Hero: circle emblem + headline + one-line subtitle (Stitch sign-up design)
 // -----------------------------------------------------------------------------
+=======
+>>>>>>> Stashed changes
 class _HeroSection extends StatelessWidget {
   const _HeroSection();
 
@@ -139,14 +167,8 @@ class _HeroSection extends StatelessWidget {
           height: 64,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: SpColors.surfaceContainerLowest,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.06),
-                offset: const Offset(0, 4),
-                blurRadius: 12,
-              ),
-            ],
+            color: SpColors.primaryFixed,
+            border: Border.all(color: SpColors.hairline),
           ),
           // Same brand stand-in as sign-in: the mock ships a blank white
           // circle as a logo placeholder; the leaf emblem fills it.
@@ -174,9 +196,12 @@ class _HeroSection extends StatelessWidget {
   }
 }
 
+<<<<<<< Updated upstream
 // -----------------------------------------------------------------------------
 // Sign-up card
 // -----------------------------------------------------------------------------
+=======
+>>>>>>> Stashed changes
 class _SignUpCard extends StatelessWidget {
   const _SignUpCard({
     required this.form,
@@ -202,12 +227,14 @@ class _SignUpCard extends StatelessWidget {
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: SpColors.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: SpColors.hairline),
+        boxShadow: const [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            offset: const Offset(0, 4),
-            blurRadius: 12,
+            color: SpColors.softShadow,
+            offset: Offset(0, 8),
+            blurRadius: 24,
+            spreadRadius: -8,
           ),
         ],
       ),
@@ -296,7 +323,13 @@ class _SignUpCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
+<<<<<<< Updated upstream
           _StrengthMeter(strength: form.strength),
+=======
+          _StrengthMeter(
+            strength: form.strength,
+          ),
+>>>>>>> Stashed changes
           const SizedBox(height: 8),
           _TermsRow(
             agreed: form.agreedToTerms,
@@ -308,14 +341,28 @@ class _SignUpCard extends StatelessWidget {
               padding: const EdgeInsets.only(top: 8, bottom: 8),
               child: Row(
                 children: [
+<<<<<<< Updated upstream
                   const Icon(Icons.error_outline,
                       size: 14, color: _kErrorRed),
+=======
+                  const Icon(
+                    Icons.error_outline,
+                    size: 14,
+                    color: SpColors.danger,
+                  ),
+>>>>>>> Stashed changes
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       form.errorMessage!,
+<<<<<<< Updated upstream
                       style: SpTypography.labelSm
                           .copyWith(color: _kErrorRed),
+=======
+                      style: SpTypography.labelSm.copyWith(
+                        color: SpColors.danger,
+                      ),
+>>>>>>> Stashed changes
                     ),
                   ),
                 ],
@@ -336,9 +383,12 @@ class _SignUpCard extends StatelessWidget {
   }
 }
 
+<<<<<<< Updated upstream
 /// Live password-strength bar: green-family fill over a neutral track, with
 /// the verdict label on the right ("Weak" / "Good" / "Strong" - empty while
 /// nothing is typed). Scoring lives in [PasswordStrength], the UI just renders.
+=======
+>>>>>>> Stashed changes
 class _StrengthMeter extends StatelessWidget {
   const _StrengthMeter({required this.strength});
 
@@ -401,9 +451,12 @@ class _StrengthMeter extends StatelessWidget {
   }
 }
 
+<<<<<<< Updated upstream
 /// Terms checkbox with inline legal links. Needs to be STATEFUL only for the
 /// [TapGestureRecognizer] lifecycle: recognizers must be disposed, and the
 /// cleanest place is a small widget that owns them.
+=======
+>>>>>>> Stashed changes
 class _TermsRow extends StatefulWidget {
   const _TermsRow({
     required this.agreed,
@@ -491,9 +544,12 @@ class _TermsRowState extends State<_TermsRow> {
   }
 }
 
+<<<<<<< Updated upstream
 // -----------------------------------------------------------------------------
 // Footer
 // -----------------------------------------------------------------------------
+=======
+>>>>>>> Stashed changes
 class _SignInFooter extends StatelessWidget {
   const _SignInFooter();
 

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+<<<<<<< Updated upstream
 /// Phases of the sign-up flow - mirrors [SignInStatus] so both auth screens
 /// share the same button choreography contract:
 /// idle -> submitting ("Growing your account...") -> success ("Welcome, Elena!").
@@ -10,6 +11,10 @@ enum SignUpStatus { idle, submitting, success }
 /// 0 = nothing typed | 1 = Weak | 2 = Good | 3 = Strong.
 /// The rule set is intentionally simple and explainable - swap it for a real
 /// entropy estimator (e.g. zxcvbn) when the data layer lands.
+=======
+enum SignUpStatus { idle, submitting, success }
+
+>>>>>>> Stashed changes
 enum PasswordStrength {
   empty(0, ''),
   weak(1, 'Weak'),
@@ -35,10 +40,13 @@ enum PasswordStrength {
   }
 }
 
+<<<<<<< Updated upstream
 /// Immutable form state for the sign-up screen.
 ///
 /// Same hand-rolled (no freezed) convention as [SignInFormData] - the auth
 /// module runs without build_runner.
+=======
+>>>>>>> Stashed changes
 class SignUpFormData {
   const SignUpFormData({
     this.name = '',
@@ -50,10 +58,13 @@ class SignUpFormData {
     this.errorMessage,
   });
 
+<<<<<<< Updated upstream
   /// Seed mirrors the Stitch sign-up screen's pre-filled demo persona
   /// ("Elena Rossi"), so the app opens in the exact state the design shows.
   /// The password starts empty on purpose - typing it is what drives the
   /// strength meter.
+=======
+>>>>>>> Stashed changes
   static const SignUpFormData seeded = SignUpFormData(
     name: 'Elena Rossi',
     email: 'elena.rossi@botanica.io',
@@ -113,11 +124,14 @@ class SignUpFormData {
   }
 }
 
+<<<<<<< Updated upstream
 /// Application-layer controller for the sign-up screen.
 ///
 /// Owns every mutable piece the UI reflects; the screen stays a pure function
 /// of this state. The 1.2 s + 0.9 s beats reproduce the prototype's
 /// setTimeout choreography (identical timing contract to sign-in).
+=======
+>>>>>>> Stashed changes
 class SignUpController extends Notifier<SignUpFormData> {
   @override
   SignUpFormData build() => SignUpFormData.seeded;
@@ -137,9 +151,12 @@ class SignUpController extends Notifier<SignUpFormData> {
   void toggleTerms() =>
       state = state.copyWith(agreedToTerms: !state.agreedToTerms);
 
+<<<<<<< Updated upstream
   /// Runs the sign-up phase machine. Validation errors are prioritized
   /// top-to-bottom (name -> email -> password -> terms) so the message always
   /// matches the first field the user's eye lands on.
+=======
+>>>>>>> Stashed changes
   Future<void> submit() async {
     if (state.status != SignUpStatus.idle) return;
 
@@ -167,13 +184,19 @@ class SignUpController extends Notifier<SignUpFormData> {
     await Future<void>.delayed(const Duration(milliseconds: 1200));
     state = state.copyWith(status: SignUpStatus.success);
 
+<<<<<<< Updated upstream
     // Success beat: the screen listens for the transition and navigates
     // to /home during this window (same contract as sign-in).
+=======
+>>>>>>> Stashed changes
     await Future<void>.delayed(const Duration(milliseconds: 900));
     state = state.copyWith(status: SignUpStatus.idle, password: '');
   }
 }
 
+<<<<<<< Updated upstream
 /// camelCase + `Provider` suffix - naming convention enforced by the blueprint.
+=======
+>>>>>>> Stashed changes
 final signUpControllerProvider =
     NotifierProvider<SignUpController, SignUpFormData>(SignUpController.new);

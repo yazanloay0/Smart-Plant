@@ -1,14 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Which care action a task asks for. Purely semantic here - the presentation
-/// layer maps each kind to its chip colors and detail icon, so the application
-/// layer stays free of `Material` imports.
 enum CareTaskKind { water, fertilize }
 
-/// One row of the "Today's Plant Care" section on the home dashboard.
-///
-/// Hand-rolled immutable model (no freezed / build_runner), same convention
-/// as [SignUpFormData] in the auth module.
 class CareTask {
   const CareTask({
     required this.id,
@@ -25,10 +18,8 @@ class CareTask {
   final String imageAsset;
   final CareTaskKind kind;
 
-  /// Second line of the card, e.g. "Water (350ml)" / "Organic Fertilizer".
   final String detailLabel;
 
-  /// Right side of the detail line, e.g. "10:00 AM".
   final String scheduledLabel;
 
   final bool isDone;
@@ -46,10 +37,8 @@ class CareTask {
       );
 }
 
-/// Merchandising badge pinned to a recommended product's photo.
 enum PlantBadge { brightLight, petFriendly, patioReady }
 
-/// One card of the "Recommended For Your Home" carousel.
 class RecommendedPlant {
   const RecommendedPlant({
     required this.id,
@@ -72,11 +61,6 @@ class RecommendedPlant {
   final PlantBadge badge;
 }
 
-/// Immutable dashboard state for the home tab.
-///
-/// Everything the mock renders as a number lives here so the UI can stay a
-/// pure reflection: the "2 tasks due" chip, the "2 Remaining" pill, the cart
-/// badge on the header bag icon and the wishlist hearts are all derived.
 class HomeState {
   const HomeState({
     required this.tasks,
@@ -86,9 +70,6 @@ class HomeState {
     required this.plantCount,
   });
 
-  /// Seed mirrors the home mock exactly: two pending care cards (Monstera
-  /// water / Snake Plant fertilize), three recommended products, cart badge
-  /// at 2, six plants in the household.
   static const HomeState seeded = HomeState(
     tasks: <CareTask>[
       CareTask(
@@ -148,19 +129,15 @@ class HomeState {
   final List<CareTask> tasks;
   final List<RecommendedPlant> plants;
 
-  /// Product ids whose heart is filled. The mock starts with all hearts off.
   final Set<String> wishlistedIds;
 
-  /// Drives the little green badge on the header's bag icon ("2" in the mock).
   final int cartItemCount;
 
-  /// Copy in the subtitle reads "your 6 plants" straight from the mock.
   final int plantCount;
 
   int get pendingTaskCount =>
       tasks.where((CareTask task) => task.isPending).length;
 
-  /// Header chip copy with plural handling ("2 tasks due" / "1 task due").
   String get tasksDueLabel {
     final int count = pendingTaskCount;
     if (count == 0) return 'All caught up';
@@ -168,7 +145,6 @@ class HomeState {
     return '$count tasks due';
   }
 
-  /// Section pill copy; the empty state gets an honest "All Done".
   String get remainingLabel =>
       pendingTaskCount == 0 ? 'All Done' : '$pendingTaskCount Remaining';
 
@@ -189,34 +165,25 @@ class HomeState {
   }
 }
 
-/// Dashboard controller: taps on the home screen mutate this one object and
-/// every counter on the screen re-derives from it.
 class HomeController extends Notifier<HomeState> {
   @override
   HomeState build() => HomeState.seeded;
 
-  /// The round check button on a care card. Toggling is idempotent per id,
-  /// and the "N Remaining" pill / "N tasks due" chip follow automatically.
   void toggleTaskDone(String taskId) {
     state = state.copyWith(
       tasks: <CareTask>[
         for (final CareTask task in state.tasks)
-          if (task.id == taskId)
-            task.copyWith(isDone: !task.isDone)
-          else
-            task,
+          if (task.id == taskId) task.copyWith(isDone: !task.isDone) else task,
       ],
     );
   }
 
-  /// Heart toggle on a recommended card.
   void toggleWishlist(String plantId) {
     final Set<String> next = Set<String>.of(state.wishlistedIds);
     if (!next.add(plantId)) next.remove(plantId);
     state = state.copyWith(wishlistedIds: next);
   }
 
-  /// The dark "+" button on a recommended card bumps the header cart badge.
   void addToCart(String plantId) {
     state = state.copyWith(cartItemCount: state.cartItemCount + 1);
   }

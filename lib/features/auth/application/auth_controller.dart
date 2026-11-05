@@ -91,8 +91,26 @@ class AuthController extends Notifier<SignInFormData> {
   void toggleObscure() =>
       state = state.copyWith(obscurePassword: !state.obscurePassword);
 
+<<<<<<< Updated upstream
   void toggleRemember() =>
       state = state.copyWith(rememberMe: !state.rememberMe);
+=======
+  void updateEmail(String email) => onEmailChanged(email);
+
+  void updatePassword(String password) => onPasswordChanged(password);
+
+  void toggleObscure() {
+    state = state.copyWith(
+      obscurePassword: !state.obscurePassword,
+    );
+  }
+
+  void toggleRemember() {
+    state = state.copyWith(
+      rememberMe: !state.rememberMe,
+    );
+  }
+>>>>>>> Stashed changes
 
   /// Runs the sign-in phase machine.
   ///
@@ -103,7 +121,14 @@ class AuthController extends Notifier<SignInFormData> {
   Future<void> submit() async {
     if (state.status != SignInStatus.idle) return;
 
+<<<<<<< Updated upstream
     if (!state.isEmailValid || !state.isPasswordValid) {
+=======
+    final email = state.email.trim().toLowerCase();
+    final password = state.password;
+
+    if (email == adminEmail && password != adminPassword) {
+>>>>>>> Stashed changes
       state = state.copyWith(
         errorMessage: state.isEmailValid
             ? 'Password must be at least 8 characters.'
