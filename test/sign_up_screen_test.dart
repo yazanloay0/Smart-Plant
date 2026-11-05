@@ -1,3 +1,4 @@
+<<<<<<< Updated upstream
 // Widget tests for the sign-up screen (`smart_planet_sign_up`, v1.7 -
 // backfilled in v1.8 so the release notes' coverage is real).
 //
@@ -11,6 +12,8 @@
 //
 // Run with: flutter test test/sign_up_screen_test.dart
 
+=======
+>>>>>>> Stashed changes
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,6 +21,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:smart_planet/core/router/app_router.dart';
 import 'package:smart_planet/features/auth/presentation/screens/sign_up_screen.dart';
+import 'package:smart_planet/l10n/generated/app_localizations.dart';
 
 /// Minimal navigation graph: the screen under test + a probe at /home so the
 /// success pushReplacement has somewhere observable to land.
@@ -41,7 +45,15 @@ GoRouter _testRouter() {
 Future<void> _pumpSignUp(WidgetTester tester) async {
   await tester.pumpWidget(
     ProviderScope(
+<<<<<<< Updated upstream
       child: MaterialApp.router(routerConfig: _testRouter()),
+=======
+      child: MaterialApp.router(
+        routerConfig: router,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+      ),
+>>>>>>> Stashed changes
     ),
   );
   // Fixed beat instead of pumpAndSettle - see the file-top note. The SVG
@@ -60,7 +72,7 @@ Future<void> _scrollToCta(WidgetTester tester) async {
 
 void main() {
   group('SignUpScreen', () {
-    testWidgets('renders every section of the Stitch design', (tester) async {
+    testWidgets('renders every section of the screen', (tester) async {
       await _pumpSignUp(tester);
 
       // Hero (v1.7: circle emblem + "Join the green side")
@@ -122,6 +134,7 @@ void main() {
       await _scrollToCta(tester);
       await tester.tap(find.text('Create Account'));
 
+<<<<<<< Updated upstream
       // Phase 1 - "network" beat (controller waits 1.2 s).
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('Growing your account...'), findsOneWidget);
@@ -138,5 +151,25 @@ void main() {
       expect(find.text('HOME-PROBE'), findsOneWidget);
       expect(find.text('Create Account'), findsNothing); // auth stack replaced
     });
+=======
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(find.text('Growing your account...'), findsOneWidget);
+        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+        await tester.pump(const Duration(milliseconds: 1200));
+        expect(find.text('Welcome, Elena!'), findsOneWidget);
+        expect(find.byIcon(Icons.check_circle), findsOneWidget);
+
+        await tester.pump(const Duration(milliseconds: 1000));
+        await tester.pumpAndSettle(
+          const Duration(milliseconds: 100),
+        );
+
+        expect(find.text('HOME-PROBE'), findsOneWidget);
+        expect(find.byType(SignUpScreen), findsNothing);
+        expect(find.text('Create Account'), findsNothing);
+      },
+    );
+>>>>>>> Stashed changes
   });
 }

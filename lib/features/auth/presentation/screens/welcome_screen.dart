@@ -5,6 +5,11 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+<<<<<<< Updated upstream
+=======
+import '../../../../core/widgets/sp_language_button.dart';
+import '../../../../l10n/generated/app_localizations.dart';
+>>>>>>> Stashed changes
 import '../../application/onboarding_controller.dart';
 import '../widgets/onboarding_stepper.dart';
 
@@ -36,6 +41,7 @@ class _SlideData {
   final String light;
 }
 
+<<<<<<< Updated upstream
 const List<_SlideData> _kSlides = [
   _SlideData(
     titleLead: 'Enjoy your life with ',
@@ -56,6 +62,30 @@ const List<_SlideData> _kSlides = [
     light: '2,100 Lux',
   ),
 ];
+=======
+List<_SlideData> _buildSlides(AppLocalizations l10n) {
+  return [
+    _SlideData(
+      titleLead: l10n.slide1Lead,
+      titleAccent: l10n.slide1Accent,
+      moisture: l10n.slide1Moisture,
+      light: l10n.slide1Light,
+    ),
+    _SlideData(
+      titleLead: l10n.slide2Lead,
+      titleAccent: l10n.slide2Accent,
+      moisture: l10n.slide2Moisture,
+      light: l10n.slide2Light,
+    ),
+    _SlideData(
+      titleLead: l10n.slide3Lead,
+      titleAccent: l10n.slide3Accent,
+      moisture: l10n.slide3Moisture,
+      light: l10n.slide3Light,
+    ),
+  ];
+}
+>>>>>>> Stashed changes
 
 /// `welcome_onboarding` - first screen of the auth module (Stitch screen 01),
 /// simplified in v1.5 to the minimal Figma layout:
@@ -154,9 +184,12 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
   }
 }
 
+<<<<<<< Updated upstream
 // -----------------------------------------------------------------------------
 // Top bar: just the brand logo, centered (mock: leaf mark on light canvas)
 // -----------------------------------------------------------------------------
+=======
+>>>>>>> Stashed changes
 class _TopBar extends StatelessWidget {
   const _TopBar({required this.logoAsset});
 
@@ -164,6 +197,7 @@ class _TopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+<<<<<<< Updated upstream
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
       child: SizedBox(
@@ -181,13 +215,57 @@ class _TopBar extends StatelessWidget {
           ),
         ),
       ),
+=======
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final bool wide = constraints.maxWidth >= 900;
+        return Padding(
+          padding: EdgeInsets.fromLTRB(
+            wide ? 40 : 20,
+            wide ? 14 : 8,
+            wide ? 40 : 20,
+            4,
+          ),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1080),
+              child: SizedBox(
+                height: 44,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    const Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: SpLanguageButton(),
+                    ),
+                    Image.asset(
+                      logoAsset,
+                      height: wide ? 30 : 26,
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, __, ___) => const Icon(
+                        Icons.eco,
+                        size: 24,
+                        color: SpColors.primary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+>>>>>>> Stashed changes
     );
   }
 }
 
+<<<<<<< Updated upstream
 // -----------------------------------------------------------------------------
 // One carousel page: hero card -> stepper -> headline
 // -----------------------------------------------------------------------------
+=======
+>>>>>>> Stashed changes
 class _SlideContent extends StatelessWidget {
   const _SlideContent({
     required this.slide,
@@ -201,6 +279,7 @@ class _SlideContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+<<<<<<< Updated upstream
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
       child: Column(
@@ -211,31 +290,145 @@ class _SlideContent extends StatelessWidget {
             page: page,
             count: _kSlides.length,
             onDotTap: onDotTap,
+=======
+    final l10n = AppLocalizations.of(context)!;
+
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        if (constraints.maxWidth < 840) {
+          return SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+            child: Column(
+              children: [
+                _HeroCard(slide: slide),
+                const SizedBox(height: 28),
+                OnboardingStepper(
+                  page: page,
+                  count: 3,
+                  onDotTap: onDotTap,
+                ),
+                const SizedBox(height: 28),
+                _Headline(slide: slide),
+              ],
+            ),
+          );
+        }
+
+        return SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(40, 20, 40, 36),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1080),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    flex: 11,
+                    child: _HeroCard(slide: slide, wide: true),
+                  ),
+                  const SizedBox(width: 56),
+                  Expanded(
+                    flex: 10,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              width: 34,
+                              height: 34,
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(
+                                  colors: [
+                                    SpColors.primary,
+                                    SpColors.primaryContainer,
+                                  ],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                ),
+                                borderRadius: BorderRadius.circular(11),
+                              ),
+                              child: const Icon(
+                                Icons.eco,
+                                size: 18,
+                                color: SpColors.onPrimary,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Text(
+                              l10n.appName.toUpperCase(),
+                              style: SpTypography.labelMd.copyWith(
+                                color: SpColors.primary,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 2.4,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 18),
+                        _Headline(
+                          slide: slide,
+                          align: TextAlign.start,
+                          fontSize: 40,
+                        ),
+                        const SizedBox(height: 14),
+                        Text(
+                          l10n.welcomeSubtitle,
+                          style: SpTypography.bodyLg.copyWith(
+                            color: SpColors.onSurfaceVariant,
+                            height: 1.55,
+                          ),
+                        ),
+                        const SizedBox(height: 28),
+                        OnboardingStepper(
+                          page: page,
+                          count: 3,
+                          onDotTap: onDotTap,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+>>>>>>> Stashed changes
           ),
-          const SizedBox(height: 28),
-          _Headline(slide: slide),
-        ],
-      ),
+        );
+      },
     );
   }
 }
 
+<<<<<<< Updated upstream
 // -----------------------------------------------------------------------------
 // White hero card: rounded photo + Moisture / Light telemetry strip
 // -----------------------------------------------------------------------------
+=======
+>>>>>>> Stashed changes
 class _HeroCard extends StatelessWidget {
-  const _HeroCard({required this.slide});
+  const _HeroCard({required this.slide, this.wide = false});
 
   final _SlideData slide;
+  final bool wide;
 
   @override
   Widget build(BuildContext context) {
+<<<<<<< Updated upstream
     return Container(
       // rounded-3xl white card with a soft brand-tinted elevation.
       padding: const EdgeInsets.all(12),
+=======
+    final l10n = AppLocalizations.of(context)!;
+    final double imageHeight = wide ? 430 : 300;
+
+    return Container(
+      padding: EdgeInsets.all(wide ? 14 : 12),
+>>>>>>> Stashed changes
       decoration: BoxDecoration(
         color: SpColors.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(wide ? 30 : 28),
+        border: Border.all(color: SpColors.hairline),
         boxShadow: const [
           BoxShadow(
             color: SpColors.cardShadow,
@@ -248,6 +441,7 @@ class _HeroCard extends StatelessWidget {
       child: Column(
         children: [
           ClipRRect(
+<<<<<<< Updated upstream
             borderRadius: BorderRadius.circular(20),
             child: Image.asset(
               _kMontyAsset,
@@ -258,11 +452,91 @@ class _HeroCard extends StatelessWidget {
                 height: 300,
                 child: ColoredBox(color: SpColors.surfaceContainerLow),
               ),
+=======
+            borderRadius: BorderRadius.circular(wide ? 22 : 20),
+            child: Stack(
+              children: [
+                Image.asset(
+                  _kMontyAsset,
+                  height: imageHeight,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => SizedBox(
+                    height: imageHeight,
+                    child: const ColoredBox(
+                      color: SpColors.surfaceContainerLow,
+                    ),
+                  ),
+                ),
+                if (wide) ...[
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            stops: const [0.55, 1],
+                            colors: [
+                              Colors.transparent,
+                              Colors.black.withValues(alpha: 0.42),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  PositionedDirectional(
+                    start: 16,
+                    bottom: 16,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 11,
+                        vertical: 7,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.38),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: SpColors.onPrimary.withValues(alpha: 0.20),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.sensors,
+                            size: 14,
+                            color: SpColors.onPrimary,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            l10n.smartTelemetry,
+                            style: SpTypography.labelSm.copyWith(
+                              color: SpColors.onPrimary,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+>>>>>>> Stashed changes
             ),
           ),
           const SizedBox(height: 12),
           Container(
+<<<<<<< Updated upstream
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+=======
+            padding: EdgeInsets.symmetric(
+              horizontal: wide ? 16 : 14,
+              vertical: wide ? 12 : 10,
+            ),
+>>>>>>> Stashed changes
             decoration: BoxDecoration(
               color: SpColors.surface,
               borderRadius: BorderRadius.circular(16),
@@ -276,6 +550,13 @@ class _HeroCard extends StatelessWidget {
                     value: slide.moisture,
                   ),
                 ),
+                if (wide)
+                  Container(
+                    width: 1,
+                    height: 30,
+                    margin: const EdgeInsets.symmetric(horizontal: 12),
+                    color: SpColors.hairline,
+                  ),
                 Expanded(
                   child: _TelemetryCell(
                     icon: Icons.wb_sunny,
@@ -292,7 +573,10 @@ class _HeroCard extends StatelessWidget {
   }
 }
 
+<<<<<<< Updated upstream
 /// Icon chip + label/value pair - one metric ("Moisture 68% Optimal").
+=======
+>>>>>>> Stashed changes
 class _TelemetryCell extends StatelessWidget {
   const _TelemetryCell({
     required this.icon,
@@ -342,22 +626,43 @@ class _TelemetryCell extends StatelessWidget {
   }
 }
 
+<<<<<<< Updated upstream
 // -----------------------------------------------------------------------------
 // Headline: "Enjoy your life with Plants" - accent word in brand green, w900
 // -----------------------------------------------------------------------------
+=======
+>>>>>>> Stashed changes
 class _Headline extends StatelessWidget {
-  const _Headline({required this.slide});
+  const _Headline({
+    required this.slide,
+    this.align = TextAlign.center,
+    this.fontSize,
+  });
 
   final _SlideData slide;
+  final TextAlign align;
+  final double? fontSize;
 
   @override
   Widget build(BuildContext context) {
+<<<<<<< Updated upstream
     // 22/30 w800 - sized so the slide-1 headline stays on ONE line like the
     // mock (26 px wrapped on 375 dp devices).
     final base = SpTypography.headlineMd.copyWith(fontWeight: FontWeight.w800);
 
     return RichText(
       textAlign: TextAlign.center,
+=======
+    final base = SpTypography.headlineMd.copyWith(
+      fontWeight: FontWeight.w800,
+      fontSize: fontSize,
+      height: fontSize == null ? null : 1.16,
+    );
+
+    return RichText(
+      textAlign: align,
+      textDirection: Directionality.of(context),
+>>>>>>> Stashed changes
       text: TextSpan(
         style: base.copyWith(color: SpColors.onSurface),
         children: [
@@ -375,9 +680,12 @@ class _Headline extends StatelessWidget {
   }
 }
 
+<<<<<<< Updated upstream
 // -----------------------------------------------------------------------------
 // Primary interactive action hub: Get Started + sign-in footer
 // -----------------------------------------------------------------------------
+=======
+>>>>>>> Stashed changes
 class _CtaHub extends StatelessWidget {
   const _CtaHub({required this.onGetStarted, required this.onSignIn});
 
@@ -386,6 +694,7 @@ class _CtaHub extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+<<<<<<< Updated upstream
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
       child: Column(
@@ -396,12 +705,73 @@ class _CtaHub extends StatelessWidget {
             child: SizedBox(
               width: double.infinity,
               child: _GetStartedButton(onPressed: onGetStarted),
+=======
+    final l10n = AppLocalizations.of(context)!;
+
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        if (constraints.maxWidth >= 900) {
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(40, 10, 40, 24),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1080),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Wrap(
+                        spacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            l10n.alreadyHaveAccount,
+                            style: SpTypography.bodyMd.copyWith(
+                              color: SpColors.onSurfaceVariant,
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: onSignIn,
+                            style: TextButton.styleFrom(
+                              foregroundColor: SpColors.primary,
+                              minimumSize: const Size(0, 32),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                              ),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            child: Text(
+                              l10n.signIn,
+                              style: SpTypography.labelLg.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: SpColors.primary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 32),
+                    SizedBox(
+                      width: 340,
+                      child: _GetStartedButton(
+                        onPressed: onGetStarted,
+                        label: l10n.getStarted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+>>>>>>> Stashed changes
             ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+          );
+        }
+
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
+<<<<<<< Updated upstream
               Text(
                 'Already have an account?',
                 style:
@@ -421,13 +791,57 @@ class _CtaHub extends StatelessWidget {
                   style: SpTypography.labelLg.copyWith(
                     fontWeight: FontWeight.w700,
                     color: SpColors.primary,
+=======
+              ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: 400,
+                ),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: _GetStartedButton(
+                    onPressed: onGetStarted,
+                    label: l10n.getStarted,
                   ),
                 ),
               ),
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Flexible(
+                    child: Text(
+                      l10n.alreadyHaveAccount,
+                      style: SpTypography.bodyMd.copyWith(
+                        color: SpColors.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  TextButton(
+                    onPressed: onSignIn,
+                    style: TextButton.styleFrom(
+                      foregroundColor: SpColors.primary,
+                      minimumSize: const Size(0, 32),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                      ),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    child: Text(
+                      l10n.signIn,
+                      style: SpTypography.labelLg.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: SpColors.primary,
+                      ),
+                    ),
+>>>>>>> Stashed changes
+                  ),
+                ],
+              ),
             ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -439,7 +853,13 @@ class _GetStartedButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+<<<<<<< Updated upstream
     const radius = BorderRadius.all(Radius.circular(28));
+=======
+    const radius = BorderRadius.all(
+      Radius.circular(14),
+    );
+>>>>>>> Stashed changes
 
     return DecoratedBox(
       // shadow 0 12px 28px -6px rgba(15,82,56,0.35)

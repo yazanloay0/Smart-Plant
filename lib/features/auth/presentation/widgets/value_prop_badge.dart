@@ -3,8 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 
-/// One of the three "value proposition" micro-badges
-/// (IoT Sync / Dr. Flora AI / Eco Delivery) on the welcome screen.
 class ValuePropBadge extends StatelessWidget {
   const ValuePropBadge({
     super.key,
@@ -21,7 +19,6 @@ class ValuePropBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // p-3, rounded-2xl, bg-surface-container-lowest, shadow-sm
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(

@@ -9,10 +9,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_planet/features/shell/presentation/screens/home_shell_screen.dart';
+import 'package:smart_planet/l10n/generated/app_localizations.dart';
 
 Future<void> _pumpShell(WidgetTester tester) async {
   await tester.pumpWidget(
+<<<<<<< Updated upstream
     const ProviderScope(child: MaterialApp(home: HomeShellScreen())),
+=======
+    const ProviderScope(
+      child: MaterialApp(
+        home: HomeShellScreen(),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+      ),
+    ),
+>>>>>>> Stashed changes
   );
   await tester.pumpAndSettle();
 }

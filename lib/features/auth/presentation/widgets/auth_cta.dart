@@ -4,17 +4,6 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import 'social_button.dart';
 
-/// The three-phase primary CTA shared by the auth screens - a direct port of
-/// the prototype's JS button choreography.
-///
-/// Takes PRIMITIVES (`busy` / `success`) instead of a status enum on purpose:
-/// sign-in and sign-up each own their state-machine enum, but the button only
-/// cares about which phase it is rendering. Both screens therefore share one
-/// widget while keeping their controllers independent.
-///
-///   idle       -> [label] + trailing arrow badge
-///   busy       -> spinner + [submittingLabel]  ("Connecting to Greenhouse...")
-///   success    -> check badge + [successLabel] ("Welcome, Elena!")
 class AuthCta extends StatelessWidget {
   const AuthCta({
     super.key,
@@ -41,8 +30,8 @@ class AuthCta extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         decoration: BoxDecoration(
-          color: SpColors.primary, // #0F5238 - the mock's dark forest green
-          borderRadius: BorderRadius.circular(24),
+          color: SpColors.primary,
+          borderRadius: BorderRadius.circular(14),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.12),
@@ -54,7 +43,7 @@ class AuthCta extends StatelessWidget {
         child: Material(
           color: Colors.transparent,
           child: InkWell(
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(14),
             onTap: locked ? null : onPressed,
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 14),
@@ -110,8 +99,6 @@ class AuthCta extends StatelessWidget {
   }
 }
 
-/// Hairline divider with a centered caption - shared by both auth cards
-/// (sign-in says "OR SIGN IN WITH", sign-up says "OR").
 class OrDivider extends StatelessWidget {
   const OrDivider({this.caption = 'OR SIGN IN WITH', super.key});
 
