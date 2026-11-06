@@ -5,35 +5,12 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
-<<<<<<< Updated upstream
-=======
 import '../../../../core/widgets/sp_language_button.dart';
-import '../../../../l10n/generated/app_localizations.dart';
->>>>>>> Stashed changes
 import '../../application/auth_controller.dart';
 import '../widgets/auth_cta.dart';
 import '../widgets/social_button.dart';
 import '../widgets/sp_text_field.dart';
 
-<<<<<<< Updated upstream
-const Color _kErrorRed = Color(0xFFBA1A1A); // `error` token from the design.
-
-/// `smart_planet_sign_in` - the auth module's login page, simplified in v1.6
-/// to the user's minimal Figma mock:
-///
-///   white circle logo placeholder      -> _HeroSection emblem
-///   "Let's Get Started!" headline      -> _HeroSection
-///   white card: email / password /     -> _SignInCard
-///   remember + forgot / CTA / socials
-///   "Don't have an account? Sign up"   -> _SignUpFooter
-///
-/// Retired vs v1.3-v1.5: WelcomeHeader bar, ambient glow orbs, spark badge,
-/// "Botanical Telemetry" chip + pulsing dot, subtitle paragraph, SSL
-/// assurance strip. All mutable state still lives in [authControllerProvider];
-/// the widget is a pure reflection of it, and a [ref.listen] block performs
-/// the success navigation.
-=======
->>>>>>> Stashed changes
 class SignInScreen extends ConsumerStatefulWidget {
   const SignInScreen({super.key});
 
@@ -171,8 +148,8 @@ class _HeroSection extends StatelessWidget {
         Text(
           "Let's Get Started!",
           textAlign: TextAlign.center,
-          style: SpTypography.headlineLgMobile
-              .copyWith(color: SpColors.onSurface),
+          style:
+              SpTypography.headlineLgMobile.copyWith(color: SpColors.onSurface),
         ),
       ],
     );
@@ -287,28 +264,18 @@ class _SignInCard extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 8),
               child: Row(
                 children: [
-<<<<<<< Updated upstream
-                  const Icon(Icons.error_outline,
-                      size: 14, color: _kErrorRed),
-=======
                   const Icon(
                     Icons.error_outline,
                     size: 14,
                     color: SpColors.danger,
                   ),
->>>>>>> Stashed changes
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       form.errorMessage!,
-<<<<<<< Updated upstream
-                      style: SpTypography.labelSm
-                          .copyWith(color: _kErrorRed),
-=======
                       style: SpTypography.labelSm.copyWith(
                         color: SpColors.danger,
                       ),
->>>>>>> Stashed changes
                     ),
                   ),
                 ],
@@ -334,10 +301,7 @@ class _SignInCard extends StatelessWidget {
           SocialButton(
             label: 'Continue with Apple',
             svgData: kAppleLogoSvg,
-<<<<<<< Updated upstream
-=======
             monochromeTint: SpColors.onSurface,
->>>>>>> Stashed changes
             onTap: onApple,
           ),
           const SizedBox(height: 10),
@@ -385,8 +349,8 @@ class _UtilityRow extends StatelessWidget {
           behavior: HitTestBehavior.opaque,
           child: Text(
             'Remember me',
-            style: SpTypography.bodyMd
-                .copyWith(color: SpColors.onSurfaceVariant),
+            style:
+                SpTypography.bodyMd.copyWith(color: SpColors.onSurfaceVariant),
           ),
         ),
         const Spacer(),
@@ -394,7 +358,7 @@ class _UtilityRow extends StatelessWidget {
           onPressed: onForgotPassword,
           style: TextButton.styleFrom(
             // Mock v1.6 renders the link in the brand green (same hue as the
-            // "Sign up" footer link), bold, next to the dark "Remember me".
+            // "Create Account" footer link), bold, next to "Remember me".
             foregroundColor: SpColors.primary,
             padding: const EdgeInsets.symmetric(horizontal: 4),
             minimumSize: const Size(0, 32),
@@ -424,8 +388,7 @@ class _SignUpFooter extends StatelessWidget {
       children: [
         Text(
           "Don't have an account?",
-          style: SpTypography.bodyMd
-              .copyWith(color: SpColors.onSurfaceVariant),
+          style: SpTypography.bodyMd.copyWith(color: SpColors.onSurfaceVariant),
         ),
         const SizedBox(width: 4),
         TextButton(
@@ -437,7 +400,7 @@ class _SignUpFooter extends StatelessWidget {
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
           child: Text(
-            'Sign up',
+            'Create Account',
             style: SpTypography.labelLg.copyWith(color: SpColors.primary),
           ),
         ),
