@@ -187,14 +187,6 @@ class _StoreHeader extends ConsumerWidget {
                 ),
               ),
               const SpLanguageButton(),
-              IconButton(
-                tooltip: 'Photo to 3D',
-                icon: const Icon(
-                  Icons.auto_awesome_rounded,
-                  color: SpColors.primary,
-                ),
-                onPressed: () => context.push(AppRoutes.create3d),
-              ),
               if (showBell)
                 _HeaderRoundButton(
                   key: const Key('store-bell'),
@@ -1088,7 +1080,7 @@ class _StoreProductCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final String? modelAsset = ArModelRegistry.assetFor(product.id);
+    final String? modelAsset = product.modelAsset ?? ArModelRegistry.assetFor(product.id);
 
     return Container(
       clipBehavior: Clip.antiAlias,
