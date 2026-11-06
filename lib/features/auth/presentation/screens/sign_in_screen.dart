@@ -5,14 +5,35 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+<<<<<<< Updated upstream
+=======
+import '../../../../core/widgets/sp_language_button.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+>>>>>>> Stashed changes
 import '../../application/auth_controller.dart';
 import '../widgets/auth_cta.dart';
 import '../widgets/social_button.dart';
 import '../widgets/sp_text_field.dart';
 
-const Color _kErrorRed = Color(0xFFBA1A1A);
+<<<<<<< Updated upstream
+const Color _kErrorRed = Color(0xFFBA1A1A); // `error` token from the design.
 
+/// `smart_planet_sign_in` - the auth module's login page, simplified in v1.6
+/// to the user's minimal Figma mock:
+///
+///   white circle logo placeholder      -> _HeroSection emblem
+///   "Let's Get Started!" headline      -> _HeroSection
+///   white card: email / password /     -> _SignInCard
+///   remember + forgot / CTA / socials
+///   "Don't have an account? Sign up"   -> _SignUpFooter
+///
+/// Retired vs v1.3-v1.5: WelcomeHeader bar, ambient glow orbs, spark badge,
+/// "Botanical Telemetry" chip + pulsing dot, subtitle paragraph, SSL
+/// assurance strip. All mutable state still lives in [authControllerProvider];
+/// the widget is a pure reflection of it, and a [ref.listen] block performs
+/// the success navigation.
+=======
+>>>>>>> Stashed changes
 class SignInScreen extends ConsumerStatefulWidget {
   const SignInScreen({super.key});
 
@@ -28,7 +49,6 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   @override
   void initState() {
     super.initState();
-
     final form = ref.read(authControllerProvider);
     _emailController = TextEditingController(text: form.email);
     _passwordController = TextEditingController(text: form.password);
@@ -42,32 +62,21 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     super.dispose();
   }
 
+  /// Success beat: the controller holds "Welcome, Elena!" for ~0.9 s, then
+  /// this listener replaces the auth stack with the home shell.
+  /// `ref.listen` always hands us a NULLABLE previous state - the first
+  /// emission after mount has nothing to compare against yet. That is why
+  /// [prev] is `SignInFormData?` while [next] never is.
   void _onFormChanged(SignInFormData? prev, SignInFormData next) {
     if (prev?.status != SignInStatus.success &&
         next.status == SignInStatus.success) {
-      final email = next.email.trim().toLowerCase();
-
       Future<void>.delayed(const Duration(milliseconds: 900), () {
-        if (!mounted) return;
-
-        if (email == 'admin@smartplant.com') {
-          context.go(AppRoutes.admin);
-        } else {
-          context.go(AppRoutes.home);
-        }
+        if (mounted) context.pushReplacement(AppRoutes.home);
       });
     }
   }
 
   void _showModuleStub(String module) {
-    final l10n = AppLocalizations.of(context)!;
-
-    final message = switch (module) {
-      'forgot' => l10n.forgotPasswordModule,
-      'apple' => l10n.appleSignInModule,
-      _ => l10n.googleSignInModule,
-    };
-
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
@@ -75,10 +84,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           behavior: SnackBarBehavior.floating,
           backgroundColor: SpColors.onSurface,
           content: Text(
-            message,
-            style: SpTypography.bodyMd.copyWith(
-              color: SpColors.surfaceContainerLowest,
-            ),
+            '$module ships with its own feature module.',
+            style: SpTypography.bodyMd
+                .copyWith(color: SpColors.surfaceContainerLowest),
           ),
         ),
       );
@@ -86,14 +94,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
 
   @override
   Widget build(BuildContext context) {
-    ref.listen<SignInFormData>(
-      authControllerProvider,
-      _onFormChanged,
-    );
-
+    ref.listen<SignInFormData>(authControllerProvider, _onFormChanged);
     final form = ref.watch(authControllerProvider);
     final controller = ref.read(authControllerProvider.notifier);
-    final l10n = AppLocalizations.of(context)!;
 
     return Scaffold(
       backgroundColor: SpColors.surface,
@@ -103,6 +106,19 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Row(
+                children: [
+                  if (context.canPop())
+                    IconButton(
+                      onPressed: () => context.pop(),
+                      icon: const Icon(Icons.arrow_back),
+                      color: SpColors.onSurface,
+                    ),
+                  const Spacer(),
+                  const SpLanguageButton(),
+                ],
+              ),
+              const SizedBox(height: 8),
               const _HeroSection(),
               const SizedBox(height: 20),
               _SignInCard(
@@ -111,9 +127,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                 emailController: _emailController,
                 passwordController: _passwordController,
                 passwordFocus: _passwordFocus,
-                onForgotPassword: () => _showModuleStub('forgot'),
-                onApple: () => _showModuleStub('apple'),
-                onGoogle: () => _showModuleStub('google'),
+                onForgotPassword: () => _showModuleStub('Forgot Password'),
+                onApple: () => _showModuleStub('Apple Sign-In'),
+                onGoogle: () => _showModuleStub('Google Sign-In'),
               ),
               const SizedBox(height: 20),
               const _SignUpFooter(),
@@ -125,13 +141,14 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   }
 }
 
+// -----------------------------------------------------------------------------
+// Hero: white circle logo placeholder + headline (mock v1.6)
+// -----------------------------------------------------------------------------
 class _HeroSection extends StatelessWidget {
   const _HeroSection();
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-
     return Column(
       children: [
         Container(
@@ -139,15 +156,11 @@ class _HeroSection extends StatelessWidget {
           height: 64,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: SpColors.surfaceContainerLowest,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.06),
-                offset: const Offset(0, 4),
-                blurRadius: 12,
-              ),
-            ],
+            color: SpColors.primaryFixed,
+            border: Border.all(color: SpColors.hairline),
           ),
+          // The mock ships a blank white circle as a logo placeholder; the
+          // brand leaf stands in until the real mark is exported.
           child: const Icon(
             Icons.local_florist,
             size: 32,
@@ -156,17 +169,19 @@ class _HeroSection extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         Text(
-          l10n.letsGetStarted,
+          "Let's Get Started!",
           textAlign: TextAlign.center,
-          style: SpTypography.headlineLgMobile.copyWith(
-            color: SpColors.onSurface,
-          ),
+          style: SpTypography.headlineLgMobile
+              .copyWith(color: SpColors.onSurface),
         ),
       ],
     );
   }
 }
 
+// -----------------------------------------------------------------------------
+// Sign-in card
+// -----------------------------------------------------------------------------
 class _SignInCard extends StatelessWidget {
   const _SignInCard({
     required this.form,
@@ -190,18 +205,18 @@ class _SignInCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: SpColors.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: SpColors.hairline),
+        boxShadow: const [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            offset: const Offset(0, 4),
-            blurRadius: 12,
+            color: SpColors.softShadow,
+            offset: Offset(0, 8),
+            blurRadius: 24,
+            spreadRadius: -8,
           ),
         ],
       ),
@@ -209,9 +224,9 @@ class _SignInCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SpTextField(
-            label: l10n.emailAddress,
+            label: 'Email Address',
             icon: Icons.mail_outlined,
-            hint: l10n.emailHint,
+            hint: 'name@example.com',
             controller: emailController,
             keyboardType: TextInputType.emailAddress,
             textInputAction: TextInputAction.next,
@@ -237,9 +252,9 @@ class _SignInCard extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           SpTextField(
-            label: l10n.password,
+            label: 'Password',
             icon: Icons.lock_outlined,
-            hint: l10n.passwordHint,
+            hint: 'Enter your password',
             controller: passwordController,
             focusNode: passwordFocus,
             obscure: form.obscurePassword,
@@ -272,18 +287,28 @@ class _SignInCard extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 8),
               child: Row(
                 children: [
+<<<<<<< Updated upstream
+                  const Icon(Icons.error_outline,
+                      size: 14, color: _kErrorRed),
+=======
                   const Icon(
                     Icons.error_outline,
                     size: 14,
-                    color: _kErrorRed,
+                    color: SpColors.danger,
                   ),
+>>>>>>> Stashed changes
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       form.errorMessage!,
+<<<<<<< Updated upstream
+                      style: SpTypography.labelSm
+                          .copyWith(color: _kErrorRed),
+=======
                       style: SpTypography.labelSm.copyWith(
-                        color: _kErrorRed,
+                        color: SpColors.danger,
                       ),
+>>>>>>> Stashed changes
                     ),
                   ),
                 ],
@@ -296,26 +321,28 @@ class _SignInCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           AuthCta(
-            label: l10n.signIn,
-            submittingLabel: l10n.connectingGreenhouse,
-            successLabel: l10n.welcomeElena,
+            label: 'Sign In',
+            submittingLabel: 'Connecting to Greenhouse...',
+            successLabel: 'Welcome, Elena!',
             busy: form.status == SignInStatus.submitting,
             success: form.status == SignInStatus.success,
             onPressed: () => controller.submit(),
           ),
           const SizedBox(height: 16),
-          OrDivider(),
+          const OrDivider(),
           const SizedBox(height: 10),
           SocialButton(
-            label: l10n.continueWithApple,
+            label: 'Continue with Apple',
             svgData: kAppleLogoSvg,
-            // Monochrome logo - tint from the theme, not the hardcoded fill.
+<<<<<<< Updated upstream
+=======
             monochromeTint: SpColors.onSurface,
+>>>>>>> Stashed changes
             onTap: onApple,
           ),
           const SizedBox(height: 10),
           SocialButton(
-            label: l10n.continueWithGoogle,
+            label: 'Continue with Google',
             svgData: kGoogleLogoSvg,
             onTap: onGoogle,
           ),
@@ -325,6 +352,7 @@ class _SignInCard extends StatelessWidget {
   }
 }
 
+/// Remember-me checkbox + Forgot-password link row.
 class _UtilityRow extends StatelessWidget {
   const _UtilityRow({
     required this.rememberMe,
@@ -338,8 +366,6 @@ class _UtilityRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-
     return Row(
       children: [
         SizedBox(
@@ -349,10 +375,7 @@ class _UtilityRow extends StatelessWidget {
             value: rememberMe,
             onChanged: (_) => onRememberChanged(),
             activeColor: SpColors.primary,
-            side: const BorderSide(
-              color: SpColors.outlineVariant,
-              width: 1.5,
-            ),
+            side: const BorderSide(color: SpColors.outlineVariant, width: 1.5),
             materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
         ),
@@ -361,27 +384,26 @@ class _UtilityRow extends StatelessWidget {
           onTap: onRememberChanged,
           behavior: HitTestBehavior.opaque,
           child: Text(
-            l10n.rememberMe,
-            style: SpTypography.bodyMd.copyWith(
-              color: SpColors.onSurfaceVariant,
-            ),
+            'Remember me',
+            style: SpTypography.bodyMd
+                .copyWith(color: SpColors.onSurfaceVariant),
           ),
         ),
         const Spacer(),
         TextButton(
           onPressed: onForgotPassword,
           style: TextButton.styleFrom(
+            // Mock v1.6 renders the link in the brand green (same hue as the
+            // "Sign up" footer link), bold, next to the dark "Remember me".
             foregroundColor: SpColors.primary,
             padding: const EdgeInsets.symmetric(horizontal: 4),
             minimumSize: const Size(0, 32),
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
           child: Text(
-            l10n.forgotPassword,
-            style: SpTypography.labelLg.copyWith(
-              fontWeight: FontWeight.w700,
-              color: SpColors.primary,
-            ),
+            'Forgot Password?',
+            style: SpTypography.labelLg
+                .copyWith(fontWeight: FontWeight.w700, color: SpColors.primary),
           ),
         ),
       ],
@@ -389,23 +411,21 @@ class _UtilityRow extends StatelessWidget {
   }
 }
 
+// -----------------------------------------------------------------------------
+// Footer
+// -----------------------------------------------------------------------------
 class _SignUpFooter extends StatelessWidget {
   const _SignUpFooter();
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Flexible(
-          child: Text(
-            l10n.dontHaveAccount,
-            style: SpTypography.bodyMd.copyWith(
-              color: SpColors.onSurfaceVariant,
-            ),
-          ),
+        Text(
+          "Don't have an account?",
+          style: SpTypography.bodyMd
+              .copyWith(color: SpColors.onSurfaceVariant),
         ),
         const SizedBox(width: 4),
         TextButton(
@@ -417,10 +437,8 @@ class _SignUpFooter extends StatelessWidget {
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
           child: Text(
-            l10n.signUp,
-            style: SpTypography.labelLg.copyWith(
-              color: SpColors.primary,
-            ),
+            'Sign up',
+            style: SpTypography.labelLg.copyWith(color: SpColors.primary),
           ),
         ),
       ],

@@ -1,91 +1,100 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-enum SignInStatus {
-  idle,
-  submitting,
-  success,
-}
+/// Phases of the sign-in flow, mirroring the Stitch prototype's script states:
+/// idle -> submitting ("Connecting to Greenhouse...") -> success ("Welcome, Elena!").
+enum SignInStatus { idle, submitting, success }
 
+/// Immutable form state for the sign-in screen.
+///
+/// Hand-rolled (no freezed) on purpose - same convention as
+/// [OnboardingState] - so the auth module runs without build_runner.
 class SignInFormData {
   const SignInFormData({
     this.email = '',
     this.password = '',
+    this.rememberMe = true,
+    this.obscurePassword = true,
     this.status = SignInStatus.idle,
     this.errorMessage,
-    this.obscurePassword = true,
-    this.rememberMe = true,
   });
+
+  /// Mock seed values lifted 1:1 from the Stitch screen's `value=` attributes
+  /// (`elena.rossi@botanica.io` / `BotanicaBloom2024`) so the demo opens in the
+  /// exact state the design shows - including the green "valid email" badge.
+  static const SignInFormData seeded = SignInFormData(
+    email: 'elena.rossi@botanica.io',
+    password: 'BotanicaBloom2024',
+  );
 
   final String email;
   final String password;
-  final SignInStatus status;
-  final String? errorMessage;
-  final bool obscurePassword;
   final bool rememberMe;
+  final bool obscurePassword;
+  final SignInStatus status;
 
-  static const seeded = SignInFormData(
-    email: 'elena.rossi@botanica.io',
-    password: 'BotanicaBloom2024',
-    obscurePassword: true,
-    rememberMe: true,
-  );
+  /// Validation feedback shown under the card (design has no error style;
+  /// we render the app's `error` token #BA1A1A from the Tailwind palette).
+  final String? errorMessage;
 
-  bool get isEmailValid {
-    final emailRegex = RegExp(r'^[\w.+-]+@[\w-]+\.[\w.-]+$');
-    return emailRegex.hasMatch(email.trim());
-  }
+  /// Loose RFC-style check - good enough for client-side UX. The server has
+  /// the final word (see TODO in [AuthController.submit]).
+  bool get isEmailValid =>
+      RegExp(r'^[\w.+-]+@[\w-]+(\.[\w-]+)+$').hasMatch(email);
 
+  /// Design mock uses a 17-char password; require 8+ as a sane minimum.
   bool get isPasswordValid => password.length >= 8;
 
-  bool get isFormValid => isEmailValid && isPasswordValid;
+  /// Whether the green check badge inside the email field is visible.
+  bool get showEmailCheck => isEmailValid && status != SignInStatus.submitting;
 
-  bool get canSubmit => isFormValid && status != SignInStatus.submitting;
-
-  bool get showEmailCheck => isEmailValid;
+  bool get canSubmit =>
+      isEmailValid && isPasswordValid && status == SignInStatus.idle;
 
   SignInFormData copyWith({
     String? email,
     String? password,
+    bool? rememberMe,
+    bool? obscurePassword,
     SignInStatus? status,
     String? errorMessage,
-    bool? obscurePassword,
-    bool? rememberMe,
     bool clearError = false,
   }) {
     return SignInFormData(
       email: email ?? this.email,
       password: password ?? this.password,
-      status: status ?? this.status,
-      errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
-      obscurePassword: obscurePassword ?? this.obscurePassword,
       rememberMe: rememberMe ?? this.rememberMe,
+      obscurePassword: obscurePassword ?? this.obscurePassword,
+      status: status ?? this.status,
+      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
     );
   }
 }
 
-class AuthController extends StateNotifier<SignInFormData> {
-  AuthController() : super(SignInFormData.seeded);
+/// Application-layer controller for the sign-in screen.
+///
+/// Owns every piece of mutable state the UI reflects: text values, the
+/// password-visibility toggle, remember-me, the button phase machine and
+/// validation feedback. The screen stays a pure function of this state -
+/// that is what makes the button's idle -> submitting -> success animation
+/// deterministic and testable.
+class AuthController extends Notifier<SignInFormData> {
+  @override
+  SignInFormData build() => SignInFormData.seeded;
 
-  static const String adminEmail = 'admin@smartplant.com';
-  static const String adminPassword = 'Admin@123';
+  void onEmailChanged(String value) =>
+      state = state.copyWith(email: value, clearError: true);
 
-  void onEmailChanged(String email) {
-    state = state.copyWith(
-      email: email,
-      clearError: true,
-    );
-  }
+  void onPasswordChanged(String value) =>
+      state = state.copyWith(password: value, clearError: true);
 
-  void onPasswordChanged(String password) {
-    state = state.copyWith(
-      password: password,
-      clearError: true,
-    );
-  }
+  /// Eye-icon toggle -> `type="password" | "text"` in the HTML prototype.
+  void toggleObscure() =>
+      state = state.copyWith(obscurePassword: !state.obscurePassword);
 
-  // Keep compatibility with the previous controller method names.
+<<<<<<< Updated upstream
+  void toggleRemember() =>
+      state = state.copyWith(rememberMe: !state.rememberMe);
+=======
   void updateEmail(String email) => onEmailChanged(email);
 
   void updatePassword(String password) => onPasswordChanged(password);
@@ -101,62 +110,47 @@ class AuthController extends StateNotifier<SignInFormData> {
       rememberMe: !state.rememberMe,
     );
   }
+>>>>>>> Stashed changes
 
+  /// Runs the sign-in phase machine.
+  ///
+  /// The 1.2 s "Connecting to Greenhouse..." and ~0.9 s "Welcome, Elena!"
+  /// beats reproduce the prototype's setTimeout choreography. Replace the
+  /// delay with the real `POST /api/auth/login` (21-endpoint API surface in
+  /// the architecture blueprint) when the data layer lands.
   Future<void> submit() async {
-    if (state.status == SignInStatus.submitting) return;
+    if (state.status != SignInStatus.idle) return;
 
+<<<<<<< Updated upstream
+    if (!state.isEmailValid || !state.isPasswordValid) {
+=======
     final email = state.email.trim().toLowerCase();
     final password = state.password;
 
-    // Check the admin password when the admin email is used.
     if (email == adminEmail && password != adminPassword) {
+>>>>>>> Stashed changes
       state = state.copyWith(
-        errorMessage: 'Incorrect admin password.',
+        errorMessage: state.isEmailValid
+            ? 'Password must be at least 8 characters.'
+            : 'Enter a valid email address, e.g. name@example.com.',
       );
       return;
     }
 
-    if (!state.isEmailValid) {
-      state = state.copyWith(
-        errorMessage: 'Please enter a valid email address.',
-      );
-      return;
-    }
+    state = state.copyWith(status: SignInStatus.submitting, clearError: true);
 
-    if (!state.isPasswordValid) {
-      state = state.copyWith(
-        errorMessage: 'Password must be at least 8 characters.',
-      );
-      return;
-    }
+    // TODO(data layer): replace with the real auth API call + token storage.
+    // `rememberMe` will map to secure persistence vs. session-only storage.
+    await Future<void>.delayed(const Duration(milliseconds: 1200));
+    state = state.copyWith(status: SignInStatus.success);
 
-    state = state.copyWith(
-      status: SignInStatus.submitting,
-      clearError: true,
-    );
-
-    await Future<void>.delayed(
-      const Duration(milliseconds: 1200),
-    );
-
-    state = state.copyWith(
-      status: SignInStatus.success,
-      clearError: true,
-    );
-
-    await Future<void>.delayed(
-      const Duration(milliseconds: 900),
-    );
-
-    state = state.copyWith(
-      status: SignInStatus.idle,
-      password: '',
-      clearError: true,
-    );
+    // Give the success state time to register visually; the screen listens
+    // for the transition and navigates to /home during this window.
+    await Future<void>.delayed(const Duration(milliseconds: 900));
+    state = state.copyWith(status: SignInStatus.idle, password: '');
   }
 }
 
+/// camelCase + `Provider` suffix - naming convention enforced by the blueprint.
 final authControllerProvider =
-    StateNotifierProvider<AuthController, SignInFormData>(
-  (ref) => AuthController(),
-);
+    NotifierProvider<AuthController, SignInFormData>(AuthController.new);

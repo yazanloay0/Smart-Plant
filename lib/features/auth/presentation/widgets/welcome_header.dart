@@ -3,8 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 
-/// Fixed top bar of every auth-module "stack" screen: back button, brand
-/// logo, screen title, profile avatar - mirrors the Stitch shell header.
 class WelcomeHeader extends StatelessWidget {
   const WelcomeHeader({
     super.key,
@@ -16,7 +14,6 @@ class WelcomeHeader extends StatelessWidget {
 
   final String title;
 
-  /// Bundle-relative asset paths (see assets/images/).
   final String logoAsset;
   final String avatarAsset;
   final VoidCallback? onBack;
@@ -56,7 +53,8 @@ class WelcomeHeader extends StatelessWidget {
                 const SizedBox(width: 8),
                 Text(
                   title,
-                  style: SpTypography.titleMd.copyWith(color: SpColors.onSurface),
+                  style:
+                      SpTypography.titleMd.copyWith(color: SpColors.onSurface),
                 ),
                 const Spacer(),
                 Container(

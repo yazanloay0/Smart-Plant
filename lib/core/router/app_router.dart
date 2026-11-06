@@ -7,7 +7,6 @@ import '../../features/auth/presentation/screens/sign_up_screen.dart';
 import '../../features/auth/presentation/screens/welcome_screen.dart';
 import '../../features/shell/presentation/screens/home_shell_screen.dart';
 
-/// Route paths - plural nouns, no verbs (blueprint REST/routing convention).
 abstract final class AppRoutes {
   static const String welcome = '/welcome';
   static const String signIn = '/sign-in';
@@ -16,11 +15,6 @@ abstract final class AppRoutes {
   static const String admin = '/admin';
 }
 
-/// App-wide navigation graph.
-///
-/// The welcome onboarding screen is the entry point of the `auth` module.
-/// `sign-in` and `sign-up` are shipped; `home` now hosts the tab shell with
-/// the floating bottom navigation bar (its tab bodies land module by module).
 final appRouterProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: AppRoutes.welcome,

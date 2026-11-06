@@ -1,9 +1,4 @@
-// Widget tests for `SpBottomNavBar` - the floating tab bar ported from the
-// home mock (Home | Store | AI Doctor | My Garden | Profile).
-//
 // Coverage: all five destinations render, active/inactive tinting follows the
-// mock (brand green vs muted gray-green), tap indices are reported correctly,
-// and the center AI Doctor slot really is the raised green circle.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_planet/core/theme/app_colors.dart';
@@ -20,7 +15,7 @@ Widget _host({required int selected, required ValueChanged<int> onTap}) {
 }
 
 void main() {
-  testWidgets('renders all five destinations from the mock', (tester) async {
+  testWidgets('renders all five navigation destinations', (tester) async {
     await tester.pumpWidget(_host(selected: 0, onTap: (_) {}));
 
     expect(find.text('Home'), findsOneWidget);
@@ -66,7 +61,6 @@ void main() {
       (tester) async {
     await tester.pumpWidget(_host(selected: 2, onTap: (_) {}));
 
-    // The dark-green inner circle exists exactly once...
     final greenCircle = find.byWidgetPredicate(
       (w) =>
           w is DecoratedBox &&
@@ -76,13 +70,11 @@ void main() {
     );
     expect(greenCircle, findsOneWidget);
 
-    // ...its scan icon is white...
     expect(
       tester.widget<Icon>(find.byIcon(Icons.document_scanner)).color,
       SpColors.onPrimary,
     );
 
-    // ...and the label underneath reads "AI Doctor".
     expect(find.text('AI Doctor'), findsOneWidget);
   });
 }

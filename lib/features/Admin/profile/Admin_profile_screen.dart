@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/theme/app_colors.dart';
 import '../../auth/presentation/screens/welcome_screen.dart';
 import 'admin_profile_controller.dart';
 
-/// Admin profile page. It has no Scaffold on purpose, so it can be placed
-/// inside HomeAdmin (e.g. in the Settings section) without a double app bar.
 class AdminProfileScreen extends ConsumerStatefulWidget {
   const AdminProfileScreen({super.key});
 
@@ -14,12 +13,12 @@ class AdminProfileScreen extends ConsumerStatefulWidget {
 }
 
 class _AdminProfileScreenState extends ConsumerState<AdminProfileScreen> {
-  static const Color primary = Color(0xFF286749);
-  static const Color primaryLight = Color(0xFFE6F2E9);
-  static const Color background = Color(0xFFF6F8F5);
-  static const Color textDark = Color(0xFF20352A);
-  static const Color textMuted = Color(0xFF7A8980);
-  static const Color border = Color(0xFFEDF0EC);
+  static const Color primary = SpColors.primary;
+  static const Color primaryLight = SpColors.primaryFixed;
+  static const Color background = SpColors.surface;
+  static const Color textDark = SpColors.onSurface;
+  static const Color textMuted = SpColors.outline;
+  static const Color border = SpColors.hairline;
 
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameCtrl;
@@ -197,23 +196,33 @@ class _AdminProfileScreenState extends ConsumerState<AdminProfileScreen> {
   }
 
   InputDecoration _inputDecoration(String label, IconData icon) {
-    OutlineInputBorder outline(Color c) => OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: c),
+    OutlineInputBorder outline(Color c, {double width = 1}) =>
+        OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: c, width: width),
         );
 
     return InputDecoration(
       labelText: label,
-      labelStyle: const TextStyle(color: textMuted, fontSize: 13),
-      prefixIcon: Icon(icon, color: primary, size: 20),
+      labelStyle: const TextStyle(
+        color: textMuted,
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+      ),
+      floatingLabelStyle: const TextStyle(
+        color: primary,
+        fontSize: 12,
+        fontWeight: FontWeight.w700,
+      ),
+      prefixIcon: Icon(icon, color: primary, size: 19),
       filled: true,
-      fillColor: background,
+      fillColor: SpColors.surfaceContainerLowest,
       enabledBorder: outline(border),
       disabledBorder: outline(border),
-      focusedBorder: outline(primary),
-      errorBorder: outline(Colors.redAccent),
-      focusedErrorBorder: outline(Colors.redAccent),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      focusedBorder: outline(primary, width: 1.4),
+      errorBorder: outline(SpColors.danger),
+      focusedErrorBorder: outline(SpColors.danger, width: 1.4),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
     );
   }
 
@@ -279,8 +288,6 @@ class _AdminProfileScreenState extends ConsumerState<AdminProfileScreen> {
       ],
     );
   }
-
-  // ---------------------------------------------------------------- Profile
 
   Widget _buildProfileCard(AdminProfileState state) {
     return _panel(
@@ -423,8 +430,6 @@ class _AdminProfileScreenState extends ConsumerState<AdminProfileScreen> {
       ],
     );
   }
-
-  // ------------------------------------------------------------ Info panel
 
   Widget _buildInfoPanel(AdminProfileState state) {
     final editing = state.isEditing;
@@ -578,8 +583,6 @@ class _AdminProfileScreenState extends ConsumerState<AdminProfileScreen> {
     );
   }
 
-  // ------------------------------------------------------- Preferences panel
-
   Widget _buildPreferencesPanel(AdminProfileState state) {
     final notifier = ref.read(adminProfileControllerProvider.notifier);
 
@@ -664,8 +667,6 @@ class _AdminProfileScreenState extends ConsumerState<AdminProfileScreen> {
     );
   }
 
-  // ---------------------------------------------------------- Security panel
-
   Widget _buildSecurityPanel() {
     return _panel(
       title: 'Security',
@@ -721,8 +722,6 @@ class _AdminProfileScreenState extends ConsumerState<AdminProfileScreen> {
       ),
     );
   }
-
-  // ------------------------------------------------------------------ Panel
 
   Widget _panel({
     String? title,

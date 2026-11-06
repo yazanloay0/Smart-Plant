@@ -1,14 +1,21 @@
 import 'package:flutter/material.dart';
-import '../../features/auth/presentation/screens/welcome_screen.dart';
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_typography.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/localization/locale_provider.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_typography.dart';
+import '../../l10n/generated/app_localizations.dart';
+import '../auth/presentation/screens/welcome_screen.dart';
 import 'help_support_screen.dart';
 
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
+    final locale = ref.watch(localeProvider);
+
     return Scaffold(
       backgroundColor: SpColors.surface,
       appBar: AppBar(
@@ -26,54 +33,67 @@ class ProfileScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          const SizedBox(height: 12),
-          const CircleAvatar(
-            radius: 48,
-            backgroundColor: Color(0xFFDCEBDD),
-            child: Icon(
-              Icons.person_outline,
-              size: 52,
-              color: Color(0xFF34785A),
+          Container(
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+            decoration: BoxDecoration(
+              color: SpColors.surfaceContainerLowest,
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: SpColors.hairline),
             ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'Your Name',
-            textAlign: TextAlign.center,
-            style: SpTypography.titleMd.copyWith(
-              color: SpColors.onSurface,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 5),
-          Text(
-            'your.email@example.com',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: Colors.grey.shade600,
-              fontSize: 14,
-            ),
-          ),
-          const SizedBox(height: 20),
-          OutlinedButton.icon(
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Edit profile coming soon'),
+            child: Column(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: SpColors.surface,
+                  ),
+                  child: const CircleAvatar(
+                    radius: 44,
+                    backgroundColor: SpColors.primaryFixed,
+                    child: Icon(
+                      Icons.person_outline,
+                      size: 48,
+                      color: SpColors.primary,
+                    ),
+                  ),
                 ),
-              );
-            },
-            icon: const Icon(Icons.edit_outlined),
-            label: const Text('Edit Profile'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: const Color(0xFF34785A),
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
+                const SizedBox(height: 14),
+                Text(
+                  'Your Name',
+                  textAlign: TextAlign.center,
+                  style: SpTypography.titleMd.copyWith(
+                    color: SpColors.onSurface,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'your.email@example.com',
+                  textAlign: TextAlign.center,
+                  style: SpTypography.bodyMd.copyWith(
+                    color: SpColors.outline,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Edit profile coming soon'),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.edit_outlined, size: 18),
+                    label: const Text('Edit Profile'),
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: 26),
           _sectionTitle('My Account'),
           const SizedBox(height: 10),
           _profileTile(
@@ -104,6 +124,12 @@ class ProfileScreen extends StatelessWidget {
           _sectionTitle('General'),
           const SizedBox(height: 10),
           _profileTile(
+            icon: Icons.language,
+            title: l10n.language,
+            subtitle: locale.languageCode == 'ar' ? l10n.arabic : l10n.english,
+            onTap: () => _showLanguageSheet(context, ref),
+          ),
+          _profileTile(
             icon: Icons.settings_outlined,
             title: 'Settings',
             subtitle: 'App preferences',
@@ -125,7 +151,7 @@ class ProfileScreen extends StatelessWidget {
             icon: Icons.logout,
             title: 'Log Out',
             subtitle: 'Sign out of your account',
-            iconColor: Colors.redAccent,
+            iconColor: SpColors.danger,
             onTap: () {
               Navigator.of(context).pushAndRemoveUntil(
                 MaterialPageRoute(
@@ -141,12 +167,68 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
+  void _showLanguageSheet(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
+
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: SpColors.surfaceContainerLowest,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+                child: Text(
+                  l10n.changeLanguage,
+                  style: SpTypography.titleMd.copyWith(
+                    color: SpColors.onSurface,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              _languageOption(sheetContext, ref, 'en', l10n.english),
+              _languageOption(sheetContext, ref, 'ar', l10n.arabic),
+              const SizedBox(height: 12),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _languageOption(
+    BuildContext context,
+    WidgetRef ref,
+    String code,
+    String label,
+  ) {
+    final selected = ref.read(localeProvider).languageCode == code;
+
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+      title: Text(label),
+      trailing:
+          selected ? const Icon(Icons.check, color: SpColors.primary) : null,
+      onTap: () {
+        ref.read(localeProvider.notifier).changeLocale(code);
+        Navigator.of(context).pop();
+      },
+    );
+  }
+
   Widget _sectionTitle(String title) {
     return Text(
       title,
-      style: SpTypography.titleMd.copyWith(
-        color: SpColors.onSurface,
-        fontWeight: FontWeight.bold,
+      style: SpTypography.labelMd.copyWith(
+        color: SpColors.primary,
+        fontWeight: FontWeight.w800,
+        letterSpacing: 1.1,
       ),
     );
   }
@@ -156,32 +238,42 @@ class ProfileScreen extends StatelessWidget {
     required String title,
     required String subtitle,
     required VoidCallback onTap,
-    Color iconColor = const Color(0xFF34785A),
+    Color iconColor = SpColors.primary,
   }) {
     return Card(
-      color: Colors.white,
+      color: SpColors.surfaceContainerLowest,
       elevation: 0,
       margin: const EdgeInsets.only(bottom: 10),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: SpColors.hairline),
       ),
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 14,
-          vertical: 5,
+          vertical: 6,
         ),
         leading: CircleAvatar(
-          backgroundColor: const Color(0xFFEAF2E8),
-          child: Icon(icon, color: iconColor),
+          backgroundColor: SpColors.primaryFixed,
+          child: Icon(icon, color: iconColor, size: 21),
         ),
         title: Text(
           title,
-          style: const TextStyle(fontWeight: FontWeight.w600),
+          style: SpTypography.bodyMd.copyWith(
+            color: SpColors.onSurface,
+            fontWeight: FontWeight.w700,
+          ),
         ),
-        subtitle: Text(subtitle),
+        subtitle: Text(
+          subtitle,
+          style: SpTypography.labelMd.copyWith(
+            color: SpColors.outline,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
         trailing: const Icon(
           Icons.chevron_right,
-          color: Colors.grey,
+          color: SpColors.outlineVariant,
         ),
         onTap: onTap,
       ),
