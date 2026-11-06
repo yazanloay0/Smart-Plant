@@ -271,10 +271,14 @@ class _AiDoctorScreenState extends State<AiDoctorScreen> {
                       color: _muted,
                     ),
                     const SizedBox(width: 4),
-                    Text(
-                      'Plant Doctor',
-                      style: SpTypography.labelSm.copyWith(
-                        color: _muted,
+                    Flexible(
+                      child: Text(
+                        'Plant Doctor',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: SpTypography.labelSm.copyWith(
+                          color: _muted,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 7),
@@ -287,10 +291,14 @@ class _AiDoctorScreenState extends State<AiDoctorScreen> {
                       ),
                     ),
                     const SizedBox(width: 4),
-                    Text(
-                      'AI Assistant',
-                      style: SpTypography.labelSm.copyWith(
-                        color: _green,
+                    Flexible(
+                      child: Text(
+                        'AI Assistant',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: SpTypography.labelSm.copyWith(
+                          color: _green,
+                        ),
                       ),
                     ),
                   ],

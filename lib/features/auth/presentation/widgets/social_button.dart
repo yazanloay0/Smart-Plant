@@ -20,28 +20,18 @@ const String _kGoogleLogoSvg = '''
 const String kAppleLogoSvg = _kAppleLogoSvg;
 const String kGoogleLogoSvg = _kGoogleLogoSvg;
 
-<<<<<<< Updated upstream
-/// Full-width third-party identity provider button - port of the prototype's
-/// `grid-cols-1` social block: `surface-container-low` fill, 12 px radius,
-/// 20 px brand SVG + `label-lg` text, press-scale of 0.99.
-=======
->>>>>>> Stashed changes
 class SocialButton extends StatelessWidget {
   const SocialButton({
     super.key,
     required this.label,
     required this.svgData,
     this.onTap,
+    this.monochromeTint,
   });
 
   final String label;
   final String svgData;
-<<<<<<< Updated upstream
-=======
-
   final Color? monochromeTint;
-
->>>>>>> Stashed changes
   final VoidCallback? onTap;
 
   @override
@@ -59,7 +49,14 @@ class SocialButton extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                SvgPicture.string(svgData, width: 20, height: 20),
+                if (monochromeTint == null)
+                  SvgPicture.string(svgData, width: 20, height: 20)
+                else
+                  ColorFiltered(
+                    colorFilter:
+                        ColorFilter.mode(monochromeTint!, BlendMode.srcIn),
+                    child: SvgPicture.string(svgData, width: 20, height: 20),
+                  ),
                 const SizedBox(width: 10),
                 Text(
                   label,
