@@ -78,6 +78,9 @@ class SignInFormData {
 /// that is what makes the button's idle -> submitting -> success animation
 /// deterministic and testable.
 class AuthController extends Notifier<SignInFormData> {
+  static const String adminEmail = 'admin@smartplant.com';
+  static const String adminPassword = 'Admin@123';
+
   @override
   SignInFormData build() => SignInFormData.seeded;
 
@@ -91,26 +94,15 @@ class AuthController extends Notifier<SignInFormData> {
   void toggleObscure() =>
       state = state.copyWith(obscurePassword: !state.obscurePassword);
 
-<<<<<<< Updated upstream
-  void toggleRemember() =>
-      state = state.copyWith(rememberMe: !state.rememberMe);
-=======
   void updateEmail(String email) => onEmailChanged(email);
 
   void updatePassword(String password) => onPasswordChanged(password);
-
-  void toggleObscure() {
-    state = state.copyWith(
-      obscurePassword: !state.obscurePassword,
-    );
-  }
 
   void toggleRemember() {
     state = state.copyWith(
       rememberMe: !state.rememberMe,
     );
   }
->>>>>>> Stashed changes
 
   /// Runs the sign-in phase machine.
   ///
@@ -121,18 +113,24 @@ class AuthController extends Notifier<SignInFormData> {
   Future<void> submit() async {
     if (state.status != SignInStatus.idle) return;
 
-<<<<<<< Updated upstream
-    if (!state.isEmailValid || !state.isPasswordValid) {
-=======
     final email = state.email.trim().toLowerCase();
     final password = state.password;
 
     if (email == adminEmail && password != adminPassword) {
->>>>>>> Stashed changes
+      state = state.copyWith(errorMessage: 'Incorrect admin password.');
+      return;
+    }
+
+    if (!state.isEmailValid) {
       state = state.copyWith(
-        errorMessage: state.isEmailValid
-            ? 'Password must be at least 8 characters.'
-            : 'Enter a valid email address, e.g. name@example.com.',
+        errorMessage: 'Please enter a valid email address.',
+      );
+      return;
+    }
+
+    if (!state.isPasswordValid) {
+      state = state.copyWith(
+        errorMessage: 'Password must be at least 8 characters.',
       );
       return;
     }

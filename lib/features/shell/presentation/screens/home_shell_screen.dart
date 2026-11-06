@@ -3,26 +3,15 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/sp_bottom_nav_bar.dart';
-<<<<<<< Updated upstream
-=======
 import '../../../../core/widgets/sp_brand_mark.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 
->>>>>>> Stashed changes
+import '../../../ai_doctor/ai_doctor.dart';
 import '../../../home/presentation/screens/home_screen.dart';
+import '../../../my_garden/my_garden_screen.dart';
+import '../../../prifile/profile_screen.dart';
+import '../../../store/presentation/screens/store_screen.dart';
 
-<<<<<<< Updated upstream
-/// App shell that owns the bottom navigation bar (home-mock, bottom section).
-///
-/// Tab bodies are delivered by their own feature modules. The Home tab is
-/// REAL since v1.9 - [HomeScreen] renders the full dashboard - while the
-/// other four tabs keep honest placeholders until their modules land.
-///
-/// Tab switching is deliberately local state + [IndexedStack]: it keeps every
-/// tab's state alive for free and avoids go_router `StatefulShellRoute`
-/// complexity while there are no real tab routes to deep-link into yet.
-=======
->>>>>>> Stashed changes
 class HomeShellScreen extends StatefulWidget {
   const HomeShellScreen({super.key});
 
@@ -33,29 +22,6 @@ class HomeShellScreen extends StatefulWidget {
 class _HomeShellScreenState extends State<HomeShellScreen> {
   int _currentIndex = 0;
 
-<<<<<<< Updated upstream
-  void _onDestinationTap(int index) => setState(() => _currentIndex = index);
-
-  /// Cross-tab wire: the dashboard's "Scan My Plant" CTA lands the user on
-  /// the AI Doctor tab (destination index 2 in [SpBottomNavBar.destinations]).
-  void _openAiDoctor() => _onDestinationTap(2);
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: SpColors.surface,
-      // Let tab content scroll behind the floating bar - required for the
-      // inset "floating sheet" look from the mock.
-      extendBody: true,
-      body: IndexedStack(
-        index: _currentIndex,
-        children: [
-          // Tab 0 - Home: the real dashboard feature module.
-          HomeScreen(onOpenAiDoctor: _openAiDoctor),
-          const _TabPlaceholder(
-            title: 'Store',
-            icon: Icons.shopping_bag_outlined,
-=======
   static const double _webBreakpoint = 800;
   static const double _sidebarWidth = 264;
 
@@ -128,6 +94,7 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 SizedBox(
+                  key: const Key('shell-sidebar'),
                   width: _sidebarWidth,
                   child: Material(
                     color: SpColors.surfaceContainerLow,
@@ -189,56 +156,9 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
                 ),
               ],
             ),
->>>>>>> Stashed changes
           ),
-          const _TabPlaceholder(
-            title: 'AI Doctor',
-            icon: Icons.document_scanner,
-          ),
-          const _TabPlaceholder(
-            title: 'My Garden',
-            icon: Icons.eco_outlined,
-          ),
-          const _TabPlaceholder(
-            title: 'Profile',
-            icon: Icons.person_outline,
-          ),
-        ],
-      ),
-      bottomNavigationBar: SpBottomNavBar(
-        selectedIndex: _currentIndex,
-        onTap: _onDestinationTap,
-      ),
-    );
-  }
-}
-
-/// Honest stand-in for a tab body that its own feature module will ship.
-class _TabPlaceholder extends StatelessWidget {
-  const _TabPlaceholder({required this.title, required this.icon});
-
-  final String title;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          CircleAvatar(
-            radius: 28,
-            backgroundColor: SpColors.secondaryContainer,
-            child: Icon(icon, size: 26, color: SpColors.primary),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            '$title - coming from its own feature module',
-            textAlign: TextAlign.center,
-            style: SpTypography.titleMd.copyWith(color: SpColors.onSurface),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
