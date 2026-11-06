@@ -44,6 +44,9 @@ class SignInFormData {
   /// Design mock uses a 17-char password; require 8+ as a sane minimum.
   bool get isPasswordValid => password.length >= 8;
 
+  /// True when the submitted email is the reserved administrator account.
+  bool get isAdmin => email.trim().toLowerCase() == AuthController.adminEmail;
+
   /// Whether the green check badge inside the email field is visible.
   bool get showEmailCheck => isEmailValid && status != SignInStatus.submitting;
 
@@ -143,7 +146,7 @@ class AuthController extends Notifier<SignInFormData> {
     state = state.copyWith(status: SignInStatus.success);
 
     // Give the success state time to register visually; the screen listens
-    // for the transition and navigates to /home during this window.
+    // for the transition and navigates to /admin or /home during this window.
     await Future<void>.delayed(const Duration(milliseconds: 900));
     state = state.copyWith(status: SignInStatus.idle, password: '');
   }

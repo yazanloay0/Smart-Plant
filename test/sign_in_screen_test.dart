@@ -20,6 +20,11 @@ GoRouter _testRouter() {
         builder: (_, __) =>
             const Scaffold(body: Center(child: Text('HOME-PROBE'))),
       ),
+      GoRoute(
+        path: AppRoutes.admin,
+        builder: (_, __) =>
+            const Scaffold(body: Center(child: Text('ADMIN-PROBE'))),
+      ),
     ],
   );
 }
@@ -117,6 +122,27 @@ void main() {
 
       expect(find.text('HOME-PROBE'), findsOneWidget);
       expect(find.text('Sign In'), findsNothing); // auth stack was replaced
+    });
+
+    testWidgets('admin credentials land on /admin', (tester) async {
+      await _pumpSignIn(tester);
+
+      await tester.enterText(
+        find.byType(TextField).first,
+        'admin@smartplant.com',
+      );
+      await tester.enterText(find.byType(TextField).at(1), 'Admin@123');
+      await tester.pump(const Duration(milliseconds: 100));
+
+      await _scrollToCta(tester);
+      await tester.tap(find.text('Sign In'));
+
+      await tester.pump(const Duration(milliseconds: 1200));
+      await tester.pump(const Duration(milliseconds: 1000));
+      await tester.pumpAndSettle(const Duration(milliseconds: 100));
+
+      expect(find.text('ADMIN-PROBE'), findsOneWidget);
+      expect(find.text('HOME-PROBE'), findsNothing);
     });
   });
 }
