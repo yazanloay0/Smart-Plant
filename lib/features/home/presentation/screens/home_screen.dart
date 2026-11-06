@@ -3,49 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
-<<<<<<< Updated upstream
-import '../../application/home_controller.dart';
-
-/// Bundled design assets (see assets/images/ and the README asset section).
-/// The Stitch HTML hot-linked `lh3.googleusercontent.com` URLs that expire and
-/// 404; local copies load instantly, work offline and never disappear.
-const String _kLogoAsset = 'assets/images/logo_smart_planet.png';
-const String _kAvatarAsset = 'assets/images/avatar_elena.png';
-
-/// Refined palette the home dashboard layers on top of the shared tokens.
-/// Values are lifted verbatim from the `smart_planet_home_dashboard` HTML so
-/// the Flutter port stays pixel-faithful to the mock.
-const Color _kPageBg = Color(0xFFFAFBF9); // body background
-const Color _kInk = Color(0xFF17261E); // headings / strong values
-const Color _kBody = Color(0xFF55655C); // supporting copy
-const Color _kMuted = Color(0xFF738279); // micro labels / meta
-const Color _kGreenDark = Color(0xFF1E4D36); // chips text, dark CTA, checks
-const Color _kMintBg = Color(0xFFEBF4EE); // mint chip fill
-const Color _kMintBorder = Color(0xFFD5E5DA); // mint chip hairline
-const Color _kCardBorder = Color(0xFFEBEFE9); // white card hairline
-const Color _kSoftFill = Color(0xFFF3F5F2); // photo placeholder / hairline
-const Color _kDoneBg = Color(0xFFF3F6F3); // round check button rest state
-const Color _kDoneBorder = Color(0xFFE3ECE6);
-const Color _kAmberBg = Color(0xFFFFF7E8); // "Exposure" icon bubble
-const Color _kAmberFg = Color(0xFFB07219);
-const Color _kAmberStar = Color(0xFFF59E0B); // tailwind amber-500
-const Color _kTempBg = Color(0xFFF3F5F4); // "Room Temp" icon bubble
-const Color _kTempFg = Color(0xFF3B5445);
-const Color _kTanBg = Color(0xFFF3F2EB); // "Fertilize" chip
-const Color _kTanFg = Color(0xFF59523C);
-const Color _kTanDot = Color(0xFF8C7A4E);
-const Color _kWaterDetail = Color(0xFF2D6A4F); // care detail line (water)
-const Color _kFertDetail = Color(0xFF4A6453); // care detail line (fertilize)
-const Color _kHeartActive = Color(0xFFBA1A1A); // wishlist heart when filled
-
-/// Card elevation from the mock: `0 2px 10px rgba(0,0,0,0.03)` and the taller
-/// care-card variant at blur 12.
-const List<BoxShadow> _kCardShadow = <BoxShadow>[
-  BoxShadow(color: Color(0x08000000), offset: Offset(0, 2), blurRadius: 10),
-];
-const List<BoxShadow> _kTaskShadow = <BoxShadow>[
-  BoxShadow(color: Color(0x08000000), offset: Offset(0, 2), blurRadius: 12),
-=======
 import '../../../../core/widgets/sp_brand_mark.dart';
 import '../../../../core/widgets/sp_language_button.dart';
 import '../../../../l10n/generated/app_localizations.dart';
@@ -93,7 +50,6 @@ const List<BoxShadow> _kTaskShadow = [
     offset: Offset(0, 2),
     blurRadius: 12,
   ),
->>>>>>> Stashed changes
 ];
 
 /// The floating bottom nav is 106 dp tall (see [SpBottomNavBar]); with
@@ -120,28 +76,21 @@ const double _kNavClearance = 130;
 /// stub the sign-up screen uses. "Scan My Plant" is real navigation: it asks
 /// the shell to switch to the AI Doctor tab.
 class HomeScreen extends ConsumerWidget {
-<<<<<<< Updated upstream
-  const HomeScreen({super.key, this.onOpenAiDoctor});
-=======
   const HomeScreen({
     super.key,
     this.onOpenAiDoctor,
     this.onOpenStore,
     this.onOpenProfile,
   });
->>>>>>> Stashed changes
 
   /// Called by "Scan My Plant". The shell passes a callback that flips the
   /// tab bar to the AI Doctor destination - the first real cross-tab wire.
   final VoidCallback? onOpenAiDoctor;
 
-<<<<<<< Updated upstream
-=======
   final VoidCallback? onOpenStore;
 
   final VoidCallback? onOpenProfile;
 
->>>>>>> Stashed changes
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final HomeState state = ref.watch(homeControllerProvider);
@@ -157,15 +106,11 @@ class HomeScreen extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-<<<<<<< Updated upstream
-              _HomeHeader(cartItemCount: state.cartItemCount),
-=======
               _HomeHeader(
                 cartItemCount: state.cartItemCount,
                 onOpenCart: onOpenStore,
                 onOpenProfile: onOpenProfile,
               ),
->>>>>>> Stashed changes
               _GreetingBlock(
                 tasksDueLabel: state.tasksDueLabel,
                 plantCount: state.plantCount,
@@ -189,7 +134,8 @@ class HomeScreen extends ConsumerWidget {
                   controller.addToCart(plant.id);
                   _showAddedToCart(context, plant.name);
                 },
-                onSeeAll: () => _showModuleStub(context, 'Store'),
+                onSeeAll:
+                    onOpenStore ?? () => _showModuleStub(context, 'Store'),
               ),
               _ServicesBanner(
                 onExplore: () => _showModuleStub(context, 'Garden Services'),
@@ -237,52 +183,6 @@ void _showAddedToCart(BuildContext context, String plantName) {
     );
 }
 
-<<<<<<< Updated upstream
-// -----------------------------------------------------------------------------
-// Header: brand, breadcrumb and the three tappable entry points
-// -----------------------------------------------------------------------------
-class _HomeHeader extends StatelessWidget {
-  const _HomeHeader({required this.cartItemCount});
-
-  final int cartItemCount;
-
-  void _stub(BuildContext context, String module) =>
-      _showModuleStub(context, module);
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 12, 12),
-      child: Row(
-        children: [
-          // Logo mark. h-8 in the mock; the bundled PNG carries the full
-          // wordmark, so the Text("Smart Planet") next to it mirrors the
-          // mock's separate title element.
-          Image.asset(
-            _kLogoAsset,
-            height: 32,
-            fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) => const Icon(
-              Icons.local_florist,
-              size: 28,
-              color: SpColors.primary,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Smart Planet',
-                  style: SpTypography.titleMd.copyWith(
-                    color: SpColors.primary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Row(
-=======
 class _HomeHeader extends StatelessWidget {
   const _HomeHeader({
     required this.cartItemCount,
@@ -310,14 +210,8 @@ class _HomeHeader extends StatelessWidget {
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
->>>>>>> Stashed changes
                   children: [
                     Text(
-<<<<<<< Updated upstream
-                      'Home',
-                      style: SpTypography.labelSm
-                          .copyWith(color: SpColors.onSurfaceVariant),
-=======
                       l10n.appName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -326,7 +220,6 @@ class _HomeHeader extends StatelessWidget {
                         color: SpColors.primary,
                         fontWeight: FontWeight.w700,
                       ),
->>>>>>> Stashed changes
                     ),
                     const SizedBox(height: 2),
                     Row(
@@ -351,48 +244,6 @@ class _HomeHeader extends StatelessWidget {
                     ),
                   ],
                 ),
-<<<<<<< Updated upstream
-              ],
-            ),
-          ),
-          _HeaderIconButton(
-            key: const Key('header-bell'),
-            icon: Icons.notifications_outlined,
-            semanticLabel: 'Notifications',
-            showDot: true,
-            onPressed: () => _stub(context, 'Notifications'),
-          ),
-          _HeaderIconButton(
-            key: const Key('header-cart'),
-            icon: Icons.shopping_bag_outlined,
-            semanticLabel: 'Shopping cart',
-            badgeLabel: '$cartItemCount',
-            onPressed: () => _stub(context, 'Store'),
-          ),
-          const SizedBox(width: 4),
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: InkWell(
-              key: const Key('header-avatar'),
-              onTap: () => _stub(context, 'Profile'),
-              customBorder: const CircleBorder(),
-              child: CircleAvatar(
-                radius: 16,
-                // ring-2 ring-primary/20 from the mock.
-                backgroundColor: SpColors.primary.withValues(alpha: 0.2),
-                child: ClipOval(
-                  child: Image.asset(
-                    _kAvatarAsset,
-                    width: 28,
-                    height: 28,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => const ColoredBox(
-                      color: SpColors.surfaceContainerHigh,
-                      child: Icon(
-                        Icons.person,
-                        size: 16,
-                        color: SpColors.primary,
-=======
               ),
               const SpLanguageButton(),
               if (showBell)
@@ -439,7 +290,6 @@ class _HomeHeader extends StatelessWidget {
                             color: SpColors.primary,
                           ),
                         ),
->>>>>>> Stashed changes
                       ),
                     ),
                   ),
@@ -530,12 +380,6 @@ class _HeaderIconButton extends StatelessWidget {
   }
 }
 
-<<<<<<< Updated upstream
-// -----------------------------------------------------------------------------
-// Greeting: headline + live "N tasks due" chip + one-line subtitle
-// -----------------------------------------------------------------------------
-=======
->>>>>>> Stashed changes
 class _GreetingBlock extends StatelessWidget {
   const _GreetingBlock({
     required this.tasksDueLabel,
@@ -632,12 +476,6 @@ class _PillChip extends StatelessWidget {
   }
 }
 
-<<<<<<< Updated upstream
-// -----------------------------------------------------------------------------
-// Telemetry snapshot: Moisture / Exposure / Room Temp
-// -----------------------------------------------------------------------------
-=======
->>>>>>> Stashed changes
 class _TelemetrySnapshot extends StatelessWidget {
   const _TelemetrySnapshot();
 
@@ -740,12 +578,6 @@ class _StatCard extends StatelessWidget {
   }
 }
 
-<<<<<<< Updated upstream
-/// Shared section heading row: optional leading icon, bold title, optional
-/// trailing mint pill. Used by "Today's Plant Care" and (without icon/pill)
-/// as the base of "Recommended For Your Home".
-=======
->>>>>>> Stashed changes
 class _SectionHeader extends StatelessWidget {
   const _SectionHeader({
     required this.title,
@@ -794,17 +626,6 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
-<<<<<<< Updated upstream
-/// Two more mock greens used across sections (care detail line, badges).
-const Color _kGreenMid = Color(0xFF2D6A4F);
-const Color _kPatioFg = Color(0xFF364D3C);
-const Color _kTipDot = Color(0xFF8EA898);
-
-// -----------------------------------------------------------------------------
-// Section A: Today's Plant Care (task cards with live done toggles)
-// -----------------------------------------------------------------------------
-=======
->>>>>>> Stashed changes
 class _PlantCareSection extends StatelessWidget {
   const _PlantCareSection({
     required this.tasks,
@@ -1049,12 +870,6 @@ class _PlantPhotoBox extends StatelessWidget {
   }
 }
 
-<<<<<<< Updated upstream
-// -----------------------------------------------------------------------------
-// Section B: Smart Telemetry - the AI Plant Doctor teaser
-// -----------------------------------------------------------------------------
-=======
->>>>>>> Stashed changes
 class _DoctorTeaser extends StatelessWidget {
   const _DoctorTeaser({required this.onScan, required this.onHelp});
 
@@ -1082,14 +897,25 @@ class _DoctorTeaser extends StatelessWidget {
                   icon: Icons.auto_awesome,
                   label: 'Smart Telemetry',
                 ),
-                const Spacer(),
-                const Icon(Icons.verified, size: 13, color: _kGreenMid),
-                const SizedBox(width: 4),
-                Text(
-                  '98% Accuracy',
-                  style: SpTypography.labelSm.copyWith(
-                    color: _kGreenMid,
-                    fontWeight: FontWeight.w600,
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      const Icon(Icons.verified, size: 13, color: _kGreenMid),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          '98% Accuracy',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: SpTypography.labelSm.copyWith(
+                            color: _kGreenMid,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -1120,14 +946,8 @@ class _DoctorTeaser extends StatelessWidget {
                   child: Container(
                     key: const Key('scan-my-plant'),
                     decoration: BoxDecoration(
-<<<<<<< Updated upstream
-                      borderRadius: BorderRadius.circular(999),
-                      boxShadow: const <BoxShadow>[
-                        // rgba(30, 77, 54, 0.2) glow from the mock.
-=======
                       borderRadius: BorderRadius.circular(14),
                       boxShadow: const [
->>>>>>> Stashed changes
                         BoxShadow(
                           color: Color(0x331B4D3E),
                           offset: Offset(0, 2),
@@ -1200,12 +1020,6 @@ class _DoctorTeaser extends StatelessWidget {
   }
 }
 
-<<<<<<< Updated upstream
-// -----------------------------------------------------------------------------
-// Section C: Recommended For Your Home (horizontal product carousel)
-// -----------------------------------------------------------------------------
-=======
->>>>>>> Stashed changes
 class _RecommendedSection extends StatelessWidget {
   const _RecommendedSection({
     required this.plants,
@@ -1249,8 +1063,8 @@ class _RecommendedSection extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         'Handpicked for your indoor microclimate',
-                        style: SpTypography.labelMd
-                            .copyWith(fontWeight: FontWeight.w500, color: _kMuted),
+                        style: SpTypography.labelMd.copyWith(
+                            fontWeight: FontWeight.w500, color: _kMuted),
                       ),
                     ],
                   ),
@@ -1321,22 +1135,22 @@ class _ProductCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final (IconData badgeIcon, Color badgeColor, String badgeLabel) =
         switch (plant.badge) {
-          PlantBadge.brightLight => (
-              Icons.light_mode,
-              _kAmberFg,
-              'Bright Light',
-            ),
-          PlantBadge.petFriendly => (
-              Icons.pets,
-              _kGreenMid,
-              'Pet Friendly',
-            ),
-          PlantBadge.patioReady => (
-              Icons.deck,
-              _kPatioFg,
-              'Patio Ready',
-            ),
-        };
+      PlantBadge.brightLight => (
+          Icons.light_mode,
+          _kAmberFg,
+          'Bright Light',
+        ),
+      PlantBadge.petFriendly => (
+          Icons.pets,
+          _kGreenMid,
+          'Pet Friendly',
+        ),
+      PlantBadge.patioReady => (
+          Icons.deck,
+          _kPatioFg,
+          'Patio Ready',
+        ),
+    };
 
     return SizedBox(
       width: 208,
@@ -1496,7 +1310,8 @@ class _ProductCard extends StatelessWidget {
                     child: InkWell(
                       customBorder: const CircleBorder(),
                       onTap: onAdd,
-                      child: const Icon(Icons.add, size: 18, color: Colors.white),
+                      child:
+                          const Icon(Icons.add, size: 18, color: Colors.white),
                     ),
                   ),
                 ),
@@ -1509,12 +1324,6 @@ class _ProductCard extends StatelessWidget {
   }
 }
 
-<<<<<<< Updated upstream
-// -----------------------------------------------------------------------------
-// Section D: Garden services banner
-// -----------------------------------------------------------------------------
-=======
->>>>>>> Stashed changes
 class _ServicesBanner extends StatelessWidget {
   const _ServicesBanner({required this.onExplore});
 
@@ -1650,12 +1459,6 @@ class _MintPillButton extends StatelessWidget {
   }
 }
 
-<<<<<<< Updated upstream
-// -----------------------------------------------------------------------------
-// Section E: Seasonal care tip footnote
-// -----------------------------------------------------------------------------
-=======
->>>>>>> Stashed changes
 class _SeasonalTip extends StatelessWidget {
   const _SeasonalTip();
 
@@ -1709,9 +1512,15 @@ class _SeasonalTip extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 6),
-                      Text(
-                        'Spring Awakening',
-                        style: SpTypography.labelSm.copyWith(color: _kMuted),
+                      Flexible(
+                        child: Text(
+                          'Spring Awakening',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: SpTypography.labelSm.copyWith(
+                            color: _kMuted,
+                          ),
+                        ),
                       ),
                     ],
                   ),
