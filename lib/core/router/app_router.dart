@@ -3,7 +3,6 @@ import 'package:go_router/go_router.dart';
 import '../../features/Admin/home_admin.dart';
 import '../../features/ar/application/ar_model_registry.dart';
 import '../../features/ar/presentation/screens/ar_preview_screen.dart';
-import '../../features/ar/presentation/screens/create_3d_screen.dart';
 import '../../features/auth/presentation/screens/sign_in_screen.dart';
 import '../../features/auth/presentation/screens/sign_up_screen.dart';
 import '../../features/auth/presentation/screens/welcome_screen.dart';
@@ -16,7 +15,6 @@ abstract final class AppRoutes {
   static const String home = '/home';
   static const String admin = '/admin';
   static const String arPreview = '/ar-preview';
-  static const String create3d = '/create-3d';
 }
 
 final appRouterProvider = Provider<GoRouter>((ref) {
@@ -61,11 +59,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             source: query['source'] ?? 'asset',
           );
         },
-      ),
-      GoRoute(
-        path: AppRoutes.create3d,
-        name: 'create-3d',
-        builder: (context, state) => const Create3DScreen(),
       ),
     ],
   );
