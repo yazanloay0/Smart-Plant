@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../auth/presentation/screens/welcome_screen.dart';
 import 'admin_profile_controller.dart';
 
 class AdminProfileScreen extends ConsumerStatefulWidget {
@@ -93,10 +94,7 @@ class _AdminProfileScreenState extends ConsumerState<AdminProfileScreen> {
 
     if (confirmed != true || !mounted) return;
 
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const WelcomeScreen()),
-      (route) => false,
-    );
+    context.go(AppRoutes.welcome);
   }
 
   Future<void> _showChangePassword() async {

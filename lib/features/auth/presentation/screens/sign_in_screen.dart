@@ -40,7 +40,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   }
 
   /// Success beat: the controller holds "Welcome, Elena!" for ~0.9 s, then
-  /// this listener replaces the auth stack with the home shell.
+  /// this listener replaces the auth stack with the admin panel or the home
+  /// shell, depending on the signed-in account.
   /// `ref.listen` always hands us a NULLABLE previous state - the first
   /// emission after mount has nothing to compare against yet. That is why
   /// [prev] is `SignInFormData?` while [next] never is.
@@ -48,7 +49,10 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     if (prev?.status != SignInStatus.success &&
         next.status == SignInStatus.success) {
       Future<void>.delayed(const Duration(milliseconds: 900), () {
-        if (mounted) context.pushReplacement(AppRoutes.home);
+        if (!mounted) return;
+        context.pushReplacement(
+          next.isAdmin ? AppRoutes.admin : AppRoutes.home,
+        );
       });
     }
   }
