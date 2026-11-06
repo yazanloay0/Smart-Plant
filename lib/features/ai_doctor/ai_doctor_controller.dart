@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -21,7 +20,6 @@ class ChatMessage {
 }
 
 class AiDoctorController extends ChangeNotifier {
-  // Backend running on the same computer.
   static const String _apiUrl = 'http://127.0.0.1:8000/analyze';
   static const String _chatApiUrl = 'http://127.0.0.1:8000/chat';
 
@@ -44,7 +42,6 @@ class AiDoctorController extends ChangeNotifier {
     ),
   ];
 
-  /// Select an image from the camera or gallery.
   Future<void> pickImage(ImageSource source) async {
     try {
       errorMessage = null;
@@ -71,7 +68,6 @@ class AiDoctorController extends ChangeNotifier {
     }
   }
 
-  /// Clear the selected image.
   void clearSelectedImage() {
     selectedImage = null;
     selectedImageBytes = null;
@@ -79,12 +75,10 @@ class AiDoctorController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Compatibility with the existing ai_doctor.dart screen.
   void removeSelectedImage() {
     clearSelectedImage();
   }
 
-  /// Analyze the selected plant image using the backend.
   Future<void> analyzeSelectedImage() async {
     final XFile? image = selectedImage;
 
@@ -102,8 +96,6 @@ class AiDoctorController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      // Read bytes instead of using dart:io File.
-      // This supports Flutter Web and mobile platforms.
       final Uint8List imageBytes = await image.readAsBytes();
 
       final String extension = image.name.split('.').last.toLowerCase();
@@ -127,7 +119,6 @@ class AiDoctorController extends ChangeNotifier {
           );
       }
 
-      // Add the user's image to the conversation.
       messages.add(
         ChatMessage(
           text: 'Please analyze this plant and check its health.',
@@ -212,7 +203,6 @@ class AiDoctorController extends ChangeNotifier {
     }
   }
 
-  /// Send a text message to the AI chat endpoint.
   Future<void> sendMessage(String text) async {
     final String message = text.trim();
 
@@ -290,7 +280,6 @@ class AiDoctorController extends ChangeNotifier {
     }
   }
 
-  /// Format the Plant.id response into a readable diagnosis.
   String _formatResult(Map<String, dynamic> result) {
     final StringBuffer output = StringBuffer();
 
@@ -308,7 +297,7 @@ class AiDoctorController extends ChangeNotifier {
       }
     }
 
-    output.writeln('🌿 Plant Health Assessment');
+    output.writeln('Plant Health Assessment');
     output.writeln();
 
     if (isHealthy is Map<String, dynamic>) {
@@ -316,9 +305,9 @@ class AiDoctorController extends ChangeNotifier {
       final dynamic binary = isHealthy['binary'];
 
       if (binary == true) {
-        output.writeln('✅ The plant appears healthy.');
+        output.writeln('The plant appears healthy.');
       } else if (binary == false) {
-        output.writeln('⚠️ The plant may have a health problem.');
+        output.writeln('The plant may have a health problem.');
       }
 
       if (probability is num) {
@@ -335,7 +324,7 @@ class AiDoctorController extends ChangeNotifier {
       final dynamic suggestions = disease['suggestions'];
 
       if (suggestions is List && suggestions.isNotEmpty) {
-        output.writeln('🔎 Possible diseases or problems:');
+        output.writeln('Possible diseases or problems:');
         output.writeln();
 
         for (final dynamic item in suggestions.take(3)) {
@@ -346,7 +335,7 @@ class AiDoctorController extends ChangeNotifier {
           final dynamic probability = item['probability'];
 
           output.writeln(
-            '• $name'
+            '- $name'
             '${probability is num ? ' (${(probability * 100).toStringAsFixed(1)}%)' : ''}',
           );
 
@@ -396,7 +385,7 @@ class AiDoctorController extends ChangeNotifier {
 
     final String currentOutput = output.toString().trim();
 
-    if (currentOutput == '🌿 Plant Health Assessment') {
+    if (currentOutput == 'Plant Health Assessment') {
       output.writeln(
         'The image was analyzed, but the backend did not return enough '
         'health details to provide a specific assessment.',
@@ -425,7 +414,7 @@ class AiDoctorController extends ChangeNotifier {
       final String? text = _readText(item);
 
       if (text != null) {
-        output.writeln('  • $text');
+        output.writeln('  - $text');
       }
     }
   }
@@ -485,9 +474,7 @@ class AiDoctorController extends ChangeNotifier {
         if (detail != null) return detail.toString();
         if (message != null) return message.toString();
       }
-    } catch (_) {
-      // The response body was not JSON.
-    }
+    } catch (_) {}
 
     return body.isEmpty ? 'No error details were provided.' : body;
   }
@@ -512,10 +499,5 @@ class AiDoctorController extends ChangeNotifier {
     }
 
     return 'Sorry, I could not complete the request.\n$details';
-  }
-
-  @override
-  void dispose() {
-    super.dispose();
   }
 }

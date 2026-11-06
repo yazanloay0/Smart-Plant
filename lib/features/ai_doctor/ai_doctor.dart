@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'dart:typed_data';
+
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/sp_language_button.dart';
 import 'ai_doctor_controller.dart';
 
 class AiDoctorScreen extends StatefulWidget {
@@ -17,12 +20,12 @@ class _AiDoctorScreenState extends State<AiDoctorScreen> {
   final TextEditingController _textController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
 
-  static const Color _pageBg = Color(0xFFFAFBF9);
-  static const Color _green = Color(0xFF1B4332);
-  static const Color _softGreen = Color(0xFFEAF3EC);
-  static const Color _ink = Color(0xFF14231B);
-  static const Color _muted = Color(0xFF849087);
-  static const Color _border = Color(0xFFEBEFE9);
+  static const Color _pageBg = SpColors.surface;
+  static const Color _green = SpColors.primary;
+  static const Color _softGreen = SpColors.primaryFixed;
+  static const Color _ink = SpColors.onSurface;
+  static const Color _muted = SpColors.outline;
+  static const Color _border = SpColors.hairline;
 
   static const String _logoAsset = 'assets/images/logo_smart_planet.png';
 
@@ -279,7 +282,7 @@ class _AiDoctorScreenState extends State<AiDoctorScreen> {
                       width: 6,
                       height: 6,
                       decoration: const BoxDecoration(
-                        color: Color(0xFF52B788),
+                        color: SpColors.onHeroMuted,
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -295,6 +298,7 @@ class _AiDoctorScreenState extends State<AiDoctorScreen> {
               ],
             ),
           ),
+          const SpLanguageButton(),
           _headerButton(
             icon: Icons.add_photo_alternate_outlined,
             tooltip: 'Attach a plant photo',
@@ -340,110 +344,108 @@ class _AiDoctorScreenState extends State<AiDoctorScreen> {
             width: double.infinity,
             padding: const EdgeInsets.all(22),
             decoration: BoxDecoration(
-              color: _green,
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [SpColors.heroStart, SpColors.heroEnd],
+              ),
               borderRadius: BorderRadius.circular(24),
+              boxShadow: const [
+                BoxShadow(
+                  color: SpColors.softShadow,
+                  blurRadius: 18,
+                  offset: Offset(0, 8),
+                ),
+              ],
             ),
-            child: Stack(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Positioned(
-                  right: -8,
-                  top: -8,
-                  child: Icon(
-                    Icons.spa_rounded,
-                    size: 100,
-                    color: Colors.white.withValues(alpha: 0.08),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.auto_awesome,
+                        color: SpColors.onHeroMuted,
+                        size: 14,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'YOUR PLANT CARE ASSISTANT',
+                        style: SpTypography.labelSm.copyWith(
+                          color: SpColors.onHeroMuted,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
+                const SizedBox(height: 18),
+                Text(
+                  'Let’s help your\nplants thrive.',
+                  style: SpTypography.headlineMd.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                    height: 1.2,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  'Ask questions about plant care or upload a leaf '
+                  'photo to check for possible problems.',
+                  style: SpTypography.bodyMd.copyWith(
+                    color: SpColors.onHeroMuted,
+                    height: 1.6,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Material(
+                  color: SpColors.surfaceContainerLowest,
+                  borderRadius: BorderRadius.circular(14),
+                  child: InkWell(
+                    onTap: _showImageOptions,
+                    borderRadius: BorderRadius.circular(14),
+                    child: Padding(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(30),
+                        horizontal: 15,
+                        vertical: 11,
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           const Icon(
-                            Icons.auto_awesome,
-                            color: Color(0xFFB7E4C7),
-                            size: 14,
+                            Icons.document_scanner_outlined,
+                            color: _green,
+                            size: 18,
                           ),
-                          const SizedBox(width: 6),
+                          const SizedBox(width: 8),
                           Text(
-                            'YOUR PLANT CARE ASSISTANT',
-                            style: SpTypography.labelSm.copyWith(
-                              color: const Color(0xFFD8F3DC),
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.5,
+                            'Analyze a plant photo',
+                            style: SpTypography.labelMd.copyWith(
+                              color: _green,
+                              fontWeight: FontWeight.w800,
                             ),
+                          ),
+                          const SizedBox(width: 5),
+                          const Icon(
+                            Icons.arrow_forward,
+                            size: 15,
+                            color: _green,
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 18),
-                    Text(
-                      'Let’s help your\nplants thrive.',
-                      style: SpTypography.headlineMd.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
-                        height: 1.2,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      'Ask questions about plant care or upload a leaf '
-                      'photo to check for possible problems.',
-                      style: SpTypography.bodyMd.copyWith(
-                        color: const Color(0xFFD8E9DC),
-                        height: 1.6,
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    Material(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(30),
-                      child: InkWell(
-                        onTap: _showImageOptions,
-                        borderRadius: BorderRadius.circular(30),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 15,
-                            vertical: 11,
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.document_scanner_outlined,
-                                color: _green,
-                                size: 18,
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                'Analyze a plant photo',
-                                style: SpTypography.labelMd.copyWith(
-                                  color: _green,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              const SizedBox(width: 5),
-                              const Icon(
-                                Icons.arrow_forward,
-                                size: 15,
-                                color: _green,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ],
             ),
@@ -520,15 +522,15 @@ class _AiDoctorScreenState extends State<AiDoctorScreen> {
     required VoidCallback onTap,
   }) {
     return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(18),
+      color: SpColors.surfaceContainerLowest,
+      borderRadius: BorderRadius.circular(16),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
         child: Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(color: _border),
           ),
           child: Row(
@@ -619,7 +621,7 @@ class _AiDoctorScreenState extends State<AiDoctorScreen> {
               constraints: const BoxConstraints(maxWidth: 310),
               padding: const EdgeInsets.all(13),
               decoration: BoxDecoration(
-                color: isUser ? _green : Colors.white,
+                color: isUser ? _green : SpColors.surfaceContainerLowest,
                 borderRadius: BorderRadius.only(
                   topLeft: const Radius.circular(18),
                   topRight: const Radius.circular(18),
@@ -671,7 +673,7 @@ class _AiDoctorScreenState extends State<AiDoctorScreen> {
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
       padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: SpColors.surfaceContainerLowest,
         border: Border.all(color: _border),
         borderRadius: BorderRadius.circular(16),
       ),
@@ -700,7 +702,7 @@ class _AiDoctorScreenState extends State<AiDoctorScreen> {
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
       padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: SpColors.surfaceContainerLowest,
         border: Border.all(color: _border),
         borderRadius: BorderRadius.circular(16),
       ),
@@ -731,13 +733,13 @@ class _AiDoctorScreenState extends State<AiDoctorScreen> {
         width: double.infinity,
         padding: const EdgeInsets.all(11),
         decoration: BoxDecoration(
-          color: const Color(0xFFFFF1F0),
+          color: SpColors.danger.withValues(alpha: 0.08),
           borderRadius: BorderRadius.circular(12),
         ),
         child: Text(
           error,
           style: SpTypography.labelSm.copyWith(
-            color: Colors.red.shade800,
+            color: SpColors.danger,
           ),
         ),
       ),
@@ -757,7 +759,7 @@ class _AiDoctorScreenState extends State<AiDoctorScreen> {
         12 + MediaQuery.of(context).padding.bottom,
       ),
       decoration: const BoxDecoration(
-        color: Colors.white,
+        color: SpColors.surfaceContainerLowest,
         border: Border(
           top: BorderSide(color: _border),
         ),
@@ -837,27 +839,32 @@ class _AiDoctorScreenState extends State<AiDoctorScreen> {
                   maxLines: 4,
                   textCapitalization: TextCapitalization.sentences,
                   onSubmitted: (_) => _sendMessage(),
+                  cursorColor: _green,
+                  style: SpTypography.bodyMd.copyWith(color: _ink),
                   decoration: InputDecoration(
                     hintText: 'Ask about your plant...',
                     hintStyle: SpTypography.bodyMd.copyWith(
                       color: _muted,
-                      fontSize: 13,
                     ),
                     filled: true,
-                    fillColor: _pageBg,
+                    fillColor: Colors.white,
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 16,
-                      vertical: 13,
+                      vertical: 14,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: const BorderSide(color: _border),
                     ),
                     enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(24),
+                      borderRadius: BorderRadius.circular(16),
                       borderSide: const BorderSide(color: _border),
                     ),
                     focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(24),
+                      borderRadius: BorderRadius.circular(16),
                       borderSide: const BorderSide(
                         color: _green,
-                        width: 1.2,
+                        width: 1.4,
                       ),
                     ),
                   ),
@@ -889,7 +896,7 @@ class _AiDoctorScreenState extends State<AiDoctorScreen> {
           ),
           const SizedBox(height: 8),
           Text(
-            'Smart Planet • AI-powered plant care',
+            'Smart Planet | AI-powered plant care',
             style: SpTypography.labelSm.copyWith(
               color: _muted,
               fontSize: 10,

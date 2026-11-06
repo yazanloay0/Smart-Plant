@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../Admin/profile/Admin_profile_screen.dart';
+import '../../core/theme/app_colors.dart';
+import '../Admin/profile/admin_profile_screen.dart';
 
 class HomeAdmin extends StatefulWidget {
   const HomeAdmin({super.key});
@@ -12,11 +13,11 @@ class HomeAdmin extends StatefulWidget {
 class _HomeAdminState extends State<HomeAdmin> {
   int _selectedIndex = 0;
 
-  static const Color primary = Color(0xFF286749);
-  static const Color primaryLight = Color(0xFFE6F2E9);
-  static const Color background = Color(0xFFF6F8F5);
-  static const Color textDark = Color(0xFF20352A);
-  static const Color textMuted = Color(0xFF7A8980);
+  static const Color primary = SpColors.primary;
+  static const Color primaryLight = SpColors.primaryFixed;
+  static const Color background = SpColors.surface;
+  static const Color textDark = SpColors.onSurface;
+  static const Color textMuted = SpColors.outline;
 
   final List<AdminDestination> _destinations = const [
     AdminDestination('Dashboard', Icons.grid_view_rounded),
@@ -240,7 +241,7 @@ class _HomeAdminState extends State<HomeAdmin> {
       decoration: const BoxDecoration(
         color: Colors.white,
         border: Border(
-          bottom: BorderSide(color: Color(0xFFEDF0EC)),
+          bottom: BorderSide(color: SpColors.hairline),
         ),
       ),
       child: Row(
@@ -300,14 +301,13 @@ class _HomeAdminState extends State<HomeAdmin> {
             ),
           ),
           const SizedBox(width: 12),
-          // Tap the avatar to open the admin profile (Settings tab).
           InkWell(
             customBorder: const CircleBorder(),
             onTap: () => setState(() => _selectedIndex = 4),
-            child: CircleAvatar(
+            child: const CircleAvatar(
               radius: 21,
               backgroundColor: primaryLight,
-              child: const Icon(Icons.person, color: primary),
+              child: Icon(Icons.person, color: primary),
             ),
           ),
         ],
@@ -468,7 +468,7 @@ class _HomeAdminState extends State<HomeAdmin> {
           const SizedBox(height: 25),
           const Center(
             child: Text(
-              'SmartPlant Admin • Growing a greener world',
+              'SmartPlant Admin | Growing a greener world',
               style: TextStyle(color: textMuted, fontSize: 12),
             ),
           ),
@@ -496,7 +496,7 @@ class _HomeAdminState extends State<HomeAdmin> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Welcome to SmartPlant 🌿',
+                  'Welcome to SmartPlant',
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 21,
@@ -551,7 +551,7 @@ class _HomeAdminState extends State<HomeAdmin> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFEDF0EC)),
+        border: Border.all(color: SpColors.hairline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -621,7 +621,7 @@ class _HomeAdminState extends State<HomeAdmin> {
             'Delivered',
             const Color(0xFF287653),
           ),
-          const Divider(height: 25, color: Color(0xFFEDF0EC)),
+          const Divider(height: 25, color: SpColors.hairline),
           _orderRow(
             'ZZ Plant',
             '#SP-1023',
@@ -629,7 +629,7 @@ class _HomeAdminState extends State<HomeAdmin> {
             'Pending',
             const Color(0xFFD18B36),
           ),
-          const Divider(height: 25, color: Color(0xFFEDF0EC)),
+          const Divider(height: 25, color: SpColors.hairline),
           _orderRow(
             'Peace Lily',
             '#SP-1022',
@@ -828,7 +828,7 @@ class _HomeAdminState extends State<HomeAdmin> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFEDF0EC)),
+        border: Border.all(color: SpColors.hairline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -870,7 +870,7 @@ class _HomeAdminState extends State<HomeAdmin> {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: const Color(0xFFEDF0EC)),
+            border: Border.all(color: SpColors.hairline),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,

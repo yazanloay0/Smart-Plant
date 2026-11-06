@@ -26,7 +26,6 @@ class AdminProfileState {
   final bool stockAlerts;
   final bool emailReports;
 
-  /// One-shot message shown by the screen as a SnackBar.
   final String? message;
 
   AdminProfileState copyWith({
@@ -92,7 +91,6 @@ class AdminProfileController extends StateNotifier<AdminProfileState> {
     );
   }
 
-  /// Returns null on success, or an error message.
   Future<String?> changePassword({
     required String current,
     required String newPassword,

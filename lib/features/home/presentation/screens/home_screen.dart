@@ -3,41 +3,85 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../l10n/generated/app_localizations.dart';
+<<<<<<< Updated upstream
 import '../../application/home_controller.dart';
 
+/// Bundled design assets (see assets/images/ and the README asset section).
+/// The Stitch HTML hot-linked `lh3.googleusercontent.com` URLs that expire and
+/// 404; local copies load instantly, work offline and never disappear.
 const String _kLogoAsset = 'assets/images/logo_smart_planet.png';
 const String _kAvatarAsset = 'assets/images/avatar_elena.png';
 
-const Color _kPageBg = Color(0xFFFAFBF9);
-const Color _kInk = Color(0xFF17261E);
-const Color _kBody = Color(0xFF55655C);
-const Color _kMuted = Color(0xFF738279);
-const Color _kGreenDark = Color(0xFF1E4D36);
-const Color _kMintBg = Color(0xFFEBF4EE);
-const Color _kMintBorder = Color(0xFFD5E5DA);
-const Color _kCardBorder = Color(0xFFEBEFE9);
-const Color _kSoftFill = Color(0xFFF3F5F2);
-const Color _kDoneBg = Color(0xFFF3F6F3);
+/// Refined palette the home dashboard layers on top of the shared tokens.
+/// Values are lifted verbatim from the `smart_planet_home_dashboard` HTML so
+/// the Flutter port stays pixel-faithful to the mock.
+const Color _kPageBg = Color(0xFFFAFBF9); // body background
+const Color _kInk = Color(0xFF17261E); // headings / strong values
+const Color _kBody = Color(0xFF55655C); // supporting copy
+const Color _kMuted = Color(0xFF738279); // micro labels / meta
+const Color _kGreenDark = Color(0xFF1E4D36); // chips text, dark CTA, checks
+const Color _kMintBg = Color(0xFFEBF4EE); // mint chip fill
+const Color _kMintBorder = Color(0xFFD5E5DA); // mint chip hairline
+const Color _kCardBorder = Color(0xFFEBEFE9); // white card hairline
+const Color _kSoftFill = Color(0xFFF3F5F2); // photo placeholder / hairline
+const Color _kDoneBg = Color(0xFFF3F6F3); // round check button rest state
 const Color _kDoneBorder = Color(0xFFE3ECE6);
-const Color _kAmberBg = Color(0xFFFFF7E8);
+const Color _kAmberBg = Color(0xFFFFF7E8); // "Exposure" icon bubble
 const Color _kAmberFg = Color(0xFFB07219);
-const Color _kAmberStar = Color(0xFFF59E0B);
-const Color _kTempBg = Color(0xFFF3F5F4);
+const Color _kAmberStar = Color(0xFFF59E0B); // tailwind amber-500
+const Color _kTempBg = Color(0xFFF3F5F4); // "Room Temp" icon bubble
 const Color _kTempFg = Color(0xFF3B5445);
-const Color _kTanBg = Color(0xFFF3F2EB);
+const Color _kTanBg = Color(0xFFF3F2EB); // "Fertilize" chip
 const Color _kTanFg = Color(0xFF59523C);
 const Color _kTanDot = Color(0xFF8C7A4E);
-const Color _kWaterDetail = Color(0xFF2D6A4F);
-const Color _kFertDetail = Color(0xFF4A6453);
-const Color _kHeartActive = Color(0xFFBA1A1A);
-const Color _kGreenMid = Color(0xFF2D6A4F);
-const Color _kPatioFg = Color(0xFF364D3C);
-const Color _kTipDot = Color(0xFF8EA898);
+const Color _kWaterDetail = Color(0xFF2D6A4F); // care detail line (water)
+const Color _kFertDetail = Color(0xFF4A6453); // care detail line (fertilize)
+const Color _kHeartActive = Color(0xFFBA1A1A); // wishlist heart when filled
+
+/// Card elevation from the mock: `0 2px 10px rgba(0,0,0,0.03)` and the taller
+/// care-card variant at blur 12.
+const List<BoxShadow> _kCardShadow = <BoxShadow>[
+  BoxShadow(color: Color(0x08000000), offset: Offset(0, 2), blurRadius: 10),
+];
+const List<BoxShadow> _kTaskShadow = <BoxShadow>[
+  BoxShadow(color: Color(0x08000000), offset: Offset(0, 2), blurRadius: 12),
+=======
+import '../../../../core/widgets/sp_brand_mark.dart';
+import '../../../../core/widgets/sp_language_button.dart';
+import '../../../../l10n/generated/app_localizations.dart';
+import '../../application/home_controller.dart';
+
+const String _kAvatarAsset = 'assets/images/avatar_elena.png';
+
+const Color _kPageBg = SpColors.surface;
+const Color _kInk = SpColors.onSurface;
+const Color _kBody = SpColors.onSurfaceVariant;
+const Color _kMuted = SpColors.outline;
+const Color _kGreenDark = SpColors.primary;
+const Color _kMintBg = SpColors.surfaceContainerLow;
+const Color _kMintBorder = SpColors.surfaceVariant;
+const Color _kCardBorder = SpColors.hairline;
+const Color _kSoftFill = SpColors.surfaceContainerLow;
+const Color _kDoneBg = SpColors.surfaceContainerLow;
+const Color _kDoneBorder = SpColors.hairline;
+const Color _kAmberBg = SpColors.surfaceContainerLow;
+const Color _kAmberFg = SpColors.warning;
+const Color _kAmberStar = SpColors.warning;
+const Color _kTempBg = SpColors.surfaceContainer;
+const Color _kTempFg = SpColors.primaryContainer;
+const Color _kTanBg = SpColors.surfaceContainer;
+const Color _kTanFg = SpColors.onSecondaryContainer;
+const Color _kTanDot = SpColors.secondary;
+const Color _kWaterDetail = SpColors.primaryContainer;
+const Color _kFertDetail = SpColors.onSurfaceVariant;
+const Color _kHeartActive = SpColors.danger;
+const Color _kGreenMid = SpColors.primaryContainer;
+const Color _kPatioFg = SpColors.onSurfaceVariant;
+const Color _kTipDot = SpColors.outlineVariant;
 
 const List<BoxShadow> _kCardShadow = [
   BoxShadow(
-    color: Color(0x08000000),
+    color: SpColors.cardShadow,
     offset: Offset(0, 2),
     blurRadius: 10,
   ),
@@ -45,27 +89,61 @@ const List<BoxShadow> _kCardShadow = [
 
 const List<BoxShadow> _kTaskShadow = [
   BoxShadow(
-    color: Color(0x08000000),
+    color: SpColors.headerShadow,
     offset: Offset(0, 2),
     blurRadius: 12,
   ),
+>>>>>>> Stashed changes
 ];
 
+/// The floating bottom nav is 106 dp tall (see [SpBottomNavBar]); with
+/// `extendBody: true` the scroll view flows behind it, so the last section
+/// needs clearance plus a little breathing room.
 const double _kNavClearance = 130;
 
+/// `smart_planet_home_dashboard` - the Home tab, ported from the Stitch home
+/// mock the bottom navigation bar (v1.8) came from. Same source, now the
+/// WHOLE page instead of just its bottom strip:
+///
+///   logo + Smart Planet + bell/bag/avatar  -> _HomeHeader
+///   "Good morning, Elena" + tasks chip     -> _GreetingBlock
+///   Moisture / Exposure / Room Temp cards  -> _TelemetrySnapshot
+///   "Today's Plant Care" + done toggles    -> _PlantCareSection
+///   "Smart Telemetry" AI-doctor teaser     -> _DoctorTeaser
+///   "Recommended For Your Home" carousel   -> _RecommendedSection
+///   "Need professional garden care?"       -> _ServicesBanner
+///   "Seasonal Tip" footnote                -> _SeasonalTip
+///
+/// State lives in [homeControllerProvider]; this widget is a pure reflection
+/// of it. Buttons whose feature modules do not exist yet (notifications,
+/// store, profile, services) answer with the same honest floating SnackBar
+/// stub the sign-up screen uses. "Scan My Plant" is real navigation: it asks
+/// the shell to switch to the AI Doctor tab.
 class HomeScreen extends ConsumerWidget {
-  const HomeScreen({super.key, this.onOpenAiDoctor, this.onOpenStore});
+<<<<<<< Updated upstream
+  const HomeScreen({super.key, this.onOpenAiDoctor});
+=======
+  const HomeScreen({
+    super.key,
+    this.onOpenAiDoctor,
+    this.onOpenStore,
+    this.onOpenProfile,
+  });
+>>>>>>> Stashed changes
 
+  /// Called by "Scan My Plant". The shell passes a callback that flips the
+  /// tab bar to the AI Doctor destination - the first real cross-tab wire.
   final VoidCallback? onOpenAiDoctor;
 
-  /// Called by the recommended section's "See All" and the header cart
-  /// button. The shell passes a callback that flips the tab bar to the
-  /// Store destination. Standalone it falls back to the stub.
+<<<<<<< Updated upstream
+=======
   final VoidCallback? onOpenStore;
 
+  final VoidCallback? onOpenProfile;
+
+>>>>>>> Stashed changes
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context)!;
     final HomeState state = ref.watch(homeControllerProvider);
     final HomeController controller = ref.read(homeControllerProvider.notifier);
 
@@ -74,14 +152,20 @@ class HomeScreen extends ConsumerWidget {
       child: SafeArea(
         bottom: false,
         child: SingleChildScrollView(
+          // Fixed 130 dp clearance because the floating nav height is fixed.
           padding: const EdgeInsets.only(bottom: _kNavClearance),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+<<<<<<< Updated upstream
+              _HomeHeader(cartItemCount: state.cartItemCount),
+=======
               _HomeHeader(
                 cartItemCount: state.cartItemCount,
                 onOpenCart: onOpenStore,
+                onOpenProfile: onOpenProfile,
               ),
+>>>>>>> Stashed changes
               _GreetingBlock(
                 tasksDueLabel: state.tasksDueLabel,
                 plantCount: state.plantCount,
@@ -95,27 +179,20 @@ class HomeScreen extends ConsumerWidget {
               ),
               _DoctorTeaser(
                 onScan: onOpenAiDoctor,
-                onHelp: () => _showModuleStub(
-                  context,
-                  l10n.aiDiagnosisGuide,
-                ),
+                onHelp: () => _showModuleStub(context, 'AI diagnosis guide'),
               ),
               _RecommendedSection(
                 plants: state.plants,
                 isWishlisted: state.isWishlisted,
                 onToggleWishlist: controller.toggleWishlist,
-                onAddToCart: (plant) {
+                onAddToCart: (RecommendedPlant plant) {
                   controller.addToCart(plant.id);
                   _showAddedToCart(context, plant.name);
                 },
-                onSeeAll:
-                    onOpenStore ?? () => _showModuleStub(context, l10n.store),
+                onSeeAll: () => _showModuleStub(context, 'Store'),
               ),
               _ServicesBanner(
-                onExplore: () => _showModuleStub(
-                  context,
-                  l10n.gardenServices,
-                ),
+                onExplore: () => _showModuleStub(context, 'Garden Services'),
               ),
               const _SeasonalTip(),
             ],
@@ -126,9 +203,9 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
+/// Floating SnackBar stub for controls whose feature module ships later -
+/// same contract as the sign-up screen's social/legal buttons.
 void _showModuleStub(BuildContext context, String module) {
-  final l10n = AppLocalizations.of(context)!;
-
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(
@@ -136,18 +213,15 @@ void _showModuleStub(BuildContext context, String module) {
         behavior: SnackBarBehavior.floating,
         backgroundColor: SpColors.onSurface,
         content: Text(
-          l10n.moduleComingSoon(module),
-          style: SpTypography.bodyMd.copyWith(
-            color: SpColors.surfaceContainerLowest,
-          ),
+          '$module ships with its own feature module.',
+          style: SpTypography.bodyMd
+              .copyWith(color: SpColors.surfaceContainerLowest),
         ),
       ),
     );
 }
 
 void _showAddedToCart(BuildContext context, String plantName) {
-  final l10n = AppLocalizations.of(context)!;
-
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(
@@ -155,36 +229,35 @@ void _showAddedToCart(BuildContext context, String plantName) {
         behavior: SnackBarBehavior.floating,
         backgroundColor: SpColors.onSurface,
         content: Text(
-          l10n.plantAddedToCart(plantName),
-          style: SpTypography.bodyMd.copyWith(
-            color: SpColors.surfaceContainerLowest,
-          ),
+          '$plantName added to your cart.',
+          style: SpTypography.bodyMd
+              .copyWith(color: SpColors.surfaceContainerLowest),
         ),
       ),
     );
 }
 
+<<<<<<< Updated upstream
 // -----------------------------------------------------------------------------
-// Header
+// Header: brand, breadcrumb and the three tappable entry points
 // -----------------------------------------------------------------------------
-
 class _HomeHeader extends StatelessWidget {
-  const _HomeHeader({
-    required this.cartItemCount,
-    this.onOpenCart,
-  });
+  const _HomeHeader({required this.cartItemCount});
 
   final int cartItemCount;
-  final VoidCallback? onOpenCart;
+
+  void _stub(BuildContext context, String module) =>
+      _showModuleStub(context, module);
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-
     return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(20, 12, 12, 12),
+      padding: const EdgeInsets.fromLTRB(20, 12, 12, 12),
       child: Row(
         children: [
+          // Logo mark. h-8 in the mock; the bundled PNG carries the full
+          // wordmark, so the Text("Smart Planet") next to it mirrors the
+          // mock's separate title element.
           Image.asset(
             _kLogoAsset,
             height: 32,
@@ -201,7 +274,7 @@ class _HomeHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  l10n.appName,
+                  'Smart Planet',
                   style: SpTypography.titleMd.copyWith(
                     color: SpColors.primary,
                     fontWeight: FontWeight.w700,
@@ -209,50 +282,103 @@ class _HomeHeader extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Row(
+=======
+class _HomeHeader extends StatelessWidget {
+  const _HomeHeader({
+    required this.cartItemCount,
+    this.onOpenCart,
+    this.onOpenProfile,
+  });
+
+  final int cartItemCount;
+  final VoidCallback? onOpenCart;
+  final VoidCallback? onOpenProfile;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final bool showBell = constraints.maxWidth >= 420;
+        return Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(20, 12, 12, 12),
+          child: Row(
+            children: [
+              const SpBrandMark(),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+>>>>>>> Stashed changes
                   children: [
-                    const Icon(
-                      Icons.home_outlined,
-                      size: 12,
-                      color: SpColors.primary,
-                    ),
-                    const SizedBox(width: 4),
                     Text(
-                      l10n.home,
-                      style: SpTypography.labelSm.copyWith(
-                        color: SpColors.onSurfaceVariant,
+<<<<<<< Updated upstream
+                      'Home',
+                      style: SpTypography.labelSm
+                          .copyWith(color: SpColors.onSurfaceVariant),
+=======
+                      l10n.appName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: SpTypography.titleMd.copyWith(
+                        fontSize: 17,
+                        color: SpColors.primary,
+                        fontWeight: FontWeight.w700,
                       ),
+>>>>>>> Stashed changes
+                    ),
+                    const SizedBox(height: 2),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.home_outlined,
+                          size: 12,
+                          color: SpColors.primary,
+                        ),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            l10n.home,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: SpTypography.labelSm.copyWith(
+                              color: SpColors.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
+<<<<<<< Updated upstream
               ],
             ),
           ),
           _HeaderIconButton(
             key: const Key('header-bell'),
             icon: Icons.notifications_outlined,
-            semanticLabel: l10n.notifications,
+            semanticLabel: 'Notifications',
             showDot: true,
-            onPressed: () => _showModuleStub(
-              context,
-              l10n.notifications,
-            ),
+            onPressed: () => _stub(context, 'Notifications'),
           ),
           _HeaderIconButton(
             key: const Key('header-cart'),
             icon: Icons.shopping_bag_outlined,
-            semanticLabel: l10n.shoppingCart,
+            semanticLabel: 'Shopping cart',
             badgeLabel: '$cartItemCount',
-            onPressed: onOpenCart ?? () => _showModuleStub(context, l10n.store),
+            onPressed: () => _stub(context, 'Store'),
           ),
           const SizedBox(width: 4),
           Padding(
-            padding: const EdgeInsetsDirectional.only(end: 8),
+            padding: const EdgeInsets.only(right: 8),
             child: InkWell(
               key: const Key('header-avatar'),
-              onTap: () => _showModuleStub(context, l10n.profile),
+              onTap: () => _stub(context, 'Profile'),
               customBorder: const CircleBorder(),
               child: CircleAvatar(
                 radius: 16,
+                // ring-2 ring-primary/20 from the mock.
                 backgroundColor: SpColors.primary.withValues(alpha: 0.2),
                 child: ClipOval(
                   child: Image.asset(
@@ -266,19 +392,69 @@ class _HomeHeader extends StatelessWidget {
                         Icons.person,
                         size: 16,
                         color: SpColors.primary,
+=======
+              ),
+              const SpLanguageButton(),
+              if (showBell)
+                _HeaderIconButton(
+                  key: const Key('header-bell'),
+                  icon: Icons.notifications_outlined,
+                  semanticLabel: l10n.notifications,
+                  showDot: true,
+                  onPressed: () => _showModuleStub(
+                    context,
+                    l10n.notifications,
+                  ),
+                ),
+              _HeaderIconButton(
+                key: const Key('header-cart'),
+                icon: Icons.shopping_bag_outlined,
+                semanticLabel: l10n.shoppingCart,
+                badgeLabel: '$cartItemCount',
+                onPressed:
+                    onOpenCart ?? () => _showModuleStub(context, l10n.store),
+              ),
+              const SizedBox(width: 4),
+              Padding(
+                padding: const EdgeInsetsDirectional.only(end: 8),
+                child: InkWell(
+                  key: const Key('header-avatar'),
+                  onTap: onOpenProfile ??
+                      () => _showModuleStub(context, l10n.profile),
+                  customBorder: const CircleBorder(),
+                  child: CircleAvatar(
+                    radius: 16,
+                    backgroundColor: SpColors.primary.withValues(alpha: 0.2),
+                    child: ClipOval(
+                      child: Image.asset(
+                        _kAvatarAsset,
+                        width: 28,
+                        height: 28,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => const ColoredBox(
+                          color: SpColors.surfaceContainerHigh,
+                          child: Icon(
+                            Icons.person,
+                            size: 16,
+                            color: SpColors.primary,
+                          ),
+                        ),
+>>>>>>> Stashed changes
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
 
+/// 44 dp round header button with optional green presence dot (bell) or count
+/// badge (bag) - the two absolute-positioned garnishes from the mock.
 class _HeaderIconButton extends StatelessWidget {
   const _HeaderIconButton({
     super.key,
@@ -311,9 +487,9 @@ class _HeaderIconButton extends StatelessWidget {
             children: [
               Icon(icon, size: 22, color: SpColors.onSurface),
               if (showDot)
-                PositionedDirectional(
+                Positioned(
                   top: 10,
-                  end: 10,
+                  right: 10,
                   child: Container(
                     width: 8,
                     height: 8,
@@ -324,9 +500,9 @@ class _HeaderIconButton extends StatelessWidget {
                   ),
                 ),
               if (badgeLabel != null)
-                PositionedDirectional(
+                Positioned(
                   top: 8,
-                  end: 8,
+                  right: 8,
                   child: Container(
                     width: 16,
                     height: 16,
@@ -354,10 +530,12 @@ class _HeaderIconButton extends StatelessWidget {
   }
 }
 
+<<<<<<< Updated upstream
 // -----------------------------------------------------------------------------
-// Greeting
+// Greeting: headline + live "N tasks due" chip + one-line subtitle
 // -----------------------------------------------------------------------------
-
+=======
+>>>>>>> Stashed changes
 class _GreetingBlock extends StatelessWidget {
   const _GreetingBlock({
     required this.tasksDueLabel,
@@ -369,8 +547,6 @@ class _GreetingBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
       child: Column(
@@ -380,8 +556,10 @@ class _GreetingBlock extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Expanded(
+                // The mock wraps the greeting onto two lines at phone width;
+                // the explicit break keeps that shape at any width.
                 child: Text(
-                  l10n.goodMorningElena,
+                  'Good morning,\nElena',
                   maxLines: 2,
                   style: SpTypography.headlineLgMobile.copyWith(
                     fontSize: 24,
@@ -398,7 +576,7 @@ class _GreetingBlock extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            l10n.plantsHappyToday(plantCount),
+            "Let's keep your $plantCount plants happy and thriving today.",
             style: SpTypography.bodyMd.copyWith(color: _kBody),
           ),
         ],
@@ -407,12 +585,11 @@ class _GreetingBlock extends StatelessWidget {
   }
 }
 
+/// Mint pill used for "2 tasks due", "2 Remaining" and "Smart Telemetry".
+/// The mock pulses the little dot (`animate-pulse`); the static dot keeps the
+/// widget const-friendly and avoids a needless animation controller.
 class _PillChip extends StatelessWidget {
-  const _PillChip({
-    required this.label,
-    this.showDot = false,
-    this.icon,
-  });
+  const _PillChip({required this.label, this.showDot = false, this.icon});
 
   final String label;
   final bool showDot;
@@ -455,19 +632,19 @@ class _PillChip extends StatelessWidget {
   }
 }
 
+<<<<<<< Updated upstream
 // -----------------------------------------------------------------------------
-// Telemetry
+// Telemetry snapshot: Moisture / Exposure / Room Temp
 // -----------------------------------------------------------------------------
-
+=======
+>>>>>>> Stashed changes
 class _TelemetrySnapshot extends StatelessWidget {
   const _TelemetrySnapshot();
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+    return const Padding(
+      padding: EdgeInsets.symmetric(horizontal: 20, vertical: 10),
       child: Row(
         children: [
           Expanded(
@@ -475,28 +652,28 @@ class _TelemetrySnapshot extends StatelessWidget {
               icon: Icons.water_drop,
               circleColor: _kMintBg,
               iconColor: _kGreenDark,
-              label: l10n.moisture,
+              label: 'Moisture',
               value: '64%',
             ),
           ),
-          const SizedBox(width: 12),
+          SizedBox(width: 12),
           Expanded(
             child: _StatCard(
               icon: Icons.wb_sunny,
               circleColor: _kAmberBg,
               iconColor: _kAmberFg,
-              label: l10n.exposure,
-              value: l10n.optimal,
+              label: 'Exposure',
+              value: 'Optimum',
             ),
           ),
-          const SizedBox(width: 12),
+          SizedBox(width: 12),
           Expanded(
             child: _StatCard(
               icon: Icons.thermostat,
               circleColor: _kTempBg,
               iconColor: _kTempFg,
-              label: l10n.roomTemp,
-              value: '22°C',
+              label: 'Room Temp',
+              value: '22\u00B0C',
             ),
           ),
         ],
@@ -526,7 +703,7 @@ class _StatCard extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: SpColors.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: _kCardBorder),
         boxShadow: _kCardShadow,
       ),
@@ -544,13 +721,11 @@ class _StatCard extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             label,
-            textAlign: TextAlign.center,
             style: SpTypography.labelSm.copyWith(color: _kMuted),
           ),
           const SizedBox(height: 2),
           Text(
             value,
-            textAlign: TextAlign.center,
             style: SpTypography.bodyLg.copyWith(
               fontSize: 16,
               height: 1.2,
@@ -565,10 +740,12 @@ class _StatCard extends StatelessWidget {
   }
 }
 
-// -----------------------------------------------------------------------------
-// Shared section header
-// -----------------------------------------------------------------------------
-
+<<<<<<< Updated upstream
+/// Shared section heading row: optional leading icon, bold title, optional
+/// trailing mint pill. Used by "Today's Plant Care" and (without icon/pill)
+/// as the base of "Recommended For Your Home".
+=======
+>>>>>>> Stashed changes
 class _SectionHeader extends StatelessWidget {
   const _SectionHeader({
     required this.title,
@@ -601,10 +778,7 @@ class _SectionHeader extends StatelessWidget {
         ),
         if (trailingLabel != null)
           Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 10,
-              vertical: 3,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
             decoration: BoxDecoration(
               color: _kMintBg,
               borderRadius: BorderRadius.circular(999),
@@ -612,9 +786,7 @@ class _SectionHeader extends StatelessWidget {
             ),
             child: Text(
               trailingLabel!,
-              style: SpTypography.labelMd.copyWith(
-                color: _kGreenDark,
-              ),
+              style: SpTypography.labelMd.copyWith(color: _kGreenDark),
             ),
           ),
       ],
@@ -622,10 +794,17 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
-// -----------------------------------------------------------------------------
-// Plant care
-// -----------------------------------------------------------------------------
+<<<<<<< Updated upstream
+/// Two more mock greens used across sections (care detail line, badges).
+const Color _kGreenMid = Color(0xFF2D6A4F);
+const Color _kPatioFg = Color(0xFF364D3C);
+const Color _kTipDot = Color(0xFF8EA898);
 
+// -----------------------------------------------------------------------------
+// Section A: Today's Plant Care (task cards with live done toggles)
+// -----------------------------------------------------------------------------
+=======
+>>>>>>> Stashed changes
 class _PlantCareSection extends StatelessWidget {
   const _PlantCareSection({
     required this.tasks,
@@ -639,8 +818,6 @@ class _PlantCareSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Column(
@@ -648,16 +825,13 @@ class _PlantCareSection extends StatelessWidget {
         children: [
           _SectionHeader(
             leadingIcon: Icons.checklist,
-            title: l10n.todaysPlantCare,
+            title: "Today's Plant Care",
             trailingLabel: remainingLabel,
           ),
           const SizedBox(height: 12),
           for (int i = 0; i < tasks.length; i++) ...[
             if (i > 0) const SizedBox(height: 12),
-            _CareTaskCard(
-              task: tasks[i],
-              onToggle: onToggle,
-            ),
+            _CareTaskCard(task: tasks[i], onToggle: onToggle),
           ],
         ],
       ),
@@ -666,10 +840,7 @@ class _PlantCareSection extends StatelessWidget {
 }
 
 class _CareTaskCard extends StatelessWidget {
-  const _CareTaskCard({
-    required this.task,
-    required this.onToggle,
-  });
+  const _CareTaskCard({required this.task, required this.onToggle});
 
   final CareTask task;
   final void Function(String taskId) onToggle;
@@ -684,7 +855,7 @@ class _CareTaskCard extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: SpColors.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: _kCardBorder),
         boxShadow: _kTaskShadow,
       ),
@@ -744,17 +915,11 @@ class _CareTaskCard extends StatelessWidget {
                 const SizedBox(height: 2),
                 Row(
                   children: [
-                    const Icon(
-                      Icons.schedule,
-                      size: 13,
-                      color: _kMuted,
-                    ),
+                    const Icon(Icons.schedule, size: 13, color: _kMuted),
                     const SizedBox(width: 4),
                     Text(
                       task.scheduledLabel,
-                      style: SpTypography.labelSm.copyWith(
-                        color: _kMuted,
-                      ),
+                      style: SpTypography.labelSm.copyWith(color: _kMuted),
                     ),
                   ],
                 ),
@@ -773,6 +938,7 @@ class _CareTaskCard extends StatelessWidget {
   }
 }
 
+/// Status pill on a care card: mint "Needs Water" or tan "Fertilize".
 class _TaskChip extends StatelessWidget {
   const _TaskChip({required this.kind});
 
@@ -780,9 +946,7 @@ class _TaskChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
     final bool isWater = kind == CareTaskKind.water;
-
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
@@ -802,10 +966,9 @@ class _TaskChip extends StatelessWidget {
           ),
           const SizedBox(width: 4),
           Text(
-            isWater ? l10n.needsWater : l10n.fertilize,
-            style: SpTypography.labelSm.copyWith(
-              color: isWater ? _kGreenDark : _kTanFg,
-            ),
+            isWater ? 'Needs Water' : 'Fertilize',
+            style: SpTypography.labelSm
+                .copyWith(color: isWater ? _kGreenDark : _kTanFg),
           ),
         ],
       ),
@@ -813,6 +976,9 @@ class _TaskChip extends StatelessWidget {
   }
 }
 
+/// The round check button. Rest state is the soft mint chip from the mock;
+/// done state fills dark green with a white check (the mock's hover state,
+/// promoted to a persistent "done" look).
 class _DoneToggle extends StatelessWidget {
   const _DoneToggle({
     required this.taskId,
@@ -826,11 +992,9 @@ class _DoneToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-
     return Semantics(
       button: true,
-      label: done ? l10n.taskCompleted : l10n.markTaskDone,
+      label: done ? 'Task completed' : 'Mark task done',
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 250),
         width: 40,
@@ -838,9 +1002,7 @@ class _DoneToggle extends StatelessWidget {
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           color: done ? _kGreenDark : _kDoneBg,
-          border: Border.all(
-            color: done ? _kGreenDark : _kDoneBorder,
-          ),
+          border: Border.all(color: done ? _kGreenDark : _kDoneBorder),
         ),
         child: Material(
           color: Colors.transparent,
@@ -861,6 +1023,7 @@ class _DoneToggle extends StatelessWidget {
   }
 }
 
+/// 56 dp rounded photo with the mock's soft placeholder behind it.
 class _PlantPhotoBox extends StatelessWidget {
   const _PlantPhotoBox({required this.imageAsset});
 
@@ -878,11 +1041,7 @@ class _PlantPhotoBox extends StatelessWidget {
           fit: BoxFit.cover,
           errorBuilder: (_, __, ___) => const ColoredBox(
             color: _kSoftFill,
-            child: Icon(
-              Icons.eco_outlined,
-              size: 20,
-              color: _kMuted,
-            ),
+            child: Icon(Icons.eco_outlined, size: 20, color: _kMuted),
           ),
         ),
       ),
@@ -890,30 +1049,27 @@ class _PlantPhotoBox extends StatelessWidget {
   }
 }
 
+<<<<<<< Updated upstream
 // -----------------------------------------------------------------------------
-// AI Doctor teaser
+// Section B: Smart Telemetry - the AI Plant Doctor teaser
 // -----------------------------------------------------------------------------
-
+=======
+>>>>>>> Stashed changes
 class _DoctorTeaser extends StatelessWidget {
-  const _DoctorTeaser({
-    required this.onScan,
-    required this.onHelp,
-  });
+  const _DoctorTeaser({required this.onScan, required this.onHelp});
 
   final VoidCallback? onScan;
   final VoidCallback onHelp;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
       child: Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
           color: SpColors.surfaceContainerLowest,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(color: _kCardBorder),
           boxShadow: _kCardShadow,
         ),
@@ -922,19 +1078,15 @@ class _DoctorTeaser extends StatelessWidget {
           children: [
             Row(
               children: [
-                _PillChip(
+                const _PillChip(
                   icon: Icons.auto_awesome,
-                  label: l10n.smartTelemetry,
+                  label: 'Smart Telemetry',
                 ),
                 const Spacer(),
-                const Icon(
-                  Icons.verified,
-                  size: 13,
-                  color: _kGreenMid,
-                ),
+                const Icon(Icons.verified, size: 13, color: _kGreenMid),
                 const SizedBox(width: 4),
                 Text(
-                  l10n.accuracyLabel,
+                  '98% Accuracy',
                   style: SpTypography.labelSm.copyWith(
                     color: _kGreenMid,
                     fontWeight: FontWeight.w600,
@@ -944,7 +1096,7 @@ class _DoctorTeaser extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              l10n.plantFeelingSick,
+              'Is your plant feeling sick or drooping?',
               style: SpTypography.titleMd.copyWith(
                 fontWeight: FontWeight.w700,
                 height: 1.25,
@@ -953,7 +1105,8 @@ class _DoctorTeaser extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              l10n.aiDoctorDescription,
+              'Scan leaves with AI camera to detect nutrient deficiency, '
+              'pests, or watering issues in seconds.',
               style: SpTypography.bodyMd.copyWith(
                 fontSize: 13,
                 height: 1.45,
@@ -967,10 +1120,16 @@ class _DoctorTeaser extends StatelessWidget {
                   child: Container(
                     key: const Key('scan-my-plant'),
                     decoration: BoxDecoration(
+<<<<<<< Updated upstream
                       borderRadius: BorderRadius.circular(999),
+                      boxShadow: const <BoxShadow>[
+                        // rgba(30, 77, 54, 0.2) glow from the mock.
+=======
+                      borderRadius: BorderRadius.circular(14),
                       boxShadow: const [
+>>>>>>> Stashed changes
                         BoxShadow(
-                          color: Color(0x331E4D36),
+                          color: Color(0x331B4D3E),
                           offset: Offset(0, 2),
                           blurRadius: 8,
                         ),
@@ -978,9 +1137,9 @@ class _DoctorTeaser extends StatelessWidget {
                     ),
                     child: Material(
                       color: _kGreenDark,
-                      borderRadius: BorderRadius.circular(999),
+                      borderRadius: BorderRadius.circular(14),
                       child: InkWell(
-                        borderRadius: BorderRadius.circular(999),
+                        borderRadius: BorderRadius.circular(14),
                         onTap: onScan,
                         child: Padding(
                           padding: const EdgeInsets.symmetric(vertical: 10),
@@ -994,7 +1153,7 @@ class _DoctorTeaser extends StatelessWidget {
                               ),
                               const SizedBox(width: 8),
                               Text(
-                                l10n.scanMyPlant,
+                                'Scan My Plant',
                                 style: SpTypography.labelLg.copyWith(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
@@ -1041,10 +1200,12 @@ class _DoctorTeaser extends StatelessWidget {
   }
 }
 
+<<<<<<< Updated upstream
 // -----------------------------------------------------------------------------
-// Recommended plants
+// Section C: Recommended For Your Home (horizontal product carousel)
 // -----------------------------------------------------------------------------
-
+=======
+>>>>>>> Stashed changes
 class _RecommendedSection extends StatelessWidget {
   const _RecommendedSection({
     required this.plants,
@@ -1062,8 +1223,6 @@ class _RecommendedSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-
     return Padding(
       padding: const EdgeInsets.only(top: 24),
       child: Column(
@@ -1079,7 +1238,7 @@ class _RecommendedSection extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        l10n.recommendedForHome,
+                        'Recommended For Your Home',
                         style: SpTypography.titleMd.copyWith(
                           fontSize: 17,
                           fontWeight: FontWeight.w700,
@@ -1089,11 +1248,9 @@ class _RecommendedSection extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        l10n.handpickedPlants,
-                        style: SpTypography.labelMd.copyWith(
-                          fontWeight: FontWeight.w500,
-                          color: _kMuted,
-                        ),
+                        'Handpicked for your indoor microclimate',
+                        style: SpTypography.labelMd
+                            .copyWith(fontWeight: FontWeight.w500, color: _kMuted),
                       ),
                     ],
                   ),
@@ -1111,10 +1268,9 @@ class _RecommendedSection extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        l10n.seeAll,
-                        style: SpTypography.labelMd.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
+                        'See All',
+                        style: SpTypography.labelMd
+                            .copyWith(fontWeight: FontWeight.w600),
                       ),
                       const Icon(Icons.chevron_right, size: 15),
                     ],
@@ -1131,9 +1287,8 @@ class _RecommendedSection extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 20),
               itemCount: plants.length,
               separatorBuilder: (_, __) => const SizedBox(width: 14),
-              itemBuilder: (context, index) {
-                final plant = plants[index];
-
+              itemBuilder: (BuildContext context, int index) {
+                final RecommendedPlant plant = plants[index];
                 return _ProductCard(
                   plant: plant,
                   wishlisted: isWishlisted(plant.id),
@@ -1164,26 +1319,24 @@ class _ProductCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-
     final (IconData badgeIcon, Color badgeColor, String badgeLabel) =
         switch (plant.badge) {
-      PlantBadge.brightLight => (
-          Icons.light_mode,
-          _kAmberFg,
-          l10n.brightLight,
-        ),
-      PlantBadge.petFriendly => (
-          Icons.pets,
-          _kGreenMid,
-          l10n.petFriendly,
-        ),
-      PlantBadge.patioReady => (
-          Icons.deck,
-          _kPatioFg,
-          l10n.patioReady,
-        ),
-    };
+          PlantBadge.brightLight => (
+              Icons.light_mode,
+              _kAmberFg,
+              'Bright Light',
+            ),
+          PlantBadge.petFriendly => (
+              Icons.pets,
+              _kGreenMid,
+              'Pet Friendly',
+            ),
+          PlantBadge.patioReady => (
+              Icons.deck,
+              _kPatioFg,
+              'Patio Ready',
+            ),
+        };
 
     return SizedBox(
       width: 208,
@@ -1191,7 +1344,7 @@ class _ProductCard extends StatelessWidget {
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: SpColors.surfaceContainerLowest,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(color: _kCardBorder),
           boxShadow: _kCardShadow,
         ),
@@ -1219,14 +1372,12 @@ class _ProductCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                PositionedDirectional(
+                Positioned(
                   top: 8,
-                  start: 8,
+                  left: 8,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 2,
-                    ),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: 0.95),
                       borderRadius: BorderRadius.circular(999),
@@ -1235,11 +1386,7 @@ class _ProductCard extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
-                          badgeIcon,
-                          size: 12,
-                          color: badgeColor,
-                        ),
+                        Icon(badgeIcon, size: 12, color: badgeColor),
                         const SizedBox(width: 3),
                         Text(
                           badgeLabel,
@@ -1254,9 +1401,9 @@ class _ProductCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                PositionedDirectional(
+                Positioned(
                   top: 8,
-                  end: 8,
+                  right: 8,
                   child: InkWell(
                     key: Key('wishlist-${plant.id}'),
                     onTap: onToggleWishlist,
@@ -1282,11 +1429,7 @@ class _ProductCard extends StatelessWidget {
             const SizedBox(height: 10),
             Row(
               children: [
-                const Icon(
-                  Icons.star,
-                  size: 13,
-                  color: _kAmberStar,
-                ),
+                const Icon(Icons.star, size: 13, color: _kAmberStar),
                 const SizedBox(width: 3),
                 Text(
                   '${plant.rating}',
@@ -1298,9 +1441,7 @@ class _ProductCard extends StatelessWidget {
                 const SizedBox(width: 3),
                 Text(
                   '(${plant.reviewCount})',
-                  style: SpTypography.labelSm.copyWith(
-                    color: _kMuted,
-                  ),
+                  style: SpTypography.labelSm.copyWith(color: _kMuted),
                 ),
               ],
             ),
@@ -1355,11 +1496,7 @@ class _ProductCard extends StatelessWidget {
                     child: InkWell(
                       customBorder: const CircleBorder(),
                       onTap: onAdd,
-                      child: const Icon(
-                        Icons.add,
-                        size: 18,
-                        color: Colors.white,
-                      ),
+                      child: const Icon(Icons.add, size: 18, color: Colors.white),
                     ),
                   ),
                 ),
@@ -1372,10 +1509,12 @@ class _ProductCard extends StatelessWidget {
   }
 }
 
+<<<<<<< Updated upstream
 // -----------------------------------------------------------------------------
-// Garden services
+// Section D: Garden services banner
 // -----------------------------------------------------------------------------
-
+=======
+>>>>>>> Stashed changes
 class _ServicesBanner extends StatelessWidget {
   const _ServicesBanner({required this.onExplore});
 
@@ -1383,15 +1522,13 @@ class _ServicesBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: SpColors.surfaceContainerLowest,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(color: _kCardBorder),
           boxShadow: _kCardShadow,
         ),
@@ -1409,24 +1546,18 @@ class _ServicesBanner extends StatelessWidget {
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: _kMintBorder),
                   ),
-                  child: const Icon(
-                    Icons.yard,
-                    size: 24,
-                    color: _kGreenDark,
-                  ),
+                  child: const Icon(Icons.yard, size: 24, color: _kGreenDark),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 3,
-                  ),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                   decoration: BoxDecoration(
                     color: _kPageBg,
                     borderRadius: BorderRadius.circular(999),
                     border: Border.all(color: _kCardBorder),
                   ),
                   child: Text(
-                    l10n.certifiedPros,
+                    'Certified Pros',
                     style: SpTypography.labelSm.copyWith(
                       fontWeight: FontWeight.w600,
                       color: _kGreenDark,
@@ -1437,7 +1568,7 @@ class _ServicesBanner extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              l10n.professionalGardenCare,
+              'Need professional garden care?',
               style: SpTypography.titleMd.copyWith(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
@@ -1446,7 +1577,8 @@ class _ServicesBanner extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              l10n.gardenServicesDescription,
+              'Book top-rated local landscape designers, repotting '
+              'specialists, and automatic irrigation technicians.',
               style: SpTypography.bodyMd.copyWith(
                 fontSize: 13,
                 height: 1.45,
@@ -1455,10 +1587,10 @@ class _ServicesBanner extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Align(
-              alignment: AlignmentDirectional.centerStart,
+              alignment: Alignment.centerLeft,
               child: _MintPillButton(
                 key: const Key('explore-services'),
-                label: l10n.exploreServices,
+                label: 'Explore Services',
                 icon: Icons.arrow_forward,
                 onTap: onExplore,
               ),
@@ -1470,6 +1602,8 @@ class _ServicesBanner extends StatelessWidget {
   }
 }
 
+/// Mint pill CTA ("Explore Services") - border, fill and arrow straight
+/// from the mock.
 class _MintPillButton extends StatelessWidget {
   const _MintPillButton({
     super.key,
@@ -1497,18 +1631,13 @@ class _MintPillButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(999),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 8,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
                   label,
-                  style: SpTypography.labelMd.copyWith(
-                    color: _kGreenDark,
-                  ),
+                  style: SpTypography.labelMd.copyWith(color: _kGreenDark),
                 ),
                 const SizedBox(width: 6),
                 Icon(icon, size: 16, color: _kGreenDark),
@@ -1521,24 +1650,24 @@ class _MintPillButton extends StatelessWidget {
   }
 }
 
+<<<<<<< Updated upstream
 // -----------------------------------------------------------------------------
-// Seasonal tip
+// Section E: Seasonal care tip footnote
 // -----------------------------------------------------------------------------
-
+=======
+>>>>>>> Stashed changes
 class _SeasonalTip extends StatelessWidget {
   const _SeasonalTip();
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: SpColors.surfaceContainerLowest,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(color: _kCardBorder),
           boxShadow: _kCardShadow,
         ),
@@ -1553,11 +1682,7 @@ class _SeasonalTip extends StatelessWidget {
                 color: _kMintBg,
                 border: Border.all(color: _kMintBorder),
               ),
-              child: const Icon(
-                Icons.lightbulb,
-                size: 20,
-                color: _kGreenDark,
-              ),
+              child: const Icon(Icons.lightbulb, size: 20, color: _kGreenDark),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -1566,14 +1691,12 @@ class _SeasonalTip extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Flexible(
-                        child: Text(
-                          l10n.seasonalTip,
-                          style: SpTypography.labelSm.copyWith(
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 1.1,
-                            color: _kGreenDark,
-                          ),
+                      Text(
+                        'SEASONAL TIP',
+                        style: SpTypography.labelSm.copyWith(
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.1,
+                          color: _kGreenDark,
                         ),
                       ),
                       const SizedBox(width: 6),
@@ -1586,19 +1709,17 @@ class _SeasonalTip extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          l10n.springAwakening,
-                          style: SpTypography.labelSm.copyWith(
-                            color: _kMuted,
-                          ),
-                        ),
+                      Text(
+                        'Spring Awakening',
+                        style: SpTypography.labelSm.copyWith(color: _kMuted),
                       ),
                     ],
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    l10n.seasonalTipDescription,
+                    'Time to inspect soil aeration and gradually increase '
+                    'watering schedules. New shoots absorb 25% more moisture '
+                    'this month!',
                     style: SpTypography.bodyMd.copyWith(
                       fontSize: 13,
                       height: 1.45,

@@ -6,23 +6,14 @@ import '../../../../core/theme/app_typography.dart';
 class HelpSupportScreen extends StatelessWidget {
   const HelpSupportScreen({super.key});
 
-  static const Color green = Color(0xFF34785A);
+  static const Color green = SpColors.primary;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: SpColors.surface,
       appBar: AppBar(
-        backgroundColor: SpColors.surface,
-        elevation: 0,
-        centerTitle: true,
-        title: Text(
-          'Help & Support',
-          style: SpTypography.titleMd.copyWith(
-            color: SpColors.onSurface,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
+        title: const Text('Help & Support'),
       ),
       body: ListView(
         padding: const EdgeInsets.all(20),
@@ -30,34 +21,41 @@ class HelpSupportScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(22),
             decoration: BoxDecoration(
-              color: const Color(0xFFEAF2E8),
-              borderRadius: BorderRadius.circular(20),
+              color: SpColors.primaryFixed,
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: SpColors.hairline),
             ),
-            child: const Column(
+            child: Column(
               children: [
-                Icon(
-                  Icons.support_agent,
-                  size: 55,
-                  color: green,
+                Container(
+                  width: 62,
+                  height: 62,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: SpColors.surfaceContainerLowest,
+                  ),
+                  child: const Icon(
+                    Icons.support_agent,
+                    size: 32,
+                    color: SpColors.primary,
+                  ),
                 ),
-                SizedBox(height: 12),
+                const SizedBox(height: 14),
                 Text(
                   'How can we help you?',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 21,
-                    fontWeight: FontWeight.bold,
-                    color: green,
+                  style: SpTypography.headlineMd.copyWith(
+                    color: SpColors.primary,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-                SizedBox(height: 8),
+                const SizedBox(height: 8),
                 Text(
                   'Find answers and learn how to get the best '
                   'experience with SmartPlant.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: Color(0xFF52665A),
+                  style: SpTypography.bodyMd.copyWith(
+                    color: SpColors.onSurfaceVariant,
                     height: 1.5,
                   ),
                 ),
@@ -136,32 +134,34 @@ class HelpSupportScreen extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: SpColors.surfaceContainerLowest,
               borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: SpColors.hairline),
             ),
-            child: const Column(
+            child: Column(
               children: [
-                Icon(
+                const Icon(
                   Icons.eco_outlined,
                   size: 30,
                   color: green,
                 ),
-                SizedBox(height: 8),
+                const SizedBox(height: 8),
                 Text(
                   'SmartPlant',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
+                  style: SpTypography.bodyLg.copyWith(
+                    fontWeight: FontWeight.w700,
                     color: green,
                   ),
                 ),
-                SizedBox(height: 5),
+                const SizedBox(height: 5),
                 Text(
                   'Helping you care for your plants.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.grey),
+                  style: SpTypography.bodyMd.copyWith(
+                    color: SpColors.outline,
+                  ),
                 ),
               ],
             ),
@@ -175,9 +175,10 @@ class HelpSupportScreen extends StatelessWidget {
   Widget _sectionTitle(String title) {
     return Text(
       title,
-      style: SpTypography.titleMd.copyWith(
-        color: SpColors.onSurface,
-        fontWeight: FontWeight.bold,
+      style: SpTypography.labelMd.copyWith(
+        color: SpColors.primary,
+        fontWeight: FontWeight.w800,
+        letterSpacing: 1.1,
       ),
     );
   }
@@ -187,23 +188,24 @@ class HelpSupportScreen extends StatelessWidget {
     required String answer,
   }) {
     return Card(
-      color: Colors.white,
+      color: SpColors.surfaceContainerLowest,
       elevation: 0,
       margin: const EdgeInsets.only(bottom: 10),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: SpColors.hairline),
       ),
       child: ExpansionTile(
         iconColor: green,
-        collapsedIconColor: Colors.grey,
+        collapsedIconColor: SpColors.outline,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(16),
         ),
         title: Text(
           question,
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
+          style: SpTypography.bodyMd.copyWith(
+            color: SpColors.onSurface,
+            fontWeight: FontWeight.w700,
           ),
         ),
         childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -211,8 +213,8 @@ class HelpSupportScreen extends StatelessWidget {
         children: [
           Text(
             answer,
-            style: TextStyle(
-              color: Colors.grey.shade700,
+            style: SpTypography.bodyMd.copyWith(
+              color: SpColors.onSurfaceVariant,
               height: 1.5,
             ),
           ),
@@ -228,29 +230,39 @@ class HelpSupportScreen extends StatelessWidget {
     required VoidCallback onTap,
   }) {
     return Card(
-      color: Colors.white,
+      color: SpColors.surfaceContainerLowest,
       elevation: 0,
       margin: const EdgeInsets.only(bottom: 10),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: SpColors.hairline),
       ),
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 14,
-          vertical: 5,
+          vertical: 6,
         ),
         leading: CircleAvatar(
-          backgroundColor: const Color(0xFFEAF2E8),
-          child: Icon(icon, color: green),
+          backgroundColor: SpColors.primaryFixed,
+          child: Icon(icon, color: green, size: 21),
         ),
         title: Text(
           title,
-          style: const TextStyle(fontWeight: FontWeight.w600),
+          style: SpTypography.bodyMd.copyWith(
+            color: SpColors.onSurface,
+            fontWeight: FontWeight.w700,
+          ),
         ),
-        subtitle: Text(subtitle),
+        subtitle: Text(
+          subtitle,
+          style: SpTypography.labelMd.copyWith(
+            color: SpColors.outline,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
         trailing: const Icon(
           Icons.chevron_right,
-          color: Colors.grey,
+          color: SpColors.outlineVariant,
         ),
         onTap: onTap,
       ),

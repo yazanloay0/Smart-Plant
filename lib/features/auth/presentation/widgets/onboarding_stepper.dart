@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 
-/// The three-dot stepper pagination under the hero card.
-/// Active dot: 28x8 pill in brand green; inactive: 8x8 dot.
 class OnboardingStepper extends StatelessWidget {
   const OnboardingStepper({
     super.key,
@@ -39,7 +37,8 @@ class OnboardingStepper extends StatelessWidget {
             decoration: BoxDecoration(
               color: active
                   ? activeColor
-                  : (inactiveColor ?? SpColors.outlineVariant.withValues(alpha: 0.60)),
+                  : (inactiveColor ??
+                      SpColors.outlineVariant.withValues(alpha: 0.60)),
               borderRadius: BorderRadius.circular(999),
             ),
           ),

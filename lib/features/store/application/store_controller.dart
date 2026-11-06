@@ -1,8 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Store tab categories - the exact chip row from the
-/// `smart_planet_plant_store_marketplace` mock. The application layer stays
-/// Material-free: chips map each category to its icon in the presentation.
 enum StoreCategory {
   allPlants,
   indoor,
@@ -14,7 +11,6 @@ enum StoreCategory {
   ceramics,
 }
 
-/// Human copy for the chip row, straight from the mock.
 extension StoreCategoryLabel on StoreCategory {
   String get label => switch (this) {
         StoreCategory.allPlants => 'All Plants',
@@ -28,11 +24,6 @@ extension StoreCategoryLabel on StoreCategory {
       };
 }
 
-/// One card of the "Featured Botanicals" grid.
-///
-/// Hand-rolled immutable model (no freezed), same convention as the home
-/// module's models. Prices are doubles so the cart bar can re-derive its
-/// total; the presentation formats them back to "$34.00".
 class StoreProduct {
   const StoreProduct({
     required this.id,
@@ -51,26 +42,19 @@ class StoreProduct {
   final String id;
   final String name;
 
-  /// Small brand line above the name, e.g. "GreenRoots Nursery".
   final String nursery;
   final String imageAsset;
 
-  /// Current price in dollars - formatted as "$34.00" on the card.
   final double price;
 
-  /// Struck-through original price, when the mock shows one (-19% row).
   final double? oldPrice;
 
-  /// e.g. "-19%", rendered as a second chip on the discounted card.
   final String? discountLabel;
   final double rating;
   final int reviewCount;
 
-  /// Corner chip copy from the mock: "Best Seller", "Low Light", ...
   final String badgeLabel;
 
-  /// Which category chips surface this product. Empty = "All Plants" only,
-  /// which is honest for care gear (Neem Spray) that is not a plant kind.
   final Set<StoreCategory> categoryTags;
 
   String get priceLabel => '\$${price.toStringAsFixed(2)}';
@@ -81,15 +65,10 @@ class StoreProduct {
   bool matchesQuery(String query) {
     final String q = query.trim().toLowerCase();
     if (q.isEmpty) return true;
-    return name.toLowerCase().contains(q) ||
-        nursery.toLowerCase().contains(q);
+    return name.toLowerCase().contains(q) || nursery.toLowerCase().contains(q);
   }
 }
 
-/// Immutable store state for the Store tab.
-///
-/// The cart seed reproduces the mock's sticky bar exactly: "2 items in cart"
-/// and "$62.00 total" = Monstera ($34.00) + ZZ Plant ($28.00).
 class StoreState {
   const StoreState({
     required this.products,
@@ -99,8 +78,6 @@ class StoreState {
     required this.cartQuantities,
   });
 
-  /// Seed mirrors the mock grid top-to-bottom (badges, nurseries, ratings,
-  /// review counts and prices all verbatim).
   static const StoreState seeded = StoreState(
     products: <StoreProduct>[
       StoreProduct(
@@ -195,14 +172,10 @@ class StoreState {
   final String searchQuery;
   final Set<String> wishlistedIds;
 
-  /// Product id -> units in cart. Drives the sticky cart bar and the header
-  /// badge; both re-derive from this one map.
   final Map<String, int> cartQuantities;
 
   bool isWishlisted(String productId) => wishlistedIds.contains(productId);
 
-  /// Category + search combined filter. "All Plants" skips the tag check;
-  /// empty-tags products (care gear) surface only under All Plants.
   List<StoreProduct> get visibleProducts => <StoreProduct>[
         for (final StoreProduct product in products)
           if ((selectedCategory == StoreCategory.allPlants ||
@@ -220,14 +193,11 @@ class StoreState {
             if (product.id == entry.key) product.price * entry.value,
       ].fold(0.0, (double sum, double value) => sum + value);
 
-  /// Sticky bar copy with plural handling ("2 items in cart" / "1 item").
   String get cartCountLabel =>
       '$cartItemCount ${cartItemCount == 1 ? 'item' : 'items'} in cart';
 
   String get cartTotalLabel => '\$${cartTotal.toStringAsFixed(2)} total';
 
-  /// Grid section counter ("6 items" / "1 item"), derived live so filters
-  /// and search stay honest instead of the mock's static "124 items".
   String get itemsCountLabel =>
       '${visibleProducts.length} ${visibleProducts.length == 1 ? 'item' : 'items'}';
 
@@ -247,8 +217,6 @@ class StoreState {
   }
 }
 
-/// Store controller: category chips, search, hearts and the cart all mutate
-/// this one state object; the screen stays a pure reflection of it.
 class StoreController extends Notifier<StoreState> {
   @override
   StoreState build() => StoreState.seeded;
@@ -259,15 +227,12 @@ class StoreController extends Notifier<StoreState> {
   void onSearchChanged(String query) =>
       state = state.copyWith(searchQuery: query);
 
-  /// Heart toggle on a product card (same contract as the home carousel).
   void toggleWishlist(String productId) {
     final Set<String> next = Set<String>.of(state.wishlistedIds);
     if (!next.add(productId)) next.remove(productId);
     state = state.copyWith(wishlistedIds: next);
   }
 
-  /// The dark "+" on a card bumps that product's quantity, and the cart
-  /// bar's count/total re-derive on the same frame.
   void addToCart(String productId) {
     final Map<String, int> next = Map<String, int>.of(state.cartQuantities);
     next[productId] = (next[productId] ?? 0) + 1;
@@ -275,6 +240,5 @@ class StoreController extends Notifier<StoreState> {
   }
 }
 
-/// camelCase + `Provider` suffix - naming convention enforced by the blueprint.
 final storeControllerProvider =
     NotifierProvider<StoreController, StoreState>(StoreController.new);

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_colors.dart';
+import '../../core/widgets/sp_language_button.dart';
 import 'my_garden_controller.dart';
 
 class MyGardenScreen extends StatefulWidget {
@@ -12,12 +14,12 @@ class MyGardenScreen extends StatefulWidget {
 class _MyGardenScreenState extends State<MyGardenScreen> {
   late final MyGardenController _controller;
 
-  static const Color _background = Color(0xFFFAFBF9);
-  static const Color _green = Color(0xFF1B4332);
-  static const Color _greenLight = Color(0xFFEAF3EC);
-  static const Color _ink = Color(0xFF14231B);
-  static const Color _muted = Color(0xFF849087);
-  static const Color _border = Color(0xFFEBEFE9);
+  static const Color _background = SpColors.surface;
+  static const Color _green = SpColors.primary;
+  static const Color _greenLight = SpColors.primaryFixed;
+  static const Color _ink = SpColors.onSurface;
+  static const Color _muted = SpColors.outline;
+  static const Color _border = SpColors.hairline;
 
   @override
   void initState() {
@@ -54,7 +56,8 @@ class _MyGardenScreenState extends State<MyGardenScreen> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          backgroundColor: Colors.white,
+          backgroundColor: SpColors.surfaceContainerLowest,
+          surfaceTintColor: Colors.transparent,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(24),
           ),
@@ -62,7 +65,8 @@ class _MyGardenScreenState extends State<MyGardenScreen> {
             'Add a new plant',
             style: TextStyle(
               color: _ink,
-              fontWeight: FontWeight.bold,
+              fontSize: 19,
+              fontWeight: FontWeight.w700,
             ),
           ),
           content: Column(
@@ -72,32 +76,20 @@ class _MyGardenScreenState extends State<MyGardenScreen> {
                 controller: nameController,
                 autofocus: true,
                 textCapitalization: TextCapitalization.words,
-                decoration: InputDecoration(
-                  labelText: 'Plant name',
-                  hintText: 'e.g. My Rose',
-                  prefixIcon: const Icon(Icons.spa_outlined),
-                  filled: true,
-                  fillColor: _background,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide.none,
-                  ),
+                decoration: _dialogField(
+                  label: 'Plant name',
+                  hint: 'e.g. My Rose',
+                  icon: Icons.spa_outlined,
                 ),
               ),
               const SizedBox(height: 14),
               TextField(
                 controller: typeController,
                 textCapitalization: TextCapitalization.words,
-                decoration: InputDecoration(
-                  labelText: 'Plant type',
-                  hintText: 'e.g. Rose',
-                  prefixIcon: const Icon(Icons.eco_outlined),
-                  filled: true,
-                  fillColor: _background,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide.none,
-                  ),
+                decoration: _dialogField(
+                  label: 'Plant type',
+                  hint: 'e.g. Rose',
+                  icon: Icons.eco_outlined,
                 ),
               ),
             ],
@@ -151,11 +143,40 @@ class _MyGardenScreenState extends State<MyGardenScreen> {
     typeController.dispose();
   }
 
+  InputDecoration _dialogField({
+    required String label,
+    required String hint,
+    required IconData icon,
+  }) {
+    OutlineInputBorder outline(Color color, {double width = 1}) {
+      return OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: color, width: width),
+      );
+    }
+
+    return InputDecoration(
+      labelText: label,
+      hintText: hint,
+      prefixIcon: Icon(icon, size: 20),
+      filled: true,
+      fillColor: SpColors.surfaceContainerLowest,
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: 14,
+        vertical: 15,
+      ),
+      border: outline(_border),
+      enabledBorder: outline(_border),
+      focusedBorder: outline(_green, width: 1.4),
+    );
+  }
+
   void _confirmRemovePlant(int index, String name) {
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: Colors.white,
+        backgroundColor: SpColors.surfaceContainerLowest,
+        surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(22),
         ),
@@ -202,7 +223,6 @@ class _MyGardenScreenState extends State<MyGardenScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // Smart Planet header
                         Row(
                           children: [
                             Container(
@@ -250,6 +270,8 @@ class _MyGardenScreenState extends State<MyGardenScreen> {
                                 ],
                               ),
                             ),
+                            const SizedBox(width: 8),
+                            const SpLanguageButton(),
                             Container(
                               padding: const EdgeInsets.all(11),
                               decoration: BoxDecoration(
@@ -264,9 +286,7 @@ class _MyGardenScreenState extends State<MyGardenScreen> {
                             ),
                           ],
                         ),
-
                         const SizedBox(height: 28),
-
                         const Text(
                           'MY GARDEN',
                           style: TextStyle(
@@ -294,10 +314,7 @@ class _MyGardenScreenState extends State<MyGardenScreen> {
                             color: _muted,
                           ),
                         ),
-
                         const SizedBox(height: 24),
-
-                        // Garden summary card
                         Container(
                           width: double.infinity,
                           padding: const EdgeInsets.all(22),
@@ -306,11 +323,18 @@ class _MyGardenScreenState extends State<MyGardenScreen> {
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
                               colors: [
-                                Color(0xFF1B4332),
-                                Color(0xFF47764C),
+                                SpColors.heroStart,
+                                SpColors.heroEnd,
                               ],
                             ),
-                            borderRadius: BorderRadius.circular(25),
+                            borderRadius: BorderRadius.circular(24),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: SpColors.softShadow,
+                                blurRadius: 18,
+                                offset: Offset(0, 8),
+                              ),
+                            ],
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -347,7 +371,9 @@ class _MyGardenScreenState extends State<MyGardenScreen> {
                                   Container(
                                     padding: const EdgeInsets.all(12),
                                     decoration: BoxDecoration(
-                                      color: Colors.white.withOpacity(0.13),
+                                      color: Colors.white.withValues(
+                                        alpha: 0.13,
+                                      ),
                                       borderRadius: BorderRadius.circular(17),
                                     ),
                                     child: const Icon(
@@ -389,7 +415,7 @@ class _MyGardenScreenState extends State<MyGardenScreen> {
                                         vertical: 12,
                                       ),
                                       shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(13),
+                                        borderRadius: BorderRadius.circular(14),
                                       ),
                                     ),
                                     child: const Text(
@@ -404,9 +430,7 @@ class _MyGardenScreenState extends State<MyGardenScreen> {
                             ],
                           ),
                         ),
-
                         const SizedBox(height: 29),
-
                         Row(
                           children: [
                             const Expanded(
@@ -444,8 +468,6 @@ class _MyGardenScreenState extends State<MyGardenScreen> {
                     ),
                   ),
                 ),
-
-                // Plant list
                 if (plants.isEmpty)
                   SliverPadding(
                     padding: const EdgeInsets.fromLTRB(20, 10, 20, 190),
@@ -517,12 +539,12 @@ class _MyGardenScreenState extends State<MyGardenScreen> {
                             margin: const EdgeInsets.only(bottom: 14),
                             padding: const EdgeInsets.all(13),
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: SpColors.surfaceContainerLowest,
                               borderRadius: BorderRadius.circular(22),
                               border: Border.all(color: _border),
                               boxShadow: const [
                                 BoxShadow(
-                                  color: Color(0x08000000),
+                                  color: SpColors.headerShadow,
                                   blurRadius: 14,
                                   offset: Offset(0, 5),
                                 ),
@@ -575,7 +597,7 @@ class _MyGardenScreenState extends State<MyGardenScreen> {
                                           const Icon(
                                             Icons.water_drop_outlined,
                                             size: 16,
-                                            color: Color(0xFF5485B5),
+                                            color: SpColors.info,
                                           ),
                                           const SizedBox(width: 6),
                                           Expanded(
@@ -595,7 +617,7 @@ class _MyGardenScreenState extends State<MyGardenScreen> {
                                           const Icon(
                                             Icons.wb_sunny_outlined,
                                             size: 16,
-                                            color: Color(0xFFC49A43),
+                                            color: SpColors.warning,
                                           ),
                                           const SizedBox(width: 6),
                                           Expanded(
