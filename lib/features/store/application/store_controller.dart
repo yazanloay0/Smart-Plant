@@ -30,6 +30,7 @@ class StoreProduct {
     required this.name,
     required this.nursery,
     required this.imageAsset,
+    this.modelAsset,
     required this.price,
     required this.rating,
     required this.reviewCount,
@@ -44,6 +45,8 @@ class StoreProduct {
 
   final String nursery;
   final String imageAsset;
+
+  final String? modelAsset;
 
   final double price;
 
@@ -85,6 +88,7 @@ class StoreState {
         name: 'Monstera Deliciosa',
         nursery: 'GreenRoots Nursery',
         imageAsset: 'assets/images/store_monstera.jpg',
+        modelAsset: 'assets/models/monstera_plant.glb',
         price: 34.00,
         oldPrice: 42.00,
         discountLabel: '-19%',
@@ -98,6 +102,7 @@ class StoreState {
         name: 'ZZ Plant',
         nursery: 'Urban Jungle Co.',
         imageAsset: 'assets/images/store_zz_plant.jpg',
+        modelAsset: 'assets/models/zz_plant_pot.glb',
         price: 28.00,
         rating: 4.8,
         reviewCount: 115,
@@ -112,6 +117,7 @@ class StoreState {
         name: 'Bird of Paradise',
         nursery: 'Flora Botanics',
         imageAsset: 'assets/images/store_bird_of_paradise.jpg',
+        modelAsset: 'assets/models/bird_of_paradise.glb',
         price: 58.00,
         rating: 4.9,
         reviewCount: 88,
@@ -126,6 +132,7 @@ class StoreState {
         name: 'Peace Lily',
         nursery: 'GreenRoots Nursery',
         imageAsset: 'assets/images/store_peace_lily.jpg',
+        modelAsset: 'assets/models/peace_lily.glb',
         price: 24.00,
         rating: 4.7,
         reviewCount: 96,
@@ -134,6 +141,53 @@ class StoreState {
           StoreCategory.indoor,
           StoreCategory.lowLight,
           StoreCategory.airPurifying,
+        },
+      ),
+      StoreProduct(
+        id: 'snake-plant',
+        name: 'Snake Plant',
+        nursery: 'Urban Jungle Co.',
+        imageAsset: 'assets/images/snake_plant_laurentii.jpg',
+        modelAsset: 'assets/models/snake_plant.glb',
+        price: 26.00,
+        rating: 4.8,
+        reviewCount: 142,
+        badgeLabel: 'Easy Care',
+        categoryTags: <StoreCategory>{
+          StoreCategory.indoor,
+          StoreCategory.lowLight,
+          StoreCategory.airPurifying,
+        },
+      ),
+      StoreProduct(
+        id: 'cactus',
+        name: 'Barrel Cactus',
+        nursery: 'Desert Bloom Co.',
+        imageAsset: 'assets/images/store_cactus.jpg',
+        modelAsset: 'assets/models/cactus_pot.glb',
+        price: 18.00,
+        rating: 4.7,
+        reviewCount: 73,
+        badgeLabel: 'Low Water',
+        categoryTags: <StoreCategory>{
+          StoreCategory.indoor,
+          StoreCategory.succulents,
+        },
+      ),
+      StoreProduct(
+        id: 'succulent',
+        name: 'Echeveria Succulent',
+        nursery: 'Studio Ceramics',
+        imageAsset: 'assets/images/store_succulent.jpg',
+        modelAsset: 'assets/models/succulent_pot.glb',
+        price: 16.00,
+        rating: 4.9,
+        reviewCount: 91,
+        badgeLabel: 'Compact',
+        categoryTags: <StoreCategory>{
+          StoreCategory.indoor,
+          StoreCategory.succulents,
+          StoreCategory.petFriendly,
         },
       ),
       StoreProduct(
