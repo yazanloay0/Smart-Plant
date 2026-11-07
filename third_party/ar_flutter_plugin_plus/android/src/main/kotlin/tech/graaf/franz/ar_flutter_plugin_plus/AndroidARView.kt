@@ -45,6 +45,7 @@ import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.regex.Pattern
+import kotlin.math.sqrt
 
 import android.R
 import android.view.ViewGroup
@@ -93,7 +94,10 @@ internal class AndroidARView(
     private val backgroundRenderer = BackgroundRenderer()
     private val axisRenderer = AxisRenderer()
     private val planeRenderer = SimplePlaneRenderer()
+    private val groundShadowRenderer = GroundShadowRenderer()
     private val pointCloudRenderer = PointCloudRenderer()
+    private var planeAnimationStartNanos = 0L
+    private val nodeShadowMatrices = mutableMapOf<String, FloatArray>()
 
     private var showFeaturePoints = false
     private var showPlanes = false
@@ -157,6 +161,16 @@ internal class AndroidARView(
                         "setLightIntensityMultiplier" -> {
                             val multiplier = call.argument<Number>("multiplier")?.toFloat() ?: 1.0f
                             modelRenderer.setLightIntensityMultiplier(multiplier)
+                            result.success(null)
+                        }
+                        "setPlaneAlpha" -> {
+                            val alpha = call.argument<Number>("alpha")?.toFloat() ?: 0.5f
+                            planeRenderer.planeAlpha = alpha
+                            result.success(null)
+                        }
+                        "setPlaneRange" -> {
+                            val range = call.argument<Number>("range")?.toFloat() ?: 5.0f
+                            planeRenderer.planeRange = range
                             result.success(null)
                         }
                         "updateImageTrackingSettings" -> {
@@ -893,15 +907,32 @@ internal class AndroidARView(
                 System.arraycopy(nodeMatrix, 0, modelMatrix, 0, 16)
             }
             val modelScaleFactor = getModelScaleFactor(node.type)
+            val finalMatrix: FloatArray
             if (modelScaleFactor != 1.0f) {
                 Matrix.setIdentityM(scaleMatrix, 0)
                 Matrix.scaleM(scaleMatrix, 0, modelScaleFactor, modelScaleFactor, modelScaleFactor)
                 Matrix.multiplyMM(scaledModelMatrix, 0, modelMatrix, 0, scaleMatrix, 0)
-                modelRenderer.updateTransform(node.name, scaledModelMatrix)
+                finalMatrix = scaledModelMatrix
             } else {
-                modelRenderer.updateTransform(node.name, modelMatrix)
+                finalMatrix = modelMatrix
             }
+            modelRenderer.updateTransform(node.name, finalMatrix)
+            updateShadowMatrix(node.name, finalMatrix)
         }
+    }
+
+    private fun updateShadowMatrix(nodeName: String, modelMatrix: FloatArray) {
+        val scale = sqrt(
+            modelMatrix[0] * modelMatrix[0] +
+                modelMatrix[1] * modelMatrix[1] +
+                modelMatrix[2] * modelMatrix[2]
+        ).coerceAtLeast(0.0001f)
+        val radius = (scale * 1.2f).coerceIn(0.1f, 0.9f)
+        val shadow = FloatArray(16)
+        Matrix.setIdentityM(shadow, 0)
+        Matrix.translateM(shadow, 0, modelMatrix[12], modelMatrix[13] + 0.003f, modelMatrix[14])
+        Matrix.scaleM(shadow, 0, radius, 1.0f, radius)
+        nodeShadowMatrices[nodeName] = shadow
     }
 
     private fun getModelScaleFactor(nodeType: Int): Float {
@@ -1538,6 +1569,7 @@ internal class AndroidARView(
             backgroundRenderer.initialize()
             axisRenderer.initialize()
             planeRenderer.initialize()
+            groundShadowRenderer.initialize()
             pointCloudRenderer.initialize()
             session?.setCameraTextureName(backgroundRenderer.textureId)
             isSurfaceCreated = true
@@ -1612,7 +1644,25 @@ internal class AndroidARView(
 
                 if (showPlanes) {
                     val planes = session?.getAllTrackables(Plane::class.java) ?: emptyList()
-                    planeRenderer.draw(planes, viewMatrix, projectionMatrix)
+                    if (planeAnimationStartNanos == 0L) {
+                        planeAnimationStartNanos = frame.timestamp
+                    }
+                    val elapsedSeconds =
+                        ((frame.timestamp - planeAnimationStartNanos) / 1_000_000_000.0).toFloat()
+                    planeRenderer.draw(
+                        planes,
+                        viewMatrix,
+                        projectionMatrix,
+                        elapsedSeconds
+                    )
+                }
+
+                if (nodeShadowMatrices.isNotEmpty() && nodesByName.isNotEmpty()) {
+                    val shadows = ArrayList<FloatArray>(nodesByName.size)
+                    nodesByName.keys.forEach { name ->
+                        nodeShadowMatrices[name]?.let { shadows.add(it) }
+                    }
+                    groundShadowRenderer.draw(shadows, viewMatrix, projectionMatrix)
                 }
 
                 if (showFeaturePoints) {

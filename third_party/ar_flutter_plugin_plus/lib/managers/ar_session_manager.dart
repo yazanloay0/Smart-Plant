@@ -49,6 +49,24 @@ class ARSessionManager {
     }
   }
 
+  /// Sets the opacity of the detected-plane visualization (0.0..1.0).
+  Future<void> setPlaneAlpha(double alpha) async {
+    try {
+      await _channel.invokeMethod<void>('setPlaneAlpha', {'alpha': alpha});
+    } catch (e) {
+      if (debug) print('setPlaneAlpha error: $e');
+    }
+  }
+
+  /// Hides detected planes farther than [range] meters from the camera.
+  Future<void> setPlaneRange(double range) async {
+    try {
+      await _channel.invokeMethod<void>('setPlaneRange', {'range': range});
+    } catch (e) {
+      if (debug) print('setPlaneRange error: $e');
+    }
+  }
+
   /// Returns the camera pose in Matrix4 format with respect to the world coordinate system of the [ARView]
   Future<Matrix4?> getCameraPose() async {
     try {
