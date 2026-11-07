@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:vector_math/vector_math_64.dart' hide Colors;
 
@@ -137,7 +138,16 @@ class _ArCameraViewState extends State<_ArCameraView> {
   final List<ARNode> _nodes = <ARNode>[];
   final List<ARAnchor> _anchors = <ARAnchor>[];
 
+  final List<_PlacedEntry> _history = <_PlacedEntry>[];
+  final List<_PlacedEntry> _redoStack = <_PlacedEntry>[];
+
   String _status = 'Move your phone slowly to scan the floor.';
+  String _trackingState = 'Initializing';
+  double _planeAlpha = 0.6;
+  double _planeRange = 5.0;
+  double _modelScale = 1.0;
+
+  bool get _trackingReady => _trackingState.startsWith('TRACKING');
 
   void _onViewCreated(
     ARSessionManager sessionManager,
@@ -150,10 +160,17 @@ class _ArCameraViewState extends State<_ArCameraView> {
     _anchorManager = anchorManager;
 
     sessionManager.onInitialize(
-      showFeaturePoints: false,
+      showFeaturePoints: true,
       showPlanes: true,
       showWorldOrigin: false,
     );
+    sessionManager.setPlaneAlpha(_planeAlpha);
+    sessionManager.setPlaneRange(_planeRange);
+    sessionManager.onTrackingStateChanged = (state, reason) {
+      if (!mounted) return;
+      setState(
+          () => _trackingState = reason == 'NONE' ? state : '$state ($reason)');
+    };
     objectManager.onInitialize();
 
     sessionManager.onPlaneOrPointTap = _onPlaneOrPointTapped;
@@ -188,15 +205,20 @@ class _ArCameraViewState extends State<_ArCameraView> {
     final node = ARNode(
       type: isFile ? NodeType.fileSystemAppFolderGLB : NodeType.localGLB,
       uri: widget.modelAsset,
-      scale: Vector3(1.0, 1.0, 1.0),
+      scale: Vector3(_modelScale, _modelScale, _modelScale),
       position: Vector3(0.0, 0.0, 0.0),
       rotation: Vector4(1.0, 0.0, 0.0, 0.0),
     );
     final didAddNode = await _objectManager?.addNode(node, planeAnchor: anchor);
     if (didAddNode == true) {
       _nodes.add(node);
+      _history.add(_PlacedEntry(
+          node: node, anchor: anchor, transform: hit.worldTransform));
+      _redoStack.clear();
+      HapticFeedback.lightImpact();
       if (!mounted) return;
-      setState(() => _status = 'Plant placed. Walk around to check it.');
+      setState(
+          () => _status = 'Placed. Use the Size slider to match your room.');
     } else {
       if (!mounted) return;
       setState(() => _status = 'Adding the plant failed.');
@@ -212,8 +234,50 @@ class _ArCameraViewState extends State<_ArCameraView> {
       await _anchorManager?.removeAnchor(anchor);
     }
     _anchors.clear();
+    _history.clear();
+    _redoStack.clear();
+    HapticFeedback.mediumImpact();
     if (!mounted) return;
-    setState(() => _status = 'Removed. Tap a surface to place again.');
+    setState(() => _status = 'Cleared. Tap a surface to place again.');
+  }
+
+  Future<void> _undo() async {
+    if (_history.isEmpty) return;
+    final entry = _history.removeLast();
+    await _objectManager?.removeNode(entry.node);
+    await _anchorManager?.removeAnchor(entry.anchor);
+    _nodes.remove(entry.node);
+    _anchors.remove(entry.anchor);
+    _redoStack.add(entry);
+    HapticFeedback.selectionClick();
+    if (!mounted) return;
+    setState(() => _status = 'Undo.');
+  }
+
+  Future<void> _redo() async {
+    if (_redoStack.isEmpty) return;
+    final entry = _redoStack.removeLast();
+    final anchor = ARPlaneAnchor(transformation: entry.transform);
+    final didAddAnchor = await _anchorManager?.addAnchor(anchor);
+    if (didAddAnchor != true) return;
+    final didAddNode =
+        await _objectManager?.addNode(entry.node, planeAnchor: anchor);
+    if (didAddNode == true) {
+      _anchors.add(anchor);
+      _nodes.add(entry.node);
+      _history.add(_PlacedEntry(
+          node: entry.node, anchor: anchor, transform: entry.transform));
+      HapticFeedback.selectionClick();
+      if (!mounted) return;
+      setState(() => _status = 'Redo.');
+    }
+  }
+
+  void _updateModelScale(double value) {
+    setState(() => _modelScale = value);
+    for (final node in _nodes) {
+      node.scale = Vector3(value, value, value);
+    }
   }
 
   @override
@@ -242,9 +306,65 @@ class _ArCameraViewState extends State<_ArCameraView> {
             ),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              child: Text(
-                _status,
-                style: SpTypography.labelSm.copyWith(color: Colors.white),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 8,
+                    height: 8,
+                    margin: const EdgeInsets.only(top: 5),
+                    decoration: BoxDecoration(
+                      color: _trackingReady
+                          ? const Color(0xFF6BE39C)
+                          : const Color(0xFFFFC66B),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          _status,
+                          style: SpTypography.labelSm
+                              .copyWith(color: Colors.white),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          _trackingReady
+                              ? 'Surface locked. Tap the floor to place.'
+                              : 'Tracking: $_trackingState',
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (_nodes.isNotEmpty)
+                    Container(
+                      margin: const EdgeInsets.only(left: 8),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        '${_nodes.length}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
           ),
@@ -252,25 +372,104 @@ class _ArCameraViewState extends State<_ArCameraView> {
         Positioned(
           left: 16,
           right: 16,
+          bottom: 92,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(14, 4, 14, 4),
+            decoration: BoxDecoration(
+              color: Colors.black.withValues(alpha: 0.5),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _ArSliderRow(
+                  icon: Icons.layers_rounded,
+                  label: 'Scan',
+                  value: _planeAlpha,
+                  min: 0.0,
+                  max: 1.0,
+                  display: _planeAlpha.toStringAsFixed(2),
+                  onChanged: (value) {
+                    setState(() => _planeAlpha = value);
+                    _sessionManager?.setPlaneAlpha(value);
+                  },
+                ),
+                Divider(
+                  height: 1,
+                  thickness: 1,
+                  color: Colors.white.withValues(alpha: 0.12),
+                ),
+                _ArSliderRow(
+                  icon: Icons.radar_rounded,
+                  label: 'Range',
+                  value: _planeRange,
+                  min: 1.0,
+                  max: 10.0,
+                  display: '${_planeRange.toStringAsFixed(1)}m',
+                  onChanged: (value) {
+                    setState(() => _planeRange = value);
+                    _sessionManager?.setPlaneRange(value);
+                  },
+                ),
+                Divider(
+                  height: 1,
+                  thickness: 1,
+                  color: Colors.white.withValues(alpha: 0.12),
+                ),
+                _ArSliderRow(
+                  icon: Icons.open_in_full_rounded,
+                  label: 'Size',
+                  value: _modelScale,
+                  min: 0.3,
+                  max: 2.0,
+                  display: '${_modelScale.toStringAsFixed(2)}x',
+                  onChanged: _updateModelScale,
+                ),
+              ],
+            ),
+          ),
+        ),
+        Positioned(
+          left: 16,
+          right: 16,
           bottom: 16,
-          child: Row(
-            children: [
-              Expanded(
-                child: FilledButton.icon(
-                  onPressed: null,
-                  icon: const Icon(Icons.touch_app_rounded),
-                  label: const Text('Tap a surface to place'),
+          child: Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: Colors.black.withValues(alpha: 0.55),
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _ArActionButton(
+                    icon: Icons.undo_rounded,
+                    label: 'Undo',
+                    enabled: _history.isNotEmpty,
+                    onTap: _undo,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _removeAll,
-                  icon: const Icon(Icons.delete_outline_rounded),
-                  label: const Text('Remove'),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _ArActionButton(
+                    icon: Icons.redo_rounded,
+                    label: 'Redo',
+                    enabled: _redoStack.isNotEmpty,
+                    onTap: _redo,
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _ArActionButton(
+                    icon: Icons.delete_outline_rounded,
+                    label: 'Clear',
+                    enabled: _nodes.isNotEmpty,
+                    onTap: _removeAll,
+                    danger: true,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ],
@@ -338,6 +537,130 @@ class _StillPreview extends StatelessWidget {
   }
 }
 
+class _ArSliderRow extends StatelessWidget {
+  const _ArSliderRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.display,
+    required this.onChanged,
+  });
+
+  final IconData icon;
+  final String label;
+  final double value;
+  final double min;
+  final double max;
+  final String display;
+  final ValueChanged<double> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(icon, color: Colors.white70, size: 17),
+        const SizedBox(width: 8),
+        SizedBox(
+          width: 34,
+          child: Text(
+            label,
+            style: const TextStyle(
+              color: Colors.white70,
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        Expanded(
+          child: SliderTheme(
+            data: SliderTheme.of(context).copyWith(
+              trackHeight: 2,
+              thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
+              overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
+              activeTrackColor: const Color(0xFF4FA8FF),
+              inactiveTrackColor: Colors.white.withValues(alpha: 0.22),
+              thumbColor: Colors.white,
+              overlayColor: Colors.white.withValues(alpha: 0.12),
+            ),
+            child: Slider(
+              value: value,
+              min: min,
+              max: max,
+              onChanged: onChanged,
+            ),
+          ),
+        ),
+        SizedBox(
+          width: 42,
+          child: Text(
+            display,
+            textAlign: TextAlign.right,
+            style: const TextStyle(color: Colors.white, fontSize: 11),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _PlacedEntry {
+  _PlacedEntry(
+      {required this.node, required this.anchor, required this.transform});
+  final ARNode node;
+  final ARAnchor anchor;
+  final Matrix4 transform;
+}
+
+class _ArActionButton extends StatelessWidget {
+  const _ArActionButton({
+    required this.icon,
+    required this.label,
+    required this.enabled,
+    required this.onTap,
+    this.danger = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool enabled;
+  final VoidCallback onTap;
+  final bool danger;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color fg = enabled
+        ? (danger ? const Color(0xFFFF6B6B) : Colors.white)
+        : Colors.white.withValues(alpha: 0.35);
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: enabled ? onTap : null,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, color: fg, size: 22),
+              const SizedBox(height: 2),
+              Text(
+                label,
+                style: TextStyle(
+                  color: fg,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _ArHint extends StatelessWidget {
   const _ArHint({required this.supportsAr});
 
@@ -385,8 +708,9 @@ class _ArHint extends StatelessWidget {
                 const SizedBox(height: 3),
                 Text(
                   supportsAr
-                      ? 'Tap a detected surface to place the plant. Walk around '
-                          'it to check the size and light.'
+                      ? 'Tap a detected surface to place the plant. Scan sets the '
+                          'blue surface strength, Range limits its distance, and '
+                          'Size matches the plant to your room.'
                       : 'Camera AR needs a physical Android or iOS device.',
                   style: SpTypography.labelSm.copyWith(
                     color: SpColors.onSurfaceVariant,

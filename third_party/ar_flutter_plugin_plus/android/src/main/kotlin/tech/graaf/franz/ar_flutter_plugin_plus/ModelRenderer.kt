@@ -286,12 +286,26 @@ internal class ModelRenderer {
         view!!.camera = camera
         view!!.blendMode = View.BlendMode.TRANSLUCENT
         view!!.isPostProcessingEnabled = true
+        view!!.setShadowingEnabled(true)
+        view!!.setShadowType(View.ShadowType.PCF)
+        view!!.setSoftShadowOptions(View.SoftShadowOptions().apply {
+            penumbraScale = 1.6f
+            penumbraRatioScale = 1.1f
+        })
 
         lightEntity = EntityManager.get().create()
         LightManager.Builder(LightManager.Type.DIRECTIONAL)
-            .direction(0.0f, -1.0f, -0.5f)
+            .direction(-0.35f, -1.0f, -0.45f)
             .color(1.0f, 1.0f, 1.0f)
             .intensity(100000.0f)
+            .castShadows(true)
+            .shadowOptions(LightManager.ShadowOptions().apply {
+                mapSize = 1024
+                shadowFar = 5.0f
+                screenSpaceContactShadows = true
+                stepCount = 8
+                maxShadowDistance = 0.4f
+            })
             .build(engine!!, lightEntity)
         scene!!.addEntity(lightEntity)
 
