@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/sp_brand_mark.dart';
 import '../../../../core/widgets/sp_language_button.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../ar/application/ar_model_registry.dart';
 import '../../application/store_controller.dart';
 
 class StoreScreen extends ConsumerWidget {
@@ -184,6 +187,14 @@ class _StoreHeader extends ConsumerWidget {
                 ),
               ),
               const SpLanguageButton(),
+              IconButton(
+                tooltip: 'Photo to 3D',
+                icon: const Icon(
+                  Icons.auto_awesome_rounded,
+                  color: SpColors.primary,
+                ),
+                onPressed: () => context.push(AppRoutes.create3d),
+              ),
               if (showBell)
                 _HeaderRoundButton(
                   key: const Key('store-bell'),
@@ -1077,6 +1088,9 @@ class _StoreProductCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final String? modelAsset =
+        product.modelAsset ?? ArModelRegistry.assetFor(product.id);
+
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
@@ -1151,6 +1165,42 @@ class _StoreProductCard extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (modelAsset != null)
+                  Positioned(
+                    right: 8,
+                    bottom: 8,
+                    child: Tooltip(
+                      message: 'View in your space',
+                      child: Material(
+                        color: SpColors.surfaceContainerLowest,
+                        shape: const CircleBorder(),
+                        elevation: 0,
+                        child: InkWell(
+                          key: Key('ar-${product.id}'),
+                          onTap: () => context.push(
+                            Uri(
+                              path: AppRoutes.arPreview,
+                              queryParameters: <String, String>{
+                                'model': modelAsset,
+                                'title': product.name,
+                                'image': product.imageAsset,
+                              },
+                            ).toString(),
+                          ),
+                          customBorder: const CircleBorder(),
+                          child: const SizedBox(
+                            width: 32,
+                            height: 32,
+                            child: Icon(
+                              Icons.view_in_ar_rounded,
+                              size: 17,
+                              color: SpColors.primary,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
