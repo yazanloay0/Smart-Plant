@@ -1,8 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
+
+// Palestinian palette (self-contained, same as the screens).
+class _Pal {
+  static const card = Color(0xFFFFFBF2);
+  static const stone = Color(0xFFEDE3CF);
+  static const ink = Color(0xFF1F1B16);
+  static const red = Color(0xFFA8232B);
+  static const green = Color(0xFF2F6B3F);
+  static const muted = Color(0xFF6B6254);
+}
 
 class SpBottomNavBar extends StatelessWidget {
   const SpBottomNavBar({
@@ -24,9 +33,9 @@ class SpBottomNavBar extends StatelessWidget {
   static const double _sheetTop = 20;
   static const double _sheetBottomGap = 10;
   static const double _sheetInset = 16;
-  static const double _sheetRadius = 20;
+  static const double _sheetRadius = 16;
   static const double _circleSize = 60;
-  static const double _circleRing = 5;
+  static const double _circleRing = 4;
 
   static const List<SpNavDestination> destinations = [
     SpNavDestination(icon: Icons.home_outlined, label: 'Home'),
@@ -42,6 +51,8 @@ class SpBottomNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+
     return SafeArea(
       top: false,
       child: SizedBox(
@@ -49,6 +60,8 @@ class SpBottomNavBar extends StatelessWidget {
         child: Stack(
           clipBehavior: Clip.none,
           children: [
+            // Flat ink-bordered sheet with a hard (no blur) shadow that
+            // flips in RTL.
             Positioned(
               left: _sheetInset,
               right: _sheetInset,
@@ -56,13 +69,14 @@ class SpBottomNavBar extends StatelessWidget {
               bottom: _sheetBottomGap,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: SpColors.surfaceContainerLowest,
+                  color: _Pal.card,
                   borderRadius: BorderRadius.circular(_sheetRadius),
-                  boxShadow: const [
+                  border: Border.all(color: _Pal.ink, width: 1.5),
+                  boxShadow: [
                     BoxShadow(
-                      color: SpColors.cardShadow,
-                      blurRadius: 18,
-                      offset: Offset(0, 6),
+                      color: _Pal.ink,
+                      offset: Offset(rtl ? -3 : 3, 3),
+                      blurRadius: 0,
                     ),
                   ],
                 ),
@@ -84,6 +98,7 @@ class SpBottomNavBar extends StatelessWidget {
                             selected: selectedIndex == i,
                             circleSize: _circleSize,
                             ringWidth: _circleRing,
+                            rtl: rtl,
                             onTap: () => _handleTap(i),
                           )
                         : _NavDestination(
@@ -141,11 +156,12 @@ class _NavDestination extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color tint = selected ? SpColors.primary : SpColors.onSurfaceVariant;
+    final Color tint = selected ? _Pal.red : _Pal.muted;
     return Expanded(
       child: Semantics(
         button: true,
         selected: selected,
+        label: label,
         child: InkWell(
           onTap: onTap,
           customBorder: const StadiumBorder(),
@@ -159,9 +175,12 @@ class _NavDestination extends StatelessWidget {
                   width: 46,
                   height: 30,
                   decoration: BoxDecoration(
-                    color:
-                        selected ? SpColors.primaryFixed : Colors.transparent,
-                    borderRadius: BorderRadius.circular(10),
+                    color: selected ? _Pal.stone : Colors.transparent,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: selected ? _Pal.ink : Colors.transparent,
+                      width: 1.2,
+                    ),
                   ),
                   child: Icon(destination.icon, size: 22, color: tint),
                 ),
@@ -171,8 +190,8 @@ class _NavDestination extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: SpTypography.labelSm.copyWith(
-                    color: tint,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    color: selected ? _Pal.ink : _Pal.muted,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
                   ),
                 ),
               ],
@@ -191,6 +210,7 @@ class _AiDoctorSlot extends StatelessWidget {
     required this.selected,
     required this.circleSize,
     required this.ringWidth,
+    required this.rtl,
     required this.onTap,
   });
 
@@ -199,15 +219,16 @@ class _AiDoctorSlot extends StatelessWidget {
   final bool selected;
   final double circleSize;
   final double ringWidth;
+  final bool rtl;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final Color labelColor = selected ? SpColors.primary : SpColors.onSurface;
     return Expanded(
       child: Semantics(
         button: true,
         selected: selected,
+        label: label,
         child: InkWell(
           onTap: onTap,
           customBorder: const CircleBorder(),
@@ -219,37 +240,39 @@ class _AiDoctorSlot extends StatelessWidget {
                 width: circleSize,
                 height: circleSize,
                 decoration: BoxDecoration(
-                  color: SpColors.surfaceContainerLowest,
+                  color: _Pal.card,
                   shape: BoxShape.circle,
+                  border: Border.all(color: _Pal.ink, width: 1.5),
                   boxShadow: [
                     BoxShadow(
-                      color:
-                          selected ? SpColors.ctaShadow : SpColors.softShadow,
-                      blurRadius: selected ? 16 : 10,
-                      offset: const Offset(0, 5),
+                      color: _Pal.ink,
+                      offset: Offset(rtl ? -3 : 3, 3),
+                      blurRadius: 0,
                     ),
                   ],
                 ),
                 padding: EdgeInsets.all(ringWidth),
-                child: const DecoratedBox(
+                child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: SpColors.primaryContainer,
+                    color: selected ? _Pal.red : _Pal.green,
                     shape: BoxShape.circle,
+                    border: Border.all(color: _Pal.ink, width: 1.2),
                   ),
-                  child: Icon(
+                  child: const Icon(
                     Icons.document_scanner,
                     size: 24,
-                    color: SpColors.onPrimary,
+                    color: Colors.white,
                   ),
                 ),
               ),
+              const SizedBox(height: 2),
               Text(
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: SpTypography.labelSm.copyWith(
-                  color: labelColor,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                  color: selected ? _Pal.red : _Pal.ink,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
             ],
