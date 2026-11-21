@@ -147,6 +147,10 @@ class _ArchBorderPainter extends CustomPainter {
 // ───────────────────────────── Helpers ─────────────────────────────
 
 const String _kLogoAsset = 'assets/images/logo_smart_planet.png';
+
+/// Must match `HomeShellScreen._webBreakpoint`: from this width up the shell
+/// shows a sidebar that already carries the logo.
+const double _kShellSidebarBreakpoint = 800;
 const String _kAvatarAsset = 'assets/images/avatar_elena.png';
 
 /// The floating bottom nav is 106 dp tall; the scroll view flows behind it,
@@ -341,6 +345,10 @@ class _HomeHeader extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final bool showBell = constraints.maxWidth >= 420;
+        // On wide screens the shell sidebar already shows the brand, so the
+        // header logo is hidden to avoid showing it twice.
+        final bool showLogo =
+            MediaQuery.sizeOf(context).width < _kShellSidebarBreakpoint;
         return Padding(
           padding: const EdgeInsets.fromLTRB(20, 12, 12, 12),
           // Physical LTR so the logo stays on the left in both languages,
@@ -350,16 +358,15 @@ class _HomeHeader extends StatelessWidget {
             child: Row(
               children: [
                 // Same logo as welcome / sign-in / sign-up. LTR so it never mirrors.
-                Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: Image.asset(
+                if (showLogo)
+                  Image.asset(
+                    key: const Key('header-logo'),
                     _kLogoAsset,
                     height: 38,
                     fit: BoxFit.contain,
                     errorBuilder: (_, __, ___) =>
                         const Icon(Icons.eco, size: 30, color: _Pal.green),
                   ),
-                ),
                 const Spacer(),
                 const SpLanguageButton(),
                 if (showBell)
