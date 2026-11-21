@@ -142,49 +142,65 @@ class _StoreHeader extends ConsumerWidget {
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
         final bool showBell = constraints.maxWidth >= 420;
+        // On wide screens the shell sidebar already shows the brand, so the
+        // header keeps only the "Store" title to avoid showing the logo twice.
+        final bool showBrand = MediaQuery.sizeOf(context).width < 800;
         return Padding(
           padding: const EdgeInsets.fromLTRB(20, 12, 12, 12),
           child: Row(
             children: [
-              const SpBrandMark(),
-              const SizedBox(width: 10),
+              if (showBrand) ...[
+                const SpBrandMark(key: Key('store-brand')),
+                const SizedBox(width: 10),
+              ],
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.appName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: SpTypography.titleMd.copyWith(
-                        fontSize: 17,
-                        color: SpColors.primary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.storefront,
-                          size: 12,
+                child: !showBrand
+                    ? Text(
+                        l10n.store,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: SpTypography.titleMd.copyWith(
+                          fontSize: 17,
                           color: SpColors.primary,
+                          fontWeight: FontWeight.w700,
                         ),
-                        const SizedBox(width: 4),
-                        Flexible(
-                          child: Text(
-                            l10n.store,
+                      )
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l10n.appName,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: SpTypography.labelSm.copyWith(
-                              color: SpColors.onSurfaceVariant,
+                            style: SpTypography.titleMd.copyWith(
+                              fontSize: 17,
+                              color: SpColors.primary,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
+                          const SizedBox(height: 2),
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.storefront,
+                                size: 12,
+                                color: SpColors.primary,
+                              ),
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(
+                                  l10n.store,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: SpTypography.labelSm.copyWith(
+                                    color: SpColors.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
               ),
               const SpLanguageButton(),
               IconButton(
