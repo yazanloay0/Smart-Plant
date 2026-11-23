@@ -163,7 +163,7 @@ class _Create3DScreenState extends State<Create3DScreen> {
                     child: FilledButton.icon(
                       onPressed:
                           (_busy || _imageBytes == null) ? null : _generate,
-                      icon: const Icon(Icons.auto_awesome_rounded),
+                      icon: const Icon(Icons.view_in_ar),
                       label: const Text('Generate'),
                     ),
                   ),

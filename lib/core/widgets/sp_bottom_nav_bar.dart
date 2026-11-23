@@ -2,16 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../theme/app_typography.dart';
-
-// Palestinian palette (self-contained, same as the screens).
-class _Pal {
-  static const card = Color(0xFFFFFBF2);
-  static const stone = Color(0xFFEDE3CF);
-  static const ink = Color(0xFF1F1B16);
-  static const red = Color(0xFFA8232B);
-  static const green = Color(0xFF2F6B3F);
-  static const muted = Color(0xFF6B6254);
-}
+import 'sp_tatreez.dart';
 
 class SpBottomNavBar extends StatelessWidget {
   const SpBottomNavBar({
@@ -69,14 +60,14 @@ class SpBottomNavBar extends StatelessWidget {
               bottom: _sheetBottomGap,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: _Pal.card,
+                  color: SpPal.card,
                   borderRadius: BorderRadius.circular(_sheetRadius),
-                  border: Border.all(color: _Pal.ink, width: 1.5),
-                  boxShadow: [
+                  border: Border.all(color: kSpLine),
+                  boxShadow: const [
                     BoxShadow(
-                      color: _Pal.ink,
-                      offset: Offset(rtl ? -3 : 3, 3),
-                      blurRadius: 0,
+                      color: Color(0x14000000),
+                      blurRadius: 12,
+                      offset: Offset(0, 4),
                     ),
                   ],
                 ),
@@ -156,7 +147,7 @@ class _NavDestination extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color tint = selected ? _Pal.red : _Pal.muted;
+    final Color tint = selected ? SpPal.red : SpPal.muted;
     return Expanded(
       child: Semantics(
         button: true,
@@ -175,10 +166,10 @@ class _NavDestination extends StatelessWidget {
                   width: 46,
                   height: 30,
                   decoration: BoxDecoration(
-                    color: selected ? _Pal.stone : Colors.transparent,
+                    color: selected ? SpPal.stone : Colors.transparent,
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
-                      color: selected ? _Pal.ink : Colors.transparent,
+                      color: selected ? SpPal.ink : Colors.transparent,
                       width: 1.2,
                     ),
                   ),
@@ -190,7 +181,7 @@ class _NavDestination extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: SpTypography.labelSm.copyWith(
-                    color: selected ? _Pal.ink : _Pal.muted,
+                    color: selected ? SpPal.ink : SpPal.muted,
                     fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
                   ),
                 ),
@@ -240,23 +231,23 @@ class _AiDoctorSlot extends StatelessWidget {
                 width: circleSize,
                 height: circleSize,
                 decoration: BoxDecoration(
-                  color: _Pal.card,
+                  color: SpPal.card,
                   shape: BoxShape.circle,
-                  border: Border.all(color: _Pal.ink, width: 1.5),
-                  boxShadow: [
+                  border: Border.all(color: kSpLine),
+                  boxShadow: const [
                     BoxShadow(
-                      color: _Pal.ink,
-                      offset: Offset(rtl ? -3 : 3, 3),
-                      blurRadius: 0,
+                      color: Color(0x14000000),
+                      blurRadius: 12,
+                      offset: Offset(0, 4),
                     ),
                   ],
                 ),
                 padding: EdgeInsets.all(ringWidth),
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: selected ? _Pal.red : _Pal.green,
+                    color: selected ? SpPal.red : SpPal.green,
                     shape: BoxShape.circle,
-                    border: Border.all(color: _Pal.ink, width: 1.2),
+                    border: Border.all(color: kSpLine),
                   ),
                   child: const Icon(
                     Icons.document_scanner,
@@ -271,7 +262,7 @@ class _AiDoctorSlot extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: SpTypography.labelSm.copyWith(
-                  color: selected ? _Pal.red : _Pal.ink,
+                  color: selected ? SpPal.red : SpPal.ink,
                   fontWeight: FontWeight.w800,
                 ),
               ),

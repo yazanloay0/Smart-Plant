@@ -1,0 +1,492 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
+
+import '../../core/theme/app_typography.dart';
+import '../../core/widgets/sp_rich_reply.dart';
+import '../../core/widgets/sp_tatreez.dart';
+import '../../l10n/generated/app_localizations.dart';
+import '../experts/application/experts_controller.dart';
+import '../experts/experts_widgets.dart';
+import '../my_garden/my_garden_controller.dart';
+import '../orders/application/orders_controller.dart';
+import '../shell/application/shell_tab_provider.dart';
+import '../store/application/store_controller.dart';
+
+/// Same chat endpoint as the AI doctor (smartplant_backend/main.py).
+const String _kChatUrl = 'http://127.0.0.1:8000/chat';
+
+class AssistantMessage {
+  const AssistantMessage({
+    required this.fromUser,
+    required this.text,
+    this.expertId,
+    this.failed = false,
+  });
+
+  final bool fromUser;
+  final String text;
+
+  /// Expert suggested under an AI answer.
+  final String? expertId;
+
+  /// The request failed; [text] is empty and the UI shows the offline note.
+  final bool failed;
+}
+
+class AssistantState {
+  const AssistantState({this.messages = const [], this.thinking = false});
+
+  final List<AssistantMessage> messages;
+  final bool thinking;
+}
+
+class AssistantController extends Notifier<AssistantState> {
+  @override
+  AssistantState build() => const AssistantState();
+
+  void clear() => state = const AssistantState();
+
+  /// Sends [question] with a short description of the user's situation so
+  /// the model can give advice that fits their garden and cart.
+  Future<void> ask(String question, String appContext) async {
+    final q = question.trim();
+    if (q.isEmpty || state.thinking) return;
+
+    state = AssistantState(
+      messages: [
+        ...state.messages,
+        AssistantMessage(fromUser: true, text: q),
+      ],
+      thinking: true,
+    );
+
+    final experts = ref.read(visibleExpertsProvider);
+    try {
+      final response = await http
+          .post(
+            Uri.parse(_kChatUrl),
+            headers: const {'Content-Type': 'application/json'},
+            body: jsonEncode({'message': '$appContext\n\nQuestion: $q'}),
+          )
+          .timeout(const Duration(seconds: 60));
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw Exception('HTTP ${response.statusCode}');
+      }
+      final reply = (jsonDecode(response.body) as Map)['reply']?.toString();
+      if (reply == null || reply.trim().isEmpty) throw Exception('empty');
+
+      final expert = suggestExpertFor('$q $reply', experts);
+      state = AssistantState(
+        messages: [
+          ...state.messages,
+          AssistantMessage(fromUser: false, text: reply, expertId: expert?.id),
+        ],
+      );
+    } catch (e) {
+      debugPrint('Assistant error: $e');
+      // Offline: still point the user to a human who can help.
+      final expert = suggestExpertFor(q, experts) ??
+          (experts.where((x) => x.available).isEmpty
+              ? null
+              : experts.firstWhere((x) => x.available));
+      state = AssistantState(
+        messages: [
+          ...state.messages,
+          AssistantMessage(
+            fromUser: false,
+            text: '',
+            failed: true,
+            expertId: expert?.id,
+          ),
+        ],
+      );
+    }
+  }
+}
+
+final assistantProvider = NotifierProvider<AssistantController, AssistantState>(
+    AssistantController.new);
+
+/// What the assistant knows about the user right now.
+String buildAssistantContext(BuildContext context, WidgetRef ref) {
+  final isAr = Localizations.localeOf(context).languageCode == 'ar';
+  final tab = ref.read(shellTabProvider);
+  final garden = ref.read(gardenProvider);
+  final store = ref.read(storeControllerProvider);
+  final orders = ref.read(myOrdersProvider);
+  final now = DateTime.now();
+
+  final page = switch (tab) {
+    ShellTab.store => 'the store',
+    ShellTab.garden => 'their garden',
+    ShellTab.profile => 'their profile',
+    ShellTab.doctor => 'the AI plant doctor',
+    _ => 'the home page',
+  };
+
+  final plants = garden.map((p) {
+    final d = p.waterInDays(now);
+    final water = d == null
+        ? 'no watering schedule'
+        : d < 0
+            ? 'watering ${-d} days late'
+            : d == 0
+                ? 'needs water today'
+                : 'water in $d days';
+    return '${p.name}${p.type == null ? '' : ' (${p.type})'}: $water, '
+        '${p.light.name} light';
+  }).join('; ');
+
+  final cart =
+      store.cartLines.map((l) => '${l.quantity}x ${l.product.name}').join(', ');
+  final catalogue = store.products
+      .where((p) => p.stock > 0)
+      .map((p) => '${p.name} ${formatPrice(p.price)}')
+      .join(', ');
+
+  return [
+    'You are helping a SmartPlanet app user in Palestine. '
+        'They are on $page.',
+    'Their garden: ${plants.isEmpty ? 'empty' : plants}.',
+    'Their cart: ${cart.isEmpty ? 'empty' : cart}.',
+    'Orders so far: ${orders.length}.',
+    'Products in the SmartPlanet store: $catalogue.',
+    'No emoji, no greeting, no closing pleasantries; keep it short.',
+    'Use this to give specific advice. Recommend store products by name '
+        'only when they fit. If the problem needs a site visit or a '
+        'specialist, say so and suggest talking to one of the app\'s '
+        'engineers or technicians.',
+    if (isAr) 'Answer in Arabic (Palestinian/Levantine is welcome).',
+  ].join('\n');
+}
+
+/// Floating "Ask AI" button shown on the user tabs.
+class AiAskButton extends StatelessWidget {
+  const AiAskButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return SpInkButton(
+      key: const Key('ai-ask'),
+      label: l10n.aiAskButton,
+      icon: Icons.chat_bubble_outline,
+      color: SpPal.red,
+      onPressed: () => showAiAssistant(context),
+    );
+  }
+}
+
+Future<void> showAiAssistant(BuildContext context) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: SpPal.paper,
+    constraints: const BoxConstraints(maxWidth: 720),
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      side: BorderSide(color: Color(0x4D201B16)),
+    ),
+    builder: (_) => const _AssistantSheet(),
+  );
+}
+
+class _AssistantSheet extends ConsumerStatefulWidget {
+  const _AssistantSheet();
+
+  @override
+  ConsumerState<_AssistantSheet> createState() => _AssistantSheetState();
+}
+
+class _AssistantSheetState extends ConsumerState<_AssistantSheet> {
+  final _text = TextEditingController();
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _text.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  Future<void> _ask(String q) async {
+    _text.clear();
+    final ctx = buildAssistantContext(context, ref);
+    final future = ref.read(assistantProvider.notifier).ask(q, ctx);
+    _scrollDown();
+    await future;
+    _scrollDown();
+  }
+
+  void _scrollDown() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scroll.hasClients) {
+        _scroll.animateTo(
+          _scroll.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final state = ref.watch(assistantProvider);
+    final experts = ref.watch(expertsProvider.notifier);
+    final quick = [
+      l10n.aiQuickToday,
+      l10n.aiQuickYellow,
+      l10n.aiQuickWhich,
+      l10n.aiQuickGift,
+    ];
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SizedBox(
+        height: MediaQuery.sizeOf(context).height * 0.82,
+        child: Column(
+          children: [
+            const SpTatreezBand.subtle(
+                cell: 2.5, pattern: SpTatreezPattern.flower),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 8, 8),
+              child: Row(
+                children: [
+                  const SpIconBadge(
+                    icon: Icons.chat_bubble_outline,
+                    color: Colors.white,
+                    background: SpPal.red,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.aiAskTitle,
+                          style: SpTypography.titleMd.copyWith(
+                            color: SpPal.ink,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (state.messages.isNotEmpty)
+                    IconButton(
+                      tooltip: l10n.aiClear,
+                      onPressed: ref.read(assistantProvider.notifier).clear,
+                      icon: const Icon(Icons.refresh, color: SpPal.ink),
+                    ),
+                  IconButton(
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close, color: SpPal.ink),
+                  ),
+                ],
+              ),
+            ),
+            Divider(height: 1, color: SpPal.ink.withValues(alpha: 0.6)),
+            Expanded(
+              child: ListView(
+                controller: _scroll,
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+                children: [
+                  if (state.messages.isEmpty) ...[
+                    Text(
+                      l10n.aiAskIntro,
+                      style: SpTypography.bodyMd.copyWith(
+                        color: SpPal.muted,
+                        height: 1.55,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final q in quick)
+                          InkWell(
+                            onTap: () => _ask(q),
+                            borderRadius: BorderRadius.circular(8),
+                            child: Ink(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 9,
+                              ),
+                              decoration: spInkCard(radius: 8, width: 1.2),
+                              child: Text(
+                                q,
+                                style: SpTypography.labelMd.copyWith(
+                                  color: SpPal.ink,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                  for (final m in state.messages) ...[
+                    _AssistantBubble(message: m),
+                    if (!m.fromUser && m.expertId != null)
+                      if (experts.byId(m.expertId!) case final Expert e)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 14),
+                          child: SuggestedExpert(expert: e),
+                        ),
+                  ],
+                  if (state.thinking)
+                    Row(
+                      children: [
+                        const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: SpPal.red,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          l10n.aiThinking,
+                          style: SpTypography.bodyMd.copyWith(
+                            color: SpPal.muted,
+                          ),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
+              decoration: BoxDecoration(
+                color: SpPal.card,
+                border: Border(
+                  top: BorderSide(
+                    color: SpPal.ink.withValues(alpha: 0.8),
+                    width: 1.2,
+                  ),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      key: const Key('ai-input'),
+                      controller: _text,
+                      onSubmitted: _ask,
+                      style: SpTypography.bodyMd.copyWith(color: SpPal.ink),
+                      decoration: InputDecoration(
+                        hintText: l10n.aiAskHint,
+                        hintStyle:
+                            SpTypography.bodyMd.copyWith(color: SpPal.muted),
+                        filled: true,
+                        fillColor: SpPal.paper,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide:
+                              const BorderSide(color: Color(0x4D201B16)),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide:
+                              const BorderSide(color: SpPal.red, width: 2),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 9),
+                  Material(
+                    color: SpPal.red,
+                    shape: const CircleBorder(
+                      side: BorderSide(color: Color(0x4D201B16)),
+                    ),
+                    child: InkWell(
+                      key: const Key('ai-send'),
+                      customBorder: const CircleBorder(),
+                      onTap: state.thinking ? null : () => _ask(_text.text),
+                      child: const SizedBox(
+                        width: 46,
+                        height: 46,
+                        child: Icon(Icons.send, color: Colors.white, size: 20),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AssistantBubble extends StatelessWidget {
+  const _AssistantBubble({required this.message});
+
+  final AssistantMessage message;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final mine = message.fromUser;
+    final failed = message.failed;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment:
+            mine ? MainAxisAlignment.end : MainAxisAlignment.start,
+        children: [
+          if (!mine) ...[
+            const SpIconBadge(
+              icon: Icons.chat_bubble_outline,
+              size: 32,
+              color: Colors.white,
+              background: SpPal.red,
+            ),
+            const SizedBox(width: 8),
+          ],
+          Flexible(
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: mine
+                    ? SpPal.green
+                    : (failed ? const Color(0xFFF8E6E3) : SpPal.card),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: failed ? SpPal.red : SpPal.ink,
+                  width: 1.3,
+                ),
+                boxShadow: spHardShadow(context, 2),
+              ),
+              child: mine || failed
+                  ? Text(
+                      failed ? l10n.aiErrorOffline : message.text,
+                      style: SpTypography.bodyMd.copyWith(
+                        color: mine ? Colors.white : SpPal.red,
+                        height: 1.55,
+                      ),
+                    )
+                  : SpRichReply(message.text),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
