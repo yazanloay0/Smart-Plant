@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../features/Admin/home_admin.dart';
 import '../../features/ar/application/ar_model_registry.dart';
 import '../../features/ar/presentation/screens/ar_preview_screen.dart';
@@ -7,7 +8,27 @@ import '../../features/ar/presentation/screens/create_3d_screen.dart';
 import '../../features/auth/presentation/screens/sign_in_screen.dart';
 import '../../features/auth/presentation/screens/sign_up_screen.dart';
 import '../../features/auth/presentation/screens/welcome_screen.dart';
+import '../../features/delivery/courier_dashboard_screen.dart';
+import '../../features/experts/chats_screen.dart';
+import '../../features/experts/expert_dashboard_screen.dart';
+import '../../features/experts/experts_screen.dart';
+import '../../features/experts/visit_screens.dart';
+import '../../features/local_plants/local_plants_screen.dart';
+import '../../features/local_plants/seasonal_calendar_screen.dart';
+import '../../features/my_garden/garden_plant_screen.dart';
+import '../../features/notifications/notifications_screen.dart';
+import '../../features/orders/cart_screen.dart';
+import '../../features/orders/checkout_screen.dart';
+import '../../features/orders/coupon_box.dart';
+import '../../features/orders/orders_screen.dart';
+import '../../features/profile/addresses_screen.dart';
+import '../../features/profile/edit_profile_screen.dart';
+import '../../features/profile/favorites_screen.dart';
+import '../../features/profile/settings_screen.dart';
 import '../../features/shell/presentation/screens/home_shell_screen.dart';
+import '../../features/store/presentation/screens/product_details_screen.dart';
+import '../../features/vendors/vendor_dashboard_screen.dart';
+import '../../features/vendors/vendor_register_screen.dart';
 
 abstract final class AppRoutes {
   static const String welcome = '/welcome';
@@ -17,6 +38,31 @@ abstract final class AppRoutes {
   static const String admin = '/admin';
   static const String arPreview = '/ar-preview';
   static const String create3d = '/create-3d';
+  static const String cart = '/cart';
+  static const String checkout = '/checkout';
+  static const String orders = '/orders';
+  static const String favorites = '/favorites';
+  static const String addresses = '/addresses';
+  static const String settings = '/settings';
+  static const String editProfile = '/edit-profile';
+  static const String notifications = '/notifications';
+  static const String localPlants = '/local-plants';
+  static const String seasonal = '/seasonal';
+  static const String experts = '/experts';
+  static const String chats = '/chats';
+  static const String expertHome = '/expert';
+  static const String courierHome = '/delivery';
+  static const String visits = '/visits';
+  static const String offers = '/offers';
+  static const String vendorHome = '/vendor';
+  static const String vendorRegister = '/vendor/register';
+
+  static String product(String id) => '/product/$id';
+  static String gardenPlant(String id) => '/garden/$id';
+  static String localPlant(String id) => '/local-plants?id=$id';
+  static String expert(String id) => '/experts/$id';
+  static String chat(String id) => '/chats/$id';
+  static String bookVisit(String expertId) => '/experts/$expertId/book';
 }
 
 final appRouterProvider = Provider<GoRouter>((ref) {
@@ -66,6 +112,104 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.create3d,
         name: 'create-3d',
         builder: (context, state) => const Create3DScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.cart,
+        builder: (context, state) => const CartScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.checkout,
+        builder: (context, state) => const CheckoutScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.orders,
+        builder: (context, state) => const OrdersScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.favorites,
+        builder: (context, state) => const FavoritesScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.addresses,
+        builder: (context, state) => const AddressesScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.settings,
+        builder: (context, state) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.editProfile,
+        builder: (context, state) => const EditProfileScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.notifications,
+        builder: (context, state) => const NotificationsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.localPlants,
+        builder: (context, state) =>
+            LocalPlantsScreen(openId: state.uri.queryParameters['id']),
+      ),
+      GoRoute(
+        path: AppRoutes.seasonal,
+        builder: (context, state) => const SeasonalCalendarScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.experts,
+        builder: (context, state) => const ExpertsScreen(),
+      ),
+      GoRoute(
+        path: '/experts/:id/book',
+        builder: (context, state) =>
+            BookVisitScreen(expertId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: AppRoutes.offers,
+        builder: (context, state) => const OffersScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.visits,
+        builder: (context, state) => const MyVisitsScreen(),
+      ),
+      GoRoute(
+        path: '/experts/:id',
+        builder: (context, state) =>
+            ExpertDetailScreen(expertId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: AppRoutes.chats,
+        builder: (context, state) => const ChatsScreen(),
+      ),
+      GoRoute(
+        path: '/chats/:id',
+        builder: (context, state) =>
+            ChatScreen(threadId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: AppRoutes.courierHome,
+        builder: (context, state) => const CourierDashboardScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.vendorHome,
+        builder: (context, state) => const VendorDashboardScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.vendorRegister,
+        builder: (context, state) => const VendorRegisterScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.expertHome,
+        builder: (context, state) => const ExpertDashboardScreen(),
+      ),
+      GoRoute(
+        path: '/product/:id',
+        builder: (context, state) =>
+            ProductDetailsScreen(productId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/garden/:id',
+        builder: (context, state) =>
+            GardenPlantScreen(plantId: state.pathParameters['id']!),
       ),
     ],
   );
