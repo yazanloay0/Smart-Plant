@@ -110,8 +110,7 @@ class _TopRow extends StatelessWidget {
               ),
             ],
           ),
-          child:
-              const Icon(Icons.auto_awesome, size: 18, color: SpColors.primary),
+          child: const Icon(Icons.eco, size: 18, color: SpColors.primary),
         ),
       ],
     );

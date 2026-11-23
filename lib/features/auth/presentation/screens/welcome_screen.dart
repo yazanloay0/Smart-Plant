@@ -11,144 +11,7 @@ import '../../../../core/widgets/sp_language_button.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../application/onboarding_controller.dart';
 import '../widgets/onboarding_stepper.dart';
-
-// ───────────────────── Palette + tatreez (self-contained) ─────────────────────
-
-/// Palestinian-inspired palette shared by the auth screens:
-/// warm limestone paper, tatreez red, flag/olive green and ink black.
-class _Pal {
-  static const paper = Color(0xFFF7F1E5);
-  static const card = Color(0xFFFFFBF2);
-  static const stone = Color(0xFFEDE3CF);
-  static const ink = Color(0xFF1F1B16);
-  static const red = Color(0xFFA8232B);
-  static const green = Color(0xFF2F6B3F);
-  static const muted = Color(0xFF6B6254);
-}
-
-/// Classic 8-point star motif, stitched as little X's like real tatreez.
-const List<String> _kStar = [
-  '....#....',
-  '..#.#.#..',
-  '...###...',
-  '.#.###.#.',
-  '#########',
-  '.#.###.#.',
-  '...###...',
-  '..#.#.#..',
-  '....#....',
-];
-
-/// A horizontal tatreez strip. Fills the available width and centres the
-/// repeating star pattern (symmetrical, so it looks right in LTR and RTL).
-class _TatreezBand extends StatelessWidget {
-  const _TatreezBand({super.key, this.cell = 3});
-
-  final double cell;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: cell * (_kStar.length + 2),
-      width: double.infinity,
-      child: CustomPaint(painter: _TatreezPainter(cell)),
-    );
-  }
-}
-
-class _TatreezPainter extends CustomPainter {
-  _TatreezPainter(this.cell);
-
-  final double cell;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const n = 9;
-    const gap = 3;
-    final unit = (n + gap) * cell;
-    final count = ((size.width + gap * cell) / unit).floor();
-    if (count < 1) return;
-    final total = count * unit - gap * cell;
-    final startX = (size.width - total) / 2;
-    final top = cell;
-
-    final rail = Paint()
-      ..color = _Pal.ink
-      ..strokeWidth = 1;
-    canvas.drawLine(const Offset(0, 0.5), Offset(size.width, 0.5), rail);
-    canvas.drawLine(
-      Offset(0, size.height - 0.5),
-      Offset(size.width, size.height - 0.5),
-      rail,
-    );
-
-    void stitch(double x, double y, Color color) {
-      final p = Paint()
-        ..color = color
-        ..strokeWidth = cell * 0.3
-        ..strokeCap = StrokeCap.round;
-      final i = cell * 0.12;
-      canvas.drawLine(
-          Offset(x + i, y + i), Offset(x + cell - i, y + cell - i), p);
-      canvas.drawLine(
-          Offset(x + cell - i, y + i), Offset(x + i, y + cell - i), p);
-    }
-
-    for (var k = 0; k < count; k++) {
-      final x0 = startX + k * unit;
-      final color = k.isEven ? _Pal.red : _Pal.ink;
-      for (var r = 0; r < n; r++) {
-        for (var c = 0; c < n; c++) {
-          if (_kStar[r][c] == '#') {
-            stitch(x0 + c * cell, top + r * cell, color);
-          }
-        }
-      }
-      if (k < count - 1) {
-        stitch(x0 + (n + 1) * cell, top + 4 * cell, _Pal.green);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_TatreezPainter old) => old.cell != cell;
-}
-
-/// Arched top, like the windows and doorways of old Palestinian stone houses.
-Path _archPath(Size size) {
-  final archH = math.min(size.width * 0.45, size.height * 0.45);
-  return Path()
-    ..moveTo(0, archH)
-    ..arcTo(Rect.fromLTWH(0, 0, size.width, archH * 2), math.pi, math.pi, false)
-    ..lineTo(size.width, size.height)
-    ..lineTo(0, size.height)
-    ..close();
-}
-
-class _ArchClipper extends CustomClipper<Path> {
-  @override
-  Path getClip(Size size) => _archPath(size);
-
-  @override
-  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
-}
-
-/// Ink outline so the arch stays visible even when the photo has a white sky.
-class _ArchBorderPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawPath(
-      _archPath(size),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.5
-        ..color = _Pal.ink,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
+import '../../../../core/widgets/sp_tatreez.dart';
 
 const String _kLogoAsset = 'assets/images/logo_smart_planet.png';
 
@@ -255,7 +118,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     final slides = _buildSlides(l10n);
 
     return Scaffold(
-      backgroundColor: _Pal.paper,
+      backgroundColor: SpPal.paper,
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -314,7 +177,7 @@ class _TopBar extends StatelessWidget {
           height: wide ? 44 : 36,
           fit: BoxFit.contain,
           errorBuilder: (_, __, ___) =>
-              const Icon(Icons.eco, size: 28, color: _Pal.green),
+              const Icon(Icons.eco, size: 28, color: SpPal.green),
         );
 
         return Padding(
@@ -427,13 +290,13 @@ class _SlideContent extends StatelessWidget {
                         children: [
                           const SizedBox(
                             width: 260,
-                            child: _TatreezBand(cell: 2.5),
+                            child: SpTatreezBand(cell: 2.5),
                           ),
                           const SizedBox(height: 18),
                           Text(
                             l10n.appName,
                             style: SpTypography.labelMd.copyWith(
-                              color: _Pal.green,
+                              color: SpPal.green,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
@@ -448,7 +311,7 @@ class _SlideContent extends StatelessWidget {
                           Text(
                             l10n.welcomeSubtitle,
                             style: SpTypography.bodyLg.copyWith(
-                              color: _Pal.muted,
+                              color: SpPal.muted,
                               height: 1.55,
                             ),
                           ),
@@ -490,13 +353,13 @@ class _HeroCard extends StatelessWidget {
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: _Pal.card,
+        color: SpPal.card,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: _Pal.ink, width: 1.5),
+        border: Border.all(color: SpPal.ink, width: 1.5),
       ),
       child: Column(
         children: [
-          const _TatreezBand(),
+          const SpTatreezBand(),
           Padding(
             padding: EdgeInsets.fromLTRB(pad, 12, pad, pad),
             child: SizedBox(
@@ -506,9 +369,9 @@ class _HeroCard extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   ClipPath(
-                    clipper: _ArchClipper(),
+                    clipper: SpArchClipper(),
                     child: ColoredBox(
-                      color: _Pal.stone,
+                      color: SpPal.stone,
                       child: Image.asset(
                         image,
                         fit: BoxFit.cover,
@@ -524,19 +387,19 @@ class _HeroCard extends StatelessWidget {
                           _kMontyAsset,
                           fit: BoxFit.cover,
                           errorBuilder: (_, __, ___) =>
-                              const ColoredBox(color: _Pal.stone),
+                              const ColoredBox(color: SpPal.stone),
                         ),
                       ),
                     ),
                   ),
                   IgnorePointer(
-                    child: CustomPaint(painter: _ArchBorderPainter()),
+                    child: CustomPaint(painter: SpArchBorderPainter()),
                   ),
                 ],
               ),
             ),
           ),
-          const _TatreezBand(),
+          const SpTatreezBand(),
         ],
       ),
     );
@@ -577,14 +440,14 @@ class _Headline extends StatelessWidget {
         textAlign: align,
         textDirection: Directionality.of(context),
         text: TextSpan(
-          style: base.copyWith(color: _Pal.ink),
+          style: base.copyWith(color: SpPal.ink),
           children: [
             TextSpan(text: slide.titleLead),
             TextSpan(
               text: slide.titleAccent,
               style: const TextStyle(
                 fontWeight: FontWeight.w900,
-                color: _Pal.red,
+                color: SpPal.red,
               ),
             ),
           ],
@@ -609,14 +472,14 @@ class _SignInRow extends StatelessWidget {
         Flexible(
           child: Text(
             l10n.alreadyHaveAccount,
-            style: SpTypography.bodyMd.copyWith(color: _Pal.muted),
+            style: SpTypography.bodyMd.copyWith(color: SpPal.muted),
           ),
         ),
         const SizedBox(width: 4),
         TextButton(
           onPressed: onSignIn,
           style: TextButton.styleFrom(
-            foregroundColor: _Pal.red,
+            foregroundColor: SpPal.red,
             minimumSize: const Size(0, 32),
             padding: const EdgeInsets.symmetric(horizontal: 4),
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -625,9 +488,9 @@ class _SignInRow extends StatelessWidget {
             l10n.signIn,
             style: SpTypography.labelLg.copyWith(
               fontWeight: FontWeight.w800,
-              color: _Pal.red,
+              color: SpPal.red,
               decoration: TextDecoration.underline,
-              decorationColor: _Pal.red,
+              decorationColor: SpPal.red,
             ),
           ),
         ),
@@ -720,17 +583,17 @@ class _GetStartedButton extends StatelessWidget {
         borderRadius: radius,
         boxShadow: [
           BoxShadow(
-            color: _Pal.ink,
+            color: SpPal.ink,
             offset: Offset(isRtl ? -4 : 4, 4),
             blurRadius: 0,
           ),
         ],
       ),
       child: Material(
-        color: _Pal.green,
+        color: SpPal.green,
         shape: const RoundedRectangleBorder(
           borderRadius: radius,
-          side: BorderSide(color: _Pal.ink, width: 1.5),
+          side: BorderSide(color: SpPal.ink, width: 1.5),
         ),
         child: InkWell(
           borderRadius: radius,

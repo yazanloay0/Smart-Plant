@@ -35,7 +35,7 @@ ThemeData buildSpTheme() {
     useMaterial3: true,
     colorScheme: scheme,
     scaffoldBackgroundColor: SpColors.surface,
-    fontFamily: GoogleFonts.manrope().fontFamily,
+    fontFamily: GoogleFonts.ibmPlexSansArabic().fontFamily,
     splashFactory: InkSparkle.splashFactory,
     visualDensity: VisualDensity.standard,
     appBarTheme: AppBarTheme(

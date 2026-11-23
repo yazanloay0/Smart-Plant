@@ -1,30 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+/// IBM Plex Sans Arabic covers Arabic and Latin, so both languages share one
+/// typeface. No letter spacing: it breaks the joins between Arabic letters.
 abstract final class SpTypography {
-  static TextStyle _base(
-    double size,
-    double lineHeight,
-    FontWeight weight,
-    double letterSpacing,
-  ) {
-    return GoogleFonts.manrope(
+  static TextStyle _base(double size, double lineHeight, FontWeight weight) {
+    return GoogleFonts.ibmPlexSansArabic(
       fontSize: size,
       height: lineHeight / size,
       fontWeight: weight,
-      letterSpacing: letterSpacing,
     );
   }
 
-  static final TextStyle displayLg = _base(36, 44, FontWeight.w800, -1.08);
-  static final TextStyle headlineLg = _base(30, 38, FontWeight.w700, -0.60);
-  static final TextStyle headlineLgMobile =
-      _base(26, 34, FontWeight.w800, -0.52);
-  static final TextStyle headlineMd = _base(22, 30, FontWeight.w600, -0.22);
-  static final TextStyle titleMd = _base(18, 24, FontWeight.w600, 0);
-  static final TextStyle bodyLg = _base(16, 26, FontWeight.w400, 0);
-  static final TextStyle bodyMd = _base(14, 22, FontWeight.w400, 0);
-  static final TextStyle labelLg = _base(14, 20, FontWeight.w600, 0.14);
-  static final TextStyle labelMd = _base(12, 16, FontWeight.w600, 0.24);
-  static final TextStyle labelSm = _base(11, 14, FontWeight.w500, 0.33);
+  static final TextStyle displayLg = _base(34, 46, FontWeight.w700);
+  static final TextStyle headlineLg = _base(28, 40, FontWeight.w700);
+  static final TextStyle headlineLgMobile = _base(24, 36, FontWeight.w700);
+  static final TextStyle headlineMd = _base(20, 30, FontWeight.w600);
+  static final TextStyle titleMd = _base(17, 26, FontWeight.w600);
+  static final TextStyle bodyLg = _base(16, 27, FontWeight.w400);
+  static final TextStyle bodyMd = _base(14, 23, FontWeight.w400);
+  static final TextStyle labelLg = _base(14, 21, FontWeight.w500);
+  static final TextStyle labelMd = _base(12.5, 18, FontWeight.w500);
+  static final TextStyle labelSm = _base(11.5, 16, FontWeight.w400);
 }
