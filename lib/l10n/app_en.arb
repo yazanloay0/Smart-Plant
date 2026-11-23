@@ -1,6 +1,5 @@
 {
   "@@locale": "en",
-  
   "appName": "SmartPlant",
   "welcomeTitle": "Welcome to SmartPlant",
   "welcomeSubtitle": "Your smart companion for plant care",
@@ -23,58 +22,57 @@
   "cart": "Shopping Cart",
   "logout": "Log Out",
   "moisture": "Moisture",
-"light": "Light",
-"optimal": "Optimal",
-"refillSoon": "Refill soon",
-"luxUnit": "Lux",
-"alreadyHaveAccount": "Already have an account?",
-"slide1Lead": "Enjoy your life with ",
-"slide1Accent": "Plants",
-"slide1Moisture": "68% Optimal",
-"slide1Light": "1,850 Lux",
-"slide2Lead": "Never miss a ",
-"slide2Accent": "Watering",
-"slide2Moisture": "31% Refill soon",
-"slide2Light": "920 Lux",
-"slide3Lead": "Fresh greens, ",
-"slide3Accent": "Delivered",
-"slide3Moisture": "74% Optimal",
-"slide3Light": "2,100 Lux",
-"letsGetStarted": "Let's Get Started!",
-"emailAddress": "Email Address",
-"emailHint": "name@example.com",
-"password": "Password",
-"passwordHint": "Enter your password",
-"rememberMe": "Remember me",
-"forgotPassword": "Forgot Password?",
-"connectingGreenhouse": "Connecting to Greenhouse...",
-"welcomeElena": "Welcome, Elena!",
-"continueWithApple": "Continue with Apple",
-"continueWithGoogle": "Continue with Google",
-"or": "OR",
-"dontHaveAccount": "Don't have an account?",
-
-"forgotPasswordModule": "Forgot Password",
-"appleSignInModule": "Apple Sign-In",
-"googleSignInModule": "Google Sign-In",
-"joinGreenSide": "Join the green side",
-"signUpSubtitle": "Create your Smart Planet account and start growing today.",
-"fullName": "Full Name",
-"yourName": "Your name",
-"createPasswordHint": "Create a password (8+ characters)",
-"weakPassword": "Weak",
-"goodPassword": "Good",
-"strongPassword": "Strong",
-"agreeToThe": "I agree to the ",
-"termsOfService": "Terms of Service",
-"and": " and ",
-"privacyPolicy": "Privacy Policy",
-"growingAccount": "Growing your account...",
-"termsModule": "Terms of Service",
-"privacyModule": "Privacy Policy",
-"googleSignUpModule": "Google Sign-Up",
-"appleSignUpModule": "Apple Sign-Up",
-"yourPlantsHealthier": "Your plants, healthier.",
+  "light": "Light",
+  "optimal": "Optimal",
+  "refillSoon": "Refill soon",
+  "luxUnit": "Lux",
+  "alreadyHaveAccount": "Already have an account?",
+  "slide1Lead": "Enjoy your life with ",
+  "slide1Accent": "Plants",
+  "slide1Moisture": "68% Optimal",
+  "slide1Light": "1,850 Lux",
+  "slide2Lead": "Never miss a ",
+  "slide2Accent": "Watering",
+  "slide2Moisture": "31% Refill soon",
+  "slide2Light": "920 Lux",
+  "slide3Lead": "Fresh greens, ",
+  "slide3Accent": "Delivered",
+  "slide3Moisture": "74% Optimal",
+  "slide3Light": "2,100 Lux",
+  "letsGetStarted": "Let's Get Started!",
+  "emailAddress": "Email Address",
+  "emailHint": "name@example.com",
+  "password": "Password",
+  "passwordHint": "Enter your password",
+  "rememberMe": "Remember me",
+  "forgotPassword": "Forgot Password?",
+  "connectingGreenhouse": "Connecting to Greenhouse...",
+  "welcomeElena": "Welcome, Elena!",
+  "continueWithApple": "Continue with Apple",
+  "continueWithGoogle": "Continue with Google",
+  "or": "OR",
+  "dontHaveAccount": "Don't have an account?",
+  "forgotPasswordModule": "Forgot Password",
+  "appleSignInModule": "Apple Sign-In",
+  "googleSignInModule": "Google Sign-In",
+  "joinGreenSide": "Join the green side",
+  "signUpSubtitle": "Create your Smart Planet account and start growing today.",
+  "fullName": "Full Name",
+  "yourName": "Your name",
+  "createPasswordHint": "Create a password (8+ characters)",
+  "weakPassword": "Weak",
+  "goodPassword": "Good",
+  "strongPassword": "Strong",
+  "agreeToThe": "I agree to the ",
+  "termsOfService": "Terms of Service",
+  "and": " and ",
+  "privacyPolicy": "Privacy Policy",
+  "growingAccount": "Growing your account...",
+  "termsModule": "Terms of Service",
+  "privacyModule": "Privacy Policy",
+  "googleSignUpModule": "Google Sign-Up",
+  "appleSignUpModule": "Apple Sign-Up",
+  "yourPlantsHealthier": "Your plants, healthier.",
   "notifications": "Notifications",
   "shoppingCart": "Shopping cart",
   "goodMorningElena": "Good morning,\nElena",
@@ -128,5 +126,1200 @@
         "type": "String"
       }
     }
-  }
+  },
+  "storeCuratedMarketplace": "FROM LOCAL NURSERIES",
+  "storeFindYourPlant": "The store",
+  "storeScanPlant": "Scan a plant",
+  "storeScan": "Scan",
+  "storePhotoTo3d": "Photo to 3D",
+  "storeSearchHint": "Search plants, pots and care tools",
+  "storeAdvancedFilters": "Advanced filters",
+  "storeRefinedFiltering": "Refined filtering",
+  "storeCuratedCollections": "Curated collections",
+  "storeGridListView": "Grid / list view",
+  "storeCartCheckout": "Cart & checkout",
+  "storeSort": "Sort",
+  "storePopularity": "Popularity",
+  "storePrice": "Price",
+  "storeAll": "All",
+  "storeLight": "Light",
+  "storeAny": "Any",
+  "storeDifficulty": "Difficulty",
+  "storeEasy": "Easy",
+  "storeLimitedOffer": "Olive season",
+  "storeEndsSunday": "Until 31 December",
+  "storeSpringSale": "10% off every order",
+  "storeSpringSaleBody": "Use code OLIVE10 at checkout. Works on plants, pots and care products.",
+  "storeOffPlanters": "CODE OLIVE10",
+  "storeShopCurated": "See all offers",
+  "storeFeatured": "All products",
+  "storeGridView": "Grid view",
+  "storeView": "View",
+  "storeEmptyTitle": "Nothing in this category yet",
+  "storeEmptyBody": "Try another filter or clear the search.",
+  "storeViewInSpace": "View in your space",
+  "storeViewCart": "View Cart",
+  "catAllPlants": "All Plants",
+  "catIndoor": "Indoor",
+  "catLowLight": "Low Light",
+  "catPetFriendly": "Pet Friendly",
+  "catAirPurifying": "Air Purifying",
+  "catSucculents": "Succulents",
+  "catOutdoor": "Outdoor",
+  "catCeramics": "Ceramics",
+  "badgeBestSeller": "Best Seller",
+  "badgeStatement": "Statement",
+  "badgeEasyCare": "Easy Care",
+  "badgeLowWater": "Low Water",
+  "badgeCompact": "Compact",
+  "badgeOrganic": "Organic",
+  "badgeArtisan": "Artisan",
+  "storeCartCount": "{count, plural, =1{1 item in cart} other{{count} items in cart}}",
+  "@storeCartCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "storeCartTotal": "{total} total",
+  "@storeCartTotal": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "storeModuleStub": "{module} ships with its own feature module.",
+  "@storeModuleStub": {
+    "placeholders": {
+      "module": {
+        "type": "String"
+      }
+    }
+  },
+  "profileTitle": "My Profile",
+  "profileEyebrow": "YOUR ACCOUNT",
+  "profileName": "Your Name",
+  "profileEmail": "your.email@example.com",
+  "profileEdit": "Edit Profile",
+  "profilePlants": "Plants",
+  "profileOrders": "Orders",
+  "profileFavorites": "Favorites",
+  "profileMyAccount": "My Account",
+  "profileGeneral": "General",
+  "profileMyOrders": "My Orders",
+  "profileMyOrdersSub": "Track your orders",
+  "profileMyFavorites": "My Favorites",
+  "profileMyFavoritesSub": "Your favorite plants",
+  "profileMyAddresses": "My Addresses",
+  "profileMyAddressesSub": "Manage delivery addresses",
+  "profilePlantCare": "Plant Care",
+  "profilePlantCareSub": "Manage your plants",
+  "profileSettings": "Settings",
+  "profileSettingsSub": "App preferences",
+  "profileHelp": "Help & Support",
+  "profileHelpSub": "Get assistance",
+  "profileLogout": "Log Out",
+  "profileLogoutSub": "Sign out of your account",
+  "helpHeroTitle": "How can we help you?",
+  "helpHeroBody": "Find answers and learn how to get the best experience with SmartPlant.",
+  "helpFaq": "Frequently Asked Questions",
+  "helpQ1": "How do I diagnose a plant disease?",
+  "helpA1": "Open AI Plant Doctor, choose a clear photo of your plant, and tap Analyze Plant. The app will show possible conditions and care recommendations.",
+  "helpQ2": "How accurate is the AI diagnosis?",
+  "helpA2": "AI results are estimates based on the submitted image. Results may not always be correct, so check the plant carefully and consult a plant specialist if the problem persists.",
+  "helpQ3": "How can I find a product?",
+  "helpA3": "Open the store and browse product categories, or use search to find plants and gardening supplies.",
+  "helpQ4": "How do I place an order?",
+  "helpA4": "Add your chosen products to the cart and follow the checkout steps when ordering is available.",
+  "helpQ5": "How can I take a better plant photo?",
+  "helpA5": "Use good lighting, keep the affected leaves in focus, and avoid blurry or very dark photos.",
+  "helpMore": "Need More Help?",
+  "helpOrders": "Orders & Delivery",
+  "helpOrdersSub": "Help with purchases and delivery",
+  "helpOrdersBody": "For order or delivery questions, please contact the SmartPlant support team when support contact details are available.",
+  "helpDoctor": "AI Plant Doctor",
+  "helpDoctorSub": "Help with plant analysis",
+  "helpDoctorBody": "Choose a clear image of the plant and wait for the analysis to finish. AI results are suggestions, not guaranteed diagnoses.",
+  "helpReport": "Report a Problem",
+  "helpReportSub": "Troubleshoot app issues",
+  "helpReportBody": "If a feature is not working, try again with a stable internet connection. For AI analysis, the backend service must also be running.",
+  "helpTagline": "Helping you care for your plants.",
+  "gotIt": "Got it",
+  "gardenEyebrow": "MY GARDEN",
+  "gardenTitle": "My garden",
+  "gardenSubtitle": "Watering times and each plant's history.",
+  "gardenHeroTitle": "Growing something beautiful?",
+  "gardenHeroCount": "{count, plural, =0{Your garden is empty for now.} =1{You have 1 plant in your garden.} other{You have {count} plants in your garden.}}",
+  "@gardenHeroCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gardenHeroTip": "A little care goes a long way.",
+  "gardenAddPlant": "Add plant",
+  "gardenMyPlants": "My plants",
+  "gardenPlantsCount": "{count, plural, =1{1 plant} other{{count} plants}}",
+  "@gardenPlantsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gardenEmptyTitle": "Your garden is waiting!",
+  "gardenEmptyBody": "Add your first plant and start growing.",
+  "gardenAddFirst": "Add your first plant",
+  "gardenAddDialogTitle": "Add a new plant",
+  "gardenPlantName": "Plant name",
+  "gardenPlantNameHint": "e.g. My Rose",
+  "gardenPlantType": "Plant type",
+  "gardenPlantTypeHint": "e.g. Rose",
+  "gardenAdded": "Plant added successfully",
+  "gardenRemoveTitle": "Remove plant?",
+  "gardenRemoveBody": "Do you want to remove {name} from your garden?",
+  "@gardenRemoveBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gardenRemove": "Remove",
+  "gardenRemovePlant": "Remove plant",
+  "gardenRemoved": "{name} removed from your garden",
+  "@gardenRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gardenPlantOptions": "Plant options",
+  "gardenMyPlant": "My plant",
+  "gardenWaterIn": "{days, plural, =0{Water today} =1{Water tomorrow} other{Water in {days} days}}",
+  "@gardenWaterIn": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "gardenWaterUnset": "Set watering schedule",
+  "gardenLightIndirect": "Indirect light",
+  "gardenLightLowBright": "Low to bright light",
+  "gardenLightMedium": "Medium light",
+  "gardenLightUnknown": "Add light requirements",
+  "doctorPlantDoctor": "Plant Doctor",
+  "doctorAiAssistant": "AI Assistant",
+  "doctorAttachPhoto": "Attach a plant photo",
+  "doctorAddPhoto": "Add a plant photo",
+  "doctorTakePhoto": "Take a photo",
+  "doctorTakePhotoSub": "Capture a plant or leaf",
+  "doctorGallery": "Choose from gallery",
+  "doctorGallerySub": "Select a photo from your device",
+  "doctorEyebrow": "PLANT DOCTOR",
+  "doctorHeroTitle": "Photograph a leaf and we'll tell you what's wrong.",
+  "doctorHeroBody": "Or ask about watering, light and soil.",
+  "doctorAnalyzePhoto": "Analyze a plant photo",
+  "doctorHowHelp": "How can I help?",
+  "doctorChooseTopic": "Choose a topic to get started",
+  "doctorCheckProblem": "Check a plant problem",
+  "doctorCheckProblemSub": "Help identify possible leaf diseases",
+  "doctorWatering": "Watering advice",
+  "doctorWateringSub": "Ask how often to water your plants",
+  "doctorWateringQ": "How often should I water my plants?",
+  "doctorLight": "Light and placement",
+  "doctorLightSub": "Find the right light for your plant",
+  "doctorLightQ": "How can I choose the right light for my plant?",
+  "doctorDisclaimer": "AI suggestions are estimates. Check important plant health decisions against reliable gardening advice.",
+  "doctorChecking": "Checking your plant...",
+  "doctorSending": "Sending your message...",
+  "doctorPhotoAttached": "Photo attached",
+  "doctorRemovePhoto": "Remove photo",
+  "doctorAskHint": "Ask about your plant...",
+  "doctorFooter": "Smart Planet | AI-powered plant care",
+  "doctorSend": "Send",
+  "storeItemsCount": "{count, plural, =1{1 item} other{{count} items}}",
+  "@storeItemsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lightLow": "Low light",
+  "lightBright": "Bright light",
+  "difficultyEasy": "Easy",
+  "difficultyModerate": "Moderate",
+  "difficultyExpert": "Needs experience",
+  "badgeBrightLight": "Bright Light",
+  "badgePetFriendly": "Pet Friendly",
+  "badgePatioReady": "Patio Ready",
+  "cartTitle": "Your Cart",
+  "cartEyebrow": "SHOPPING BAG",
+  "cartEmptyTitle": "Your cart is empty",
+  "cartEmptyBody": "Browse the store and add the plants you love.",
+  "cartBrowse": "Browse the store",
+  "cartSubtotal": "Subtotal",
+  "cartDelivery": "Delivery",
+  "cartFree": "Free",
+  "cartTotal": "Total",
+  "cartFreeDeliveryHint": "Add {amount} more for free delivery",
+  "@cartFreeDeliveryHint": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "cartFreeDeliveryReached": "You get free delivery!",
+  "cartCheckout": "Checkout",
+  "cartRemove": "Remove",
+  "cartRemoved": "{name} removed from your cart",
+  "@cartRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cartSummary": "Order summary",
+  "checkoutTitle": "Checkout",
+  "checkoutEyebrow": "ALMOST THERE",
+  "checkoutAddress": "Delivery address",
+  "checkoutAddAddress": "Add an address",
+  "checkoutChange": "Manage",
+  "checkoutPayment": "Payment method",
+  "payCash": "Cash on delivery",
+  "payCashSub": "Pay the courier when your plants arrive",
+  "payCard": "Card on delivery",
+  "payCardSub": "The courier brings a card machine",
+  "checkoutItems": "Items",
+  "checkoutPlace": "Place order",
+  "checkoutNeedAddress": "Add a delivery address first",
+  "orderPlacedTitle": "Order placed!",
+  "orderPlacedBody": "Order {id} is being prepared. We will let you know when it ships.",
+  "@orderPlacedBody": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "orderPlacedView": "View my orders",
+  "orderPlacedContinue": "Keep shopping",
+  "productCare": "Care guide",
+  "productLight": "Light",
+  "productWater": "Watering",
+  "productWaterEvery": "{days, plural, =1{Every day} other{Every {days} days}}",
+  "@productWaterEvery": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "productDifficulty": "Care level",
+  "productPets": "Pets",
+  "productPetSafe": "Safe",
+  "productPetToxic": "Keep away",
+  "productAbout": "About",
+  "productAddToCart": "Add to cart",
+  "productAdded": "{name} added to your cart",
+  "@productAdded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "productViewInSpace": "View in your space",
+  "productReviews": "{count} reviews",
+  "@productReviews": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "productNotFound": "This product is no longer available.",
+  "productYouMayLike": "You may also like",
+  "productInCart": "{count} in cart",
+  "@productInCart": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ordersTitle": "My Orders",
+  "ordersEyebrow": "ORDER HISTORY",
+  "ordersEmptyTitle": "No orders yet",
+  "ordersEmptyBody": "Your orders will show up here.",
+  "orderNumber": "Order {id}",
+  "@orderNumber": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "orderItemsCount": "{count, plural, =1{1 item} other{{count} items}}",
+  "@orderItemsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "statusProcessing": "Preparing",
+  "statusShipped": "On the way",
+  "statusDelivered": "Delivered",
+  "statusCancelled": "Cancelled",
+  "orderCancel": "Cancel order",
+  "orderCancelled": "Order {id} was cancelled",
+  "@orderCancelled": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "orderReorder": "Order again",
+  "orderReordered": "Items added to your cart",
+  "orderPlacedOn": "Placed on {date}",
+  "@orderPlacedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "orderTrackPlaced": "Placed",
+  "favoritesTitle": "My Favorites",
+  "favoritesEyebrow": "SAVED FOR LATER",
+  "favoritesEmptyTitle": "No favorites yet",
+  "favoritesEmptyBody": "Tap the heart on any plant to save it here.",
+  "favoritesRemove": "Remove from favorites",
+  "addressesTitle": "My Addresses",
+  "addressesEyebrow": "DELIVERY",
+  "addressesEmptyTitle": "No addresses yet",
+  "addressesEmptyBody": "Add where we should deliver your plants.",
+  "addressAdd": "Add address",
+  "addressDefault": "Default",
+  "addressMakeDefault": "Make default",
+  "addressDelete": "Delete",
+  "addressLabel": "Label",
+  "addressLabelHint": "Home, Work...",
+  "addressCity": "City",
+  "addressCityHint": "e.g. Nablus",
+  "addressStreet": "Street and building",
+  "addressStreetHint": "e.g. Rafidia St. 14",
+  "addressPhone": "Phone",
+  "addressSave": "Save address",
+  "addressSaved": "Address saved",
+  "addressFillAll": "Please fill in every field",
+  "settingsTitle": "Settings",
+  "settingsEyebrow": "PREFERENCES",
+  "settingsNotifications": "Notifications",
+  "settingsWatering": "Watering reminders",
+  "settingsWateringSub": "Remind me when a plant needs water",
+  "settingsOrders": "Order updates",
+  "settingsOrdersSub": "When an order ships or arrives",
+  "settingsOffers": "Offers and news",
+  "settingsOffersSub": "Seasonal sales and new plants",
+  "settingsUnits": "Units",
+  "settingsTemperature": "Temperature",
+  "settingsAbout": "About",
+  "settingsVersion": "Version {version}",
+  "@settingsVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "editProfileTitle": "Edit Profile",
+  "editProfileName": "Full name",
+  "editProfileEmail": "Email",
+  "editProfilePhone": "Phone",
+  "editProfileCity": "City",
+  "editProfileSave": "Save changes",
+  "editProfileSaved": "Profile updated",
+  "editProfileNameRequired": "Name can't be empty",
+  "notificationsTitle": "Notifications",
+  "notificationsEyebrow": "WHAT'S NEW",
+  "notificationsEmptyTitle": "You're all caught up",
+  "notificationsEmptyBody": "Watering reminders and order updates will appear here.",
+  "notifWaterTitle": "{name} is thirsty",
+  "@notifWaterTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "notifWaterBody": "{days, plural, =0{Water it today.} =1{It was due yesterday.} other{It was due {days} days ago.}}",
+  "@notifWaterBody": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "notifWaterSoonTitle": "Water {name} tomorrow",
+  "@notifWaterSoonTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "notifWaterSoonBody": "Get the watering can ready.",
+  "notifOrderTitle": "Order {id}",
+  "@notifOrderTitle": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "notifTipTitle": "This month in the garden",
+  "notifMarkRead": "Mark all as read",
+  "notifWaterNow": "Watered",
+  "plantWaterNow": "I watered it",
+  "plantWatered": "{name} watered. Next time in {days} days.",
+  "@plantWatered": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "plantSchedule": "Watering schedule",
+  "plantLastWatered": "Last watered",
+  "plantNever": "Not yet",
+  "plantNext": "Next watering",
+  "plantOverdue": "{days, plural, =1{1 day late} other{{days} days late}}",
+  "@plantOverdue": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "plantToday": "Today",
+  "plantTomorrow": "Tomorrow",
+  "plantInDays": "In {days} days",
+  "@plantInDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "plantEvery": "Water every",
+  "plantDays": "days",
+  "plantHistory": "History",
+  "plantHistoryEmpty": "Nothing logged yet.",
+  "plantEventWatered": "Watered",
+  "plantEventDiagnosis": "AI check-up",
+  "plantEventNote": "Note",
+  "plantAddNote": "Add note",
+  "plantNoteHint": "New leaf, repotted, moved to the window...",
+  "plantCheckWithDoctor": "Check with AI doctor",
+  "plantNotFound": "This plant is no longer in your garden.",
+  "plantDetails": "Details",
+  "gardenDueToday": "{count, plural, =1{1 plant needs water today} other{{count} plants need water today}}",
+  "@gardenDueToday": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gardenAllWatered": "Everything is watered",
+  "gardenWaterEvery": "Water every (days)",
+  "localTitle": "Plants of Our Land",
+  "localEyebrow": "FROM PALESTINE",
+  "localSubtitle": "Plants that grow in our hills, gardens and kitchens, and how to grow them at home.",
+  "localSeeAll": "See all",
+  "localUses": "Uses",
+  "localHowToGrow": "How to grow",
+  "localPlantSeason": "Best time to plant",
+  "localAddToGarden": "Add to my garden",
+  "localAdded": "{name} added to your garden",
+  "@localAdded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "localBuy": "Buy in store",
+  "seasonTitle": "Planting Calendar",
+  "seasonEyebrow": "MONTH BY MONTH",
+  "seasonSubtitle": "What to plant and how to care for your garden through the year, for our local climate.",
+  "seasonThisMonth": "This month",
+  "seasonPlant": "Plant now",
+  "seasonCare": "Care tip",
+  "seasonOpen": "Open calendar",
+  "homeNotifications": "Notifications",
+  "doctorAnalyzeRequest": "Please analyze this plant and check its health.",
+  "doctorReportTitle": "Plant health check",
+  "doctorNotPlant": "I couldn't confidently recognise a plant in this photo. Please upload a clear photo of the plant or its leaves.",
+  "doctorHealthy": "The plant looks healthy.",
+  "doctorUnhealthy": "The plant may have a health problem.",
+  "doctorConfidence": "Confidence: {value}%",
+  "@doctorConfidence": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "doctorPossible": "Possible problems",
+  "doctorNoDisease": "No specific disease was identified.",
+  "doctorNoDetails": "The photo was analysed but there weren't enough details for a specific assessment.",
+  "doctorBiological": "Natural treatment",
+  "doctorChemical": "Chemical treatment",
+  "doctorPrevention": "Prevention",
+  "doctorNote": "This is an AI estimate, not a definitive diagnosis. Check the plant and its conditions before treating it.",
+  "doctorSaveToPlant": "Save to my plant",
+  "doctorChoosePlant": "Which plant is this?",
+  "doctorSaved": "Saved to {name}'s history",
+  "@doctorSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "doctorSuggestedProduct": "Suggested treatment",
+  "doctorView": "View",
+  "doctorErrPick": "Couldn't open the photo. Please try again.",
+  "doctorErrNoImage": "Please choose a photo first.",
+  "doctorErrFormat": "Unsupported photo type. Please use JPG, PNG or WEBP.",
+  "doctorErrConnect": "Couldn't reach the plant doctor service. Make sure the server is running.",
+  "doctorErrTimeout": "The request took too long. Please try again.",
+  "doctorErrUnexpected": "The service sent an unexpected reply.",
+  "doctorErrEmpty": "The assistant didn't reply. Please try again.",
+  "doctorErrServer": "The service returned an error.",
+  "doctorErrUnknown": "Sorry, something went wrong.",
+  "specAgronomist": "Agricultural engineer",
+  "specPathologist": "Plant doctor",
+  "specLandscaper": "Landscape engineer",
+  "specIrrigation": "Irrigation technician",
+  "specGardener": "Gardener / tree technician",
+  "expertsTitle": "Engineers",
+  "expertsEyebrow": "ASK THE ENGINEER",
+  "expertsSubtitle": "Chat with an agricultural engineer or book a visit.",
+  "expertsAll": "All",
+  "expertsEmpty": "No engineers yet.",
+  "expertYears": "{count} years experience",
+  "@expertYears": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "expertAvailable": "Available",
+  "expertBusy": "Busy",
+  "expertServices": "Services",
+  "expertAbout": "About",
+  "expertChat": "Start a chat",
+  "expertContinueChat": "Continue chat",
+  "expertReviews": "{count} reviews",
+  "@expertReviews": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "expertsHomeTitle": "Need an engineer?",
+  "expertsHomeBody": "Chat with our agricultural engineer about any plant problem.",
+  "expertsSeeAll": "Contact the engineer",
+  "expertSuggested": "The engineer can help with this",
+  "chatsTitle": "Messages",
+  "chatsEyebrow": "CONVERSATIONS",
+  "chatsEmptyTitle": "No conversations yet",
+  "chatsEmptyBody": "Start a chat from the engineer's page.",
+  "chatHint": "Write a message...",
+  "chatSend": "Send",
+  "chatAdmin": "Admin",
+  "chatYou": "You",
+  "chatStart": "Say hello and describe your plant's problem.",
+  "chatAskAi": "Ask AI to draft",
+  "chatDrafting": "Writing a draft...",
+  "chatNoThread": "This conversation no longer exists.",
+  "expertDashTitle": "Engineer dashboard",
+  "expertDashHello": "Welcome, {name}",
+  "@expertDashHello": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "expertDashAvailable": "Available for new chats",
+  "expertDashAvailableSub": "Turn off when you're busy; users will see you as busy.",
+  "expertDashUnread": "Unread",
+  "expertDashChats": "Conversations",
+  "expertDashRating": "Rating",
+  "expertDashInbox": "Inbox",
+  "expertDashProfile": "My public profile",
+  "profileLogoutShort": "Log out",
+  "expertPending": "Your account is waiting for admin approval.",
+  "adminTitle": "Admin panel",
+  "adminEyebrow": "SMARTPLANET ADMIN",
+  "adminDashboard": "Dashboard",
+  "adminProducts": "Products",
+  "adminOrders": "Orders",
+  "adminCustomers": "Customers",
+  "adminExperts": "Engineers",
+  "adminMessages": "Messages",
+  "adminSettings": "Settings",
+  "adminRevenue": "Revenue",
+  "adminRevenueSub": "From delivered orders",
+  "adminOpenOrders": "Open orders",
+  "adminLowStock": "Low stock",
+  "adminPendingExperts": "Waiting approval",
+  "adminRecentOrders": "Recent orders",
+  "adminViewAll": "View all",
+  "adminNeedsAttention": "Needs attention",
+  "adminLowStockItem": "{name}: only {count} left",
+  "@adminLowStockItem": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adminAddProduct": "Add product",
+  "adminEditProduct": "Edit product",
+  "adminDeleteProduct": "Delete product",
+  "adminDeleteConfirm": "Delete {name}? This can't be undone.",
+  "@adminDeleteConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "adminProductName": "Product name",
+  "adminProductNursery": "Nursery / brand",
+  "adminProductPrice": "Price ($)",
+  "adminProductStock": "Stock",
+  "adminProductDescEn": "Description (English)",
+  "adminProductDescAr": "Description (Arabic)",
+  "adminSave": "Save",
+  "adminSaved": "Saved",
+  "adminDeleted": "Deleted",
+  "adminInvalidProduct": "Enter a name, a price and a stock number",
+  "adminStockLabel": "Stock: {count}",
+  "@adminStockLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adminSearchProducts": "Search products",
+  "adminOrderCustomer": "Customer",
+  "adminSetStatus": "Change status",
+  "adminStatusChanged": "Order {id}: {status}",
+  "@adminStatusChanged": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "adminFilterAll": "All",
+  "adminCustomerOrders": "{count, plural, =0{No orders} =1{1 order} other{{count} orders}}",
+  "@adminCustomerOrders": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adminActive": "Active",
+  "adminBlocked": "Blocked",
+  "adminBlock": "Block",
+  "adminUnblock": "Unblock",
+  "adminApprove": "Approve",
+  "adminHide": "Hide",
+  "adminApproved": "Approved",
+  "adminPending": "Pending",
+  "adminMessageExpert": "Message",
+  "adminLoginAs": "The engineer signs in with password {password}",
+  "@adminLoginAs": {
+    "placeholders": {
+      "password": {
+        "type": "String"
+      }
+    }
+  },
+  "adminAccount": "Admin account",
+  "adminStoreSettings": "Store settings",
+  "adminFreeDelivery": "Free delivery from {amount}",
+  "@adminFreeDelivery": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "adminDeliveryFee": "Delivery fee {amount}",
+  "@adminDeliveryFee": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "adminOpenStore": "Open the customer app",
+  "aiAskTitle": "Plant questions",
+  "aiAskEyebrow": "SMART ASSISTANT",
+  "aiAskIntro": "Ask about your plants. Answers take your garden, cart and this page into account.",
+  "aiAskHint": "Ask about your plants...",
+  "aiAskButton": "Ask",
+  "aiThinking": "Writing an answer...",
+  "aiQuickToday": "What should I do today?",
+  "aiQuickWhich": "Which plant suits my home?",
+  "aiQuickYellow": "Why are my leaves turning yellow?",
+  "aiQuickGift": "Suggest a plant as a gift",
+  "aiErrorOffline": "The assistant is offline right now. Make sure the SmartPlant server is running, or talk to the engineer.",
+  "aiTalkToExpert": "Talk to {name}",
+  "@aiTalkToExpert": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "aiClear": "New conversation",
+  "expertNewChat": "New message",
+  "expertChooseRecipient": "Who do you want to message?",
+  "expertCustomers": "Customers",
+  "chatStartExpert": "Write the first message.",
+  "mapWarehouse": "SmartPlanet warehouse",
+  "mapCustomer": "Customer",
+  "mapCourier": "Courier",
+  "mapAttribution": "© OpenStreetMap",
+  "etaMinutes": "{count, plural, =0{Arriving now} =1{1 min away} other{{count} min away}}",
+  "@etaMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "distanceKm": "{value} km",
+  "@distanceKm": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "statusAssigned": "Ready for pickup",
+  "trackTitle": "Track your order",
+  "trackCourier": "Your courier",
+  "trackWaiting": "We're preparing your order. A courier will be assigned soon.",
+  "trackAssigned": "{name} will pick up your order from the warehouse.",
+  "@trackAssigned": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "trackOnTheWay": "{name} is on the way.",
+  "@trackOnTheWay": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "trackArrived": "{name} has arrived.",
+  "@trackArrived": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "trackDelivered": "Delivered on {date}",
+  "@trackDelivered": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "callCourier": "Call",
+  "orderTrack": "Track",
+  "courierTitle": "Delivery",
+  "courierHello": "Hello, {name}",
+  "@courierHello": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "courierOnShift": "On shift",
+  "courierOnShiftSub": "Turn off when you finish; the admin won't assign you new orders.",
+  "courierToPickUp": "To pick up",
+  "courierOnRoad": "On the road",
+  "courierDeliveredToday": "Delivered",
+  "courierMyDeliveries": "My deliveries",
+  "courierNoDeliveries": "No deliveries right now. New orders from the admin will appear here.",
+  "courierPickUp": "Picked up from warehouse",
+  "courierDeliver": "Delivered to customer",
+  "courierPickedUp": "Order {id} is on the way",
+  "@courierPickedUp": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "courierDone": "Order {id} delivered",
+  "@courierDone": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "courierCollect": "Collect {amount} cash",
+  "@courierCollect": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "courierCardPaid": "Card on delivery: {amount}",
+  "@courierCardPaid": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "courierZone": "Zone: {zone}",
+  "@courierZone": {
+    "placeholders": {
+      "zone": {
+        "type": "String"
+      }
+    }
+  },
+  "courierHistory": "Delivered",
+  "courierRoute": "Route",
+  "adminDelivery": "Delivery",
+  "adminCompanies": "Companies",
+  "adminCouriers": "Delivery team",
+  "adminLiveMap": "Live map",
+  "adminAssign": "Assign courier",
+  "adminAssignTo": "Assign to {name}",
+  "@adminAssignTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "adminSuggested": "Suggested for {city}",
+  "@adminSuggested": {
+    "placeholders": {
+      "city": {
+        "type": "String"
+      }
+    }
+  },
+  "adminUnassign": "Remove courier",
+  "adminAssigned": "{id} assigned to {name}",
+  "@adminAssigned": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "adminNeedsCourier": "Need a courier",
+  "adminOffShift": "Off shift",
+  "adminActiveDeliveries": "{count, plural, =0{No active deliveries} =1{1 active delivery} other{{count} active deliveries}}",
+  "@adminActiveDeliveries": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adminCourierPassword": "Couriers sign in with password {password}",
+  "@adminCourierPassword": {
+    "placeholders": {
+      "password": {
+        "type": "String"
+      }
+    }
+  },
+  "adminPendingProducts": "Products waiting for approval",
+  "adminNoPendingProducts": "No products waiting.",
+  "adminReject": "Reject",
+  "adminCompanyPassword": "Companies sign in with password {password}",
+  "@adminCompanyPassword": {
+    "placeholders": {
+      "password": {
+        "type": "String"
+      }
+    }
+  },
+  "adminCompanyProducts": "{count, plural, =0{No products} =1{1 product} other{{count} products}}",
+  "@adminCompanyProducts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adminByCompany": "By {name}",
+  "@adminByCompany": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "adminSignedInAs": "Signed in as {name}",
+  "@adminSignedInAs": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "vendorTitle": "Company portal",
+  "vendorHello": "{name}",
+  "@vendorHello": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "vendorPending": "Your company is waiting for SmartPlanet's approval. You can add products once an admin approves you.",
+  "vendorProducts": "Our products",
+  "vendorLive": "Live",
+  "vendorWaiting": "Waiting for approval",
+  "vendorSold": "Units sold",
+  "vendorRevenue": "Sales",
+  "vendorLowStock": "Low stock",
+  "vendorOrders": "Orders with our products",
+  "vendorNoOrders": "No orders yet.",
+  "vendorNoProducts": "Add your first product; it goes live after approval.",
+  "vendorAdded": "Sent to SmartPlanet for approval",
+  "vendorSellTitle": "Sell on SmartPlanet",
+  "vendorSellBody": "Nurseries, potteries and suppliers: list your products in the SmartPlanet store.",
+  "vendorRegister": "Register your company",
+  "vendorCompanyName": "Company name",
+  "vendorContact": "Contact person",
+  "vendorEmail": "Company email",
+  "vendorCity": "City",
+  "vendorPhone": "Phone",
+  "vendorSubmit": "Send request",
+  "vendorRequestSent": "Request sent. Sign in with {email} and password {password} to follow it.",
+  "@vendorRequestSent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      },
+      "password": {
+        "type": "String"
+      }
+    }
+  },
+  "vendorEmailTaken": "This email is already registered",
+  "vendorFillAll": "Please fill in every field with a valid email",
+  "vendorJoinLink": "Are you a company? Sell on SmartPlanet",
+  "addressPickOnMap": "Tap the map to set the exact location",
+  "addressPinSet": "Location set",
+  "reviewsTitle": "Reviews",
+  "reviewComment": "Your review",
+  "reviewCommentHint": "What went well, what didn't...",
+  "reviewSubmit": "Post review",
+  "reviewNeedText": "Write a few words first",
+  "reviewThanks": "Thanks, your review is up",
+  "reviewWrite": "Write a review",
+  "reviewWriteFor": "Your review of {name}",
+  "@reviewWriteFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewsNone": "No reviews yet.",
+  "reviewOnlyBuyers": "Only customers who received this product can review it.",
+  "rateExpert": "Rate",
+  "rateExpertTitle": "How was your chat with {name}?",
+  "@rateExpertTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "briefButton": "Customer brief",
+  "briefTitle": "About {name}",
+  "@briefTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "briefLoading": "Reading the conversation and plant history...",
+  "aiServerDown": "Couldn't reach the SmartPlant server. Make sure it's running and try again.",
+  "chatSendPhoto": "Send a photo",
+  "chatPhoto": "Photo",
+  "visitBook": "Book a visit",
+  "visitTitle": "Book a visit",
+  "visitSubtitle": "{name} will come to check your plants on site.",
+  "@visitSubtitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "visitDay": "Day",
+  "visitTime": "Time",
+  "visitWhere": "Where",
+  "visitNote": "What should he look at?",
+  "visitNoteHint": "e.g. the lemon tree's leaves are curling",
+  "visitSubmit": "Send booking request",
+  "visitPickAll": "Pick a time and an address",
+  "visitSent": "Request sent. You'll see the reply under My visits.",
+  "visitsTitle": "My visits",
+  "visitsSub": "Engineer visits you booked",
+  "visitsEmpty": "No visits yet.",
+  "visitRequests": "Visit requests",
+  "visitPending": "Waiting",
+  "visitAccepted": "Confirmed",
+  "visitDeclined": "Declined",
+  "visitDone": "Done",
+  "visitAccept": "Accept",
+  "visitDecline": "Decline",
+  "visitMarkDone": "Mark as done",
+  "vendorAddPhoto": "Add product photo",
+  "vendorDescription": "Description",
+  "vendorDraft": "Write it for me",
+  "vendorNameFirst": "Type the product name first",
+  "statementTitle": "Account statement",
+  "statementMonth": "Month",
+  "statementSales": "Sales",
+  "statementCommission": "Fee {value}%",
+  "@statementCommission": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "statementNet": "You get",
+  "statementEmpty": "No delivered sales yet.",
+  "statementPending": "{amount} in orders not delivered yet",
+  "@statementPending": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "adminCommission": "fee earned {amount}",
+  "@adminCommission": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "couponHint": "Discount code",
+  "couponApply": "Apply",
+  "couponRemove": "Remove code",
+  "couponInvalid": "This code isn't valid",
+  "couponMin": "This code needs an order over {amount}",
+  "@couponMin": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "couponDiscount": "Discount ({code})",
+  "@couponDiscount": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "couponApplied": "Code {code} added to your cart",
+  "@couponApplied": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "offersSee": "Offers",
+  "offersTitle": "Offers",
+  "offersSubtitle": "Current discount codes. Add one to your cart before checkout.",
+  "offerUntil": "Until {date}",
+  "@offerUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "offerUse": "Use it",
+  "notifOfferTitle": "Offer: {code}",
+  "@notifOfferTitle": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "planTitle": "This week",
+  "planEmpty": "Get a day-by-day plan for this plant based on its watering schedule, light and notes.",
+  "planMake": "Make this week's plan",
+  "planRefresh": "Make it again",
+  "planLoading": "Writing the plan..."
 }

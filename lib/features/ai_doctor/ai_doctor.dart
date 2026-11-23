@@ -1,11 +1,35 @@
-import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 import 'dart:typed_data';
 
-import '../../../../core/theme/app_colors.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
+
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/sp_brand_mark.dart';
 import '../../../../core/widgets/sp_language_button.dart';
+import '../../../../core/widgets/sp_tatreez.dart';
+import '../../../../core/router/app_router.dart';
+import '../../../../core/widgets/sp_rich_reply.dart';
+import '../../../../core/widgets/sp_sub_page.dart';
+import '../../l10n/generated/app_localizations.dart';
+import '../experts/application/experts_controller.dart';
+import '../experts/experts_widgets.dart';
+import '../my_garden/my_garden_controller.dart';
+import '../store/application/store_controller.dart';
 import 'ai_doctor_controller.dart';
+
+String doctorErrorText(AppLocalizations l10n, DoctorError e) => switch (e) {
+      DoctorError.pickFailed => l10n.doctorErrPick,
+      DoctorError.noImage => l10n.doctorErrNoImage,
+      DoctorError.unsupportedFormat => l10n.doctorErrFormat,
+      DoctorError.cannotConnect => l10n.doctorErrConnect,
+      DoctorError.timeout => l10n.doctorErrTimeout,
+      DoctorError.unexpectedResponse => l10n.doctorErrUnexpected,
+      DoctorError.emptyReply => l10n.doctorErrEmpty,
+      DoctorError.serverError => l10n.doctorErrServer,
+      DoctorError.unknown => l10n.doctorErrUnknown,
+    };
 
 class AiDoctorScreen extends StatefulWidget {
   const AiDoctorScreen({super.key});
@@ -20,14 +44,7 @@ class _AiDoctorScreenState extends State<AiDoctorScreen> {
   final TextEditingController _textController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
 
-  static const Color _pageBg = SpColors.surface;
-  static const Color _green = SpColors.primary;
-  static const Color _softGreen = SpColors.primaryFixed;
-  static const Color _ink = SpColors.onSurface;
-  static const Color _muted = SpColors.outline;
-  static const Color _border = SpColors.hairline;
-
-  static const String _logoAsset = 'assets/images/logo_smart_planet.png';
+  bool get _busy => _controller.isAnalyzing || _controller.isSendingMessage;
 
   @override
   void initState() {
@@ -65,52 +82,47 @@ class _AiDoctorScreenState extends State<AiDoctorScreen> {
   }
 
   Future<void> _showImageOptions() async {
+    final l10n = AppLocalizations.of(context)!;
+
     await showModalBottomSheet<void>(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: SpPal.paper,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(26),
-        ),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        side: BorderSide(color: Color(0x4D201B16)),
       ),
       builder: (sheetContext) {
         return SafeArea(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
             child: Column(
               mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: _border,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-                const SizedBox(height: 22),
-                Text(
-                  'Add a plant photo',
-                  style: SpTypography.titleMd.copyWith(
-                    color: _ink,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
+                const SpTatreezBand.subtle(cell: 2),
                 const SizedBox(height: 16),
-                _imageOption(
+                Text(
+                  l10n.doctorAddPhoto,
+                  style: SpTypography.titleMd.copyWith(
+                    color: SpPal.ink,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                _OptionCard(
                   icon: Icons.camera_alt_outlined,
-                  title: 'Take a photo',
-                  subtitle: 'Capture a plant or leaf',
+                  title: l10n.doctorTakePhoto,
+                  subtitle: l10n.doctorTakePhotoSub,
                   onTap: () {
                     Navigator.pop(sheetContext);
                     _controller.pickImage(ImageSource.camera);
                   },
                 ),
-                const SizedBox(height: 10),
-                _imageOption(
+                const SizedBox(height: 12),
+                _OptionCard(
                   icon: Icons.photo_library_outlined,
-                  title: 'Choose from gallery',
-                  subtitle: 'Select a photo from your device',
+                  title: l10n.doctorGallery,
+                  subtitle: l10n.doctorGallerySub,
                   onTap: () {
                     Navigator.pop(sheetContext);
                     _controller.pickImage(ImageSource.gallery);
@@ -124,51 +136,8 @@ class _AiDoctorScreenState extends State<AiDoctorScreen> {
     );
   }
 
-  Widget _imageOption({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required VoidCallback onTap,
-  }) {
-    return ListTile(
-      onTap: onTap,
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 5,
-      ),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(17),
-        side: const BorderSide(color: _border),
-      ),
-      leading: Container(
-        width: 46,
-        height: 46,
-        decoration: BoxDecoration(
-          color: _softGreen,
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Icon(icon, color: _green),
-      ),
-      title: Text(
-        title,
-        style: SpTypography.bodyMd.copyWith(
-          color: _ink,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-      subtitle: Text(
-        subtitle,
-        style: SpTypography.labelSm.copyWith(color: _muted),
-      ),
-      trailing: const Icon(
-        Icons.chevron_right,
-        color: _muted,
-      ),
-    );
-  }
-
   Future<void> _sendMessage() async {
-    if (_controller.isAnalyzing || _controller.isSendingMessage) return;
+    if (_busy) return;
 
     if (_controller.selectedImage != null) {
       FocusScope.of(context).unfocus();
@@ -196,8 +165,8 @@ class _AiDoctorScreenState extends State<AiDoctorScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      color: _pageBg,
+    return ColoredBox(
+      color: SpPal.paper,
       child: SafeArea(
         bottom: false,
         child: Column(
@@ -207,10 +176,18 @@ class _AiDoctorScreenState extends State<AiDoctorScreen> {
               child:
                   _controller.messages.isEmpty ? _buildWelcome() : _buildChat(),
             ),
-            if (_controller.isAnalyzing) _buildLoading(),
-            if (_controller.isSendingMessage) _buildSendingMessage(),
-            if (_controller.errorMessage != null)
-              _buildError(_controller.errorMessage!),
+            if (_controller.isAnalyzing)
+              _buildStatus(AppLocalizations.of(context)!.doctorChecking),
+            if (_controller.isSendingMessage)
+              _buildStatus(AppLocalizations.of(context)!.doctorSending),
+            if (_controller.error == DoctorError.pickFailed ||
+                _controller.error == DoctorError.noImage)
+              _buildError(
+                doctorErrorText(
+                  AppLocalizations.of(context)!,
+                  _controller.error!,
+                ),
+              ),
             _buildComposer(),
           ],
         ),
@@ -219,366 +196,120 @@ class _AiDoctorScreenState extends State<AiDoctorScreen> {
   }
 
   Widget _buildHeader() {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(18, 12, 14, 14),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(
-          bottom: BorderSide(color: _border),
-        ),
-      ),
-      child: Row(
-        children: [
-          Image.asset(
-            _logoAsset,
-            width: 42,
-            height: 42,
-            fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) {
-              return Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: _softGreen,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: const Icon(
-                  Icons.local_florist_rounded,
-                  color: _green,
-                  size: 25,
-                ),
-              );
-            },
-          ),
-          const SizedBox(width: 11),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Smart Planet',
-                  style: SpTypography.titleMd.copyWith(
-                    color: _green,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.eco_outlined,
-                      size: 13,
-                      color: _muted,
-                    ),
-                    const SizedBox(width: 4),
-                    Flexible(
-                      child: Text(
-                        'Plant Doctor',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: SpTypography.labelSm.copyWith(
-                          color: _muted,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 7),
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: const BoxDecoration(
-                        color: SpColors.onHeroMuted,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Flexible(
-                      child: Text(
-                        'AI Assistant',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: SpTypography.labelSm.copyWith(
-                          color: _green,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SpLanguageButton(),
-          _headerButton(
-            icon: Icons.add_photo_alternate_outlined,
-            tooltip: 'Attach a plant photo',
-            onTap: _showImageOptions,
-          ),
-        ],
-      ),
-    );
-  }
+    final l10n = AppLocalizations.of(context)!;
+    final wide = MediaQuery.sizeOf(context).width >= 800;
 
-  Widget _headerButton({
-    required IconData icon,
-    required String tooltip,
-    required VoidCallback onTap,
-  }) {
-    return Material(
-      color: _pageBg,
-      shape: const CircleBorder(
-        side: BorderSide(color: _border),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        customBorder: const CircleBorder(),
-        child: SizedBox(
-          width: 42,
-          height: 42,
-          child: Tooltip(
-            message: tooltip,
-            child: Icon(icon, color: _green, size: 21),
-          ),
+    return Column(
+      children: [
+        const Padding(
+          padding: EdgeInsets.fromLTRB(20, 8, 20, 0),
+          child:
+              SpTatreezBand.subtle(cell: 2.5, pattern: SpTatreezPattern.flower),
         ),
-      ),
-    );
-  }
-
-  Widget _buildWelcome() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 26, 20, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(22),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [SpColors.heroStart, SpColors.heroEnd],
-              ),
-              borderRadius: BorderRadius.circular(24),
-              boxShadow: const [
-                BoxShadow(
-                  color: SpColors.softShadow,
-                  blurRadius: 18,
-                  offset: Offset(0, 8),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.auto_awesome,
-                        color: SpColors.onHeroMuted,
-                        size: 14,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        'YOUR PLANT CARE ASSISTANT',
-                        style: SpTypography.labelSm.copyWith(
-                          color: SpColors.onHeroMuted,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Text(
-                  'Let’s help your\nplants thrive.',
-                  style: SpTypography.headlineMd.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                    height: 1.2,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  'Ask questions about plant care or upload a leaf '
-                  'photo to check for possible problems.',
-                  style: SpTypography.bodyMd.copyWith(
-                    color: SpColors.onHeroMuted,
-                    height: 1.6,
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Material(
-                  color: SpColors.surfaceContainerLowest,
-                  borderRadius: BorderRadius.circular(14),
-                  child: InkWell(
-                    onTap: _showImageOptions,
-                    borderRadius: BorderRadius.circular(14),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 15,
-                        vertical: 11,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.document_scanner_outlined,
-                            color: _green,
-                            size: 18,
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            'Analyze a plant photo',
-                            style: SpTypography.labelMd.copyWith(
-                              color: _green,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          const SizedBox(width: 5),
-                          const Icon(
-                            Icons.arrow_forward,
-                            size: 15,
-                            color: _green,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 27),
-          Text(
-            'How can I help?',
-            style: SpTypography.titleMd.copyWith(
-              color: _ink,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Choose a topic to get started',
-            style: SpTypography.bodyMd.copyWith(color: _muted),
-          ),
-          const SizedBox(height: 15),
-          _suggestionCard(
-            icon: Icons.document_scanner_outlined,
-            title: 'Check a plant problem',
-            subtitle: 'Help identify possible leaf diseases',
-            onTap: _showImageOptions,
-          ),
-          const SizedBox(height: 10),
-          _suggestionCard(
-            icon: Icons.water_drop_outlined,
-            title: 'Watering advice',
-            subtitle: 'Ask how often to water your plants',
-            onTap: () => _sendSuggestion(
-              'How often should I water my plants?',
-            ),
-          ),
-          const SizedBox(height: 10),
-          _suggestionCard(
-            icon: Icons.wb_sunny_outlined,
-            title: 'Light and placement',
-            subtitle: 'Find the right light for your plant',
-            onTap: () => _sendSuggestion(
-              'How can I choose the right light for my plant?',
-            ),
-          ),
-          const SizedBox(height: 18),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 10, 14, 10),
+          child: Row(
             children: [
-              const Icon(
-                Icons.info_outline,
-                color: _muted,
-                size: 16,
-              ),
-              const SizedBox(width: 7),
+              // On wide screens the sidebar already carries the logo.
+              if (!wide) ...[
+                const SpBrandMark(height: 34),
+                const SizedBox(width: 10),
+              ],
               Expanded(
-                child: Text(
-                  'AI suggestions are estimates. Check important plant '
-                  'health decisions against reliable gardening advice.',
-                  style: SpTypography.labelSm.copyWith(
-                    color: _muted,
-                    height: 1.5,
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: SpInkChip(
+                    icon: Icons.local_florist_outlined,
+                    iconColor: SpPal.red,
+                    label: wide
+                        ? '${l10n.doctorPlantDoctor} · ${l10n.doctorAiAssistant}'
+                        : l10n.doctorAiAssistant,
                   ),
+                ),
+              ),
+              const SpLanguageButton(),
+              const SizedBox(width: 6),
+              Tooltip(
+                message: l10n.doctorAttachPhoto,
+                child: _RoundInkButton(
+                  icon: Icons.add_photo_alternate_outlined,
+                  onTap: _showImageOptions,
                 ),
               ),
             ],
           ),
-        ],
-      ),
+        ),
+        Divider(
+            height: 1, thickness: 1.2, color: SpPal.ink.withValues(alpha: 0.8)),
+      ],
     );
   }
 
-  Widget _suggestionCard({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required VoidCallback onTap,
-  }) {
-    return Material(
-      color: SpColors.surfaceContainerLowest,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: _border),
-          ),
-          child: Row(
+  Widget _buildWelcome() {
+    final l10n = AppLocalizations.of(context)!;
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Container(
-                width: 45,
-                height: 45,
-                decoration: BoxDecoration(
-                  color: _softGreen,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Icon(icon, color: _green, size: 22),
+              _DoctorHero(onAnalyze: _showImageOptions),
+              const SizedBox(height: 28),
+              SpSectionTitle(
+                title: l10n.doctorHowHelp,
+                icon: Icons.local_florist_outlined,
               ),
-              const SizedBox(width: 13),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: SpTypography.bodyMd.copyWith(
-                        color: _ink,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      subtitle,
+              const SizedBox(height: 4),
+              Text(
+                l10n.doctorChooseTopic,
+                style: SpTypography.bodyMd.copyWith(color: SpPal.muted),
+              ),
+              const SizedBox(height: 14),
+              _OptionCard(
+                key: const Key('doctor-topic-problem'),
+                icon: Icons.document_scanner_outlined,
+                iconColor: SpPal.red,
+                title: l10n.doctorCheckProblem,
+                subtitle: l10n.doctorCheckProblemSub,
+                onTap: _showImageOptions,
+                shadow: true,
+              ),
+              const SizedBox(height: 12),
+              _OptionCard(
+                icon: Icons.water_drop_outlined,
+                title: l10n.doctorWatering,
+                subtitle: l10n.doctorWateringSub,
+                onTap: () => _sendSuggestion(l10n.doctorWateringQ),
+                shadow: true,
+              ),
+              const SizedBox(height: 12),
+              _OptionCard(
+                icon: Icons.wb_sunny_outlined,
+                iconColor: SpPal.amber,
+                title: l10n.doctorLight,
+                subtitle: l10n.doctorLightSub,
+                onTap: () => _sendSuggestion(l10n.doctorLightQ),
+                shadow: true,
+              ),
+              const SizedBox(height: 18),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.info_outline, color: SpPal.muted, size: 16),
+                  const SizedBox(width: 7),
+                  Expanded(
+                    child: Text(
+                      l10n.doctorDisclaimer,
                       style: SpTypography.labelSm.copyWith(
-                        color: _muted,
-                        height: 1.4,
+                        color: SpPal.muted,
+                        height: 1.5,
                       ),
                     ),
-                  ],
-                ),
-              ),
-              const Icon(
-                Icons.arrow_forward_ios_rounded,
-                size: 14,
-                color: _muted,
+                  ),
+                ],
               ),
             ],
           ),
@@ -599,51 +330,50 @@ class _AiDoctorScreenState extends State<AiDoctorScreen> {
   }
 
   Widget _buildMessage(ChatMessage message) {
+    final l10n = AppLocalizations.of(context)!;
     final bool isUser = message.isUser;
+    final bool isError = message.error != null;
+    const r = Radius.circular(14);
+    const tail = Radius.circular(3);
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 17),
+      padding: const EdgeInsets.only(bottom: 16),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment:
             isUser ? MainAxisAlignment.end : MainAxisAlignment.start,
         children: [
           if (!isUser) ...[
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                color: _softGreen,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Icon(
-                Icons.eco_rounded,
-                color: _green,
-                size: 19,
-              ),
-            ),
+            const SpIconBadge(icon: Icons.eco_rounded, size: 34),
             const SizedBox(width: 9),
           ],
           Flexible(
             child: Container(
-              constraints: const BoxConstraints(maxWidth: 310),
+              constraints: const BoxConstraints(maxWidth: 560),
               padding: const EdgeInsets.all(13),
               decoration: BoxDecoration(
-                color: isUser ? _green : SpColors.surfaceContainerLowest,
-                borderRadius: BorderRadius.only(
-                  topLeft: const Radius.circular(18),
-                  topRight: const Radius.circular(18),
-                  bottomLeft: Radius.circular(isUser ? 18 : 5),
-                  bottomRight: Radius.circular(isUser ? 5 : 18),
+                color: isUser
+                    ? SpPal.green
+                    : (isError ? const Color(0xFFF8E6E3) : SpPal.card),
+                border: Border.all(
+                  color: isError ? SpPal.red : SpPal.ink,
+                  width: 1.3,
                 ),
-                border: isUser ? null : Border.all(color: _border),
+                // Directional so the tail sits on the speaker's side in RTL.
+                borderRadius: BorderRadiusDirectional.only(
+                  topStart: r,
+                  topEnd: r,
+                  bottomStart: isUser ? r : tail,
+                  bottomEnd: isUser ? tail : r,
+                ).resolve(Directionality.of(context)),
+                boxShadow: spHardShadow(context, 2),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (message.imageBytes != null) ...[
                     ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(8),
                       child: Image.memory(
                         message.imageBytes!,
                         width: 240,
@@ -652,21 +382,57 @@ class _AiDoctorScreenState extends State<AiDoctorScreen> {
                         errorBuilder: (_, __, ___) => const SizedBox(
                           width: 240,
                           height: 100,
-                          child: Icon(
-                            Icons.image_not_supported_outlined,
-                          ),
+                          child: Icon(Icons.image_not_supported_outlined),
                         ),
                       ),
                     ),
                     const SizedBox(height: 10),
                   ],
-                  Text(
-                    message.text,
-                    style: SpTypography.bodyMd.copyWith(
-                      color: isUser ? Colors.white : _ink,
-                      height: 1.55,
+                  if (message.diagnosis != null)
+                    _DiagnosisView(diagnosis: message.diagnosis!)
+                  else if (isError) ...[
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(
+                          Icons.error_outline,
+                          size: 18,
+                          color: SpPal.red,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            doctorErrorText(l10n, message.error!),
+                            style: SpTypography.bodyMd.copyWith(
+                              color: SpPal.red,
+                              fontWeight: FontWeight.w700,
+                              height: 1.5,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
+                    if (message.errorDetail != null) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        message.errorDetail!,
+                        style: SpTypography.labelSm.copyWith(
+                          color: SpPal.muted,
+                        ),
+                      ),
+                    ],
+                  ] else if (!isUser)
+                    SpRichReply(message.text ?? '')
+                  else
+                    Text(
+                      message.isAnalyzeRequest
+                          ? l10n.doctorAnalyzeRequest
+                          : message.text ?? '',
+                      style: SpTypography.bodyMd.copyWith(
+                        color: isUser ? Colors.white : SpPal.ink,
+                        height: 1.55,
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -676,15 +442,11 @@ class _AiDoctorScreenState extends State<AiDoctorScreen> {
     );
   }
 
-  Widget _buildLoading() {
+  Widget _buildStatus(String label) {
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-      padding: const EdgeInsets.all(13),
-      decoration: BoxDecoration(
-        color: SpColors.surfaceContainerLowest,
-        border: Border.all(color: _border),
-        borderRadius: BorderRadius.circular(16),
-      ),
+      padding: const EdgeInsets.all(12),
+      decoration: spInkCard(radius: 10, width: 1.2),
       child: Row(
         children: [
           const SizedBox(
@@ -692,43 +454,11 @@ class _AiDoctorScreenState extends State<AiDoctorScreen> {
             height: 18,
             child: CircularProgressIndicator(
               strokeWidth: 2,
-              color: _green,
+              color: SpPal.green,
             ),
           ),
           const SizedBox(width: 11),
-          Text(
-            'Checking your plant...',
-            style: SpTypography.bodyMd.copyWith(color: _ink),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSendingMessage() {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-      padding: const EdgeInsets.all(13),
-      decoration: BoxDecoration(
-        color: SpColors.surfaceContainerLowest,
-        border: Border.all(color: _border),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        children: [
-          const SizedBox(
-            width: 18,
-            height: 18,
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              color: _green,
-            ),
-          ),
-          const SizedBox(width: 11),
-          Text(
-            'Sending your message...',
-            style: SpTypography.bodyMd.copyWith(color: _ink),
-          ),
+          Text(label, style: SpTypography.bodyMd.copyWith(color: SpPal.ink)),
         ],
       ),
     );
@@ -741,23 +471,36 @@ class _AiDoctorScreenState extends State<AiDoctorScreen> {
         width: double.infinity,
         padding: const EdgeInsets.all(11),
         decoration: BoxDecoration(
-          color: SpColors.danger.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(12),
+          color: SpPal.red.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: SpPal.red, width: 1.2),
         ),
-        child: Text(
-          error,
-          style: SpTypography.labelSm.copyWith(
-            color: SpColors.danger,
-          ),
+        child: Row(
+          children: [
+            const Icon(Icons.error_outline, size: 16, color: SpPal.red),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                error,
+                style: SpTypography.labelMd.copyWith(color: SpPal.red),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 
   Widget _buildComposer() {
+    final l10n = AppLocalizations.of(context)!;
     final Uint8List? selectedImageBytes = _controller.selectedImageBytes;
     final bool hasSelectedImage =
         _controller.selectedImage != null && selectedImageBytes != null;
+
+    OutlineInputBorder outline(Color color, double width) => OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: color, width: width),
+        );
 
     return Container(
       padding: EdgeInsets.fromLTRB(
@@ -766,152 +509,607 @@ class _AiDoctorScreenState extends State<AiDoctorScreen> {
         14,
         12 + MediaQuery.of(context).padding.bottom,
       ),
-      decoration: const BoxDecoration(
-        color: SpColors.surfaceContainerLowest,
+      decoration: BoxDecoration(
+        color: SpPal.card,
         border: Border(
-          top: BorderSide(color: _border),
+          top: BorderSide(color: SpPal.ink.withValues(alpha: 0.8), width: 1.2),
         ),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (hasSelectedImage) ...[
-            Container(
-              margin: const EdgeInsets.only(bottom: 10),
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: _pageBg,
-                borderRadius: BorderRadius.circular(15),
-                border: Border.all(color: _border),
-              ),
-              child: Row(
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (hasSelectedImage)
+                Container(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.all(8),
+                  decoration: spInkCard(
+                    color: SpPal.paper,
+                    radius: 10,
+                    width: 1.2,
+                  ),
+                  child: Row(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(6),
+                        child: Image.memory(
+                          selectedImageBytes,
+                          width: 54,
+                          height: 54,
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          l10n.doctorPhotoAttached,
+                          style: SpTypography.bodyMd.copyWith(
+                            color: SpPal.ink,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: _controller.removeSelectedImage,
+                        tooltip: l10n.doctorRemovePhoto,
+                        icon: const Icon(
+                          Icons.close_rounded,
+                          color: SpPal.red,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
-                    child: Image.memory(
-                      selectedImageBytes,
-                      width: 54,
-                      height: 54,
-                      fit: BoxFit.cover,
+                  Tooltip(
+                    message: l10n.doctorAttachPhoto,
+                    child: _RoundInkButton(
+                      icon: Icons.add_photo_alternate_outlined,
+                      onTap: _busy ? null : _showImageOptions,
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 9),
                   Expanded(
-                    child: Text(
-                      'Photo attached',
-                      style: SpTypography.bodyMd.copyWith(
-                        color: _ink,
-                        fontWeight: FontWeight.w600,
+                    child: TextField(
+                      key: const Key('doctor-input'),
+                      controller: _textController,
+                      minLines: 1,
+                      maxLines: 4,
+                      textCapitalization: TextCapitalization.sentences,
+                      onSubmitted: (_) => _sendMessage(),
+                      cursorColor: SpPal.green,
+                      style: SpTypography.bodyMd.copyWith(color: SpPal.ink),
+                      decoration: InputDecoration(
+                        hintText: l10n.doctorAskHint,
+                        hintStyle:
+                            SpTypography.bodyMd.copyWith(color: SpPal.muted),
+                        filled: true,
+                        fillColor: SpPal.paper,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 13,
+                        ),
+                        border: outline(SpPal.ink, 1.2),
+                        enabledBorder: outline(SpPal.ink, 1.2),
+                        focusedBorder: outline(SpPal.green, 2),
                       ),
                     ),
                   ),
-                  IconButton(
-                    onPressed: _controller.removeSelectedImage,
-                    tooltip: 'Remove photo',
-                    icon: const Icon(
-                      Icons.close_rounded,
-                      color: _muted,
+                  const SizedBox(width: 9),
+                  Tooltip(
+                    message: l10n.doctorSend,
+                    child: _RoundInkButton(
+                      icon: _busy
+                          ? Icons.hourglass_top_rounded
+                          : Icons.arrow_upward_rounded,
+                      filled: true,
+                      onTap: _busy ? null : _sendMessage,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                l10n.doctorFooter,
+                style: SpTypography.labelSm.copyWith(
+                  color: SpPal.muted,
+                  fontSize: 10,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Green embroidered hero: eyebrow, title, body and the analyze button, with
+/// an arched leaf window like the welcome screen.
+class _DoctorHero extends StatelessWidget {
+  const _DoctorHero({required this.onAnalyze});
+
+  final VoidCallback onAnalyze;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
+    return Container(
+      decoration: spInkCard(color: SpPal.green, shadow: spHardShadow(context)),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(18),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.doctorEyebrow,
+                        style: SpTypography.labelSm.copyWith(
+                          color: const Color(0xFFF2C9A0),
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        l10n.doctorHeroTitle,
+                        style: SpTypography.headlineMd.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w900,
+                          height: 1.25,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        l10n.doctorHeroBody,
+                        style: SpTypography.bodyMd.copyWith(
+                          color: Colors.white.withValues(alpha: 0.85),
+                          height: 1.55,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      SpInkButton(
+                        key: const Key('doctor-analyze'),
+                        label: l10n.doctorAnalyzePhoto,
+                        icon: Icons.document_scanner_outlined,
+                        color: SpPal.card,
+                        textColor: SpPal.green,
+                        onPressed: onAnalyze,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 14),
+                SizedBox(
+                  width: 88,
+                  height: 116,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      ClipPath(
+                        clipper: SpArchClipper(),
+                        child: Image.asset(
+                          'assets/images/calathea_orbifolia.jpg',
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) =>
+                              const ColoredBox(color: SpPal.stone),
+                        ),
+                      ),
+                      CustomPaint(painter: SpArchBorderPainter()),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const ColoredBox(
+            color: SpPal.card,
+            child: SpTatreezBand.subtle(
+                cell: 2.5, pattern: SpTatreezPattern.flower),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _OptionCard extends StatelessWidget {
+  const _OptionCard({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    this.iconColor = SpPal.green,
+    this.shadow = false,
+  });
+
+  final IconData icon;
+  final Color iconColor;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+  final bool shadow;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Ink(
+          padding: const EdgeInsets.all(14),
+          decoration: spInkCard(
+            shadow: shadow ? spHardShadow(context, 3) : null,
+          ),
+          child: Row(
+            children: [
+              SpIconBadge(icon: icon, color: iconColor, size: 44),
+              const SizedBox(width: 13),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: SpTypography.labelLg.copyWith(
+                        color: SpPal.ink,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      subtitle,
+                      style: SpTypography.labelMd.copyWith(
+                        color: SpPal.muted,
+                        fontWeight: FontWeight.w500,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              // chevron_right mirrors automatically in RTL.
+              const Icon(Icons.chevron_right, color: SpPal.ink),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 44 dp round button with an ink ring; [filled] makes it solid green.
+class _RoundInkButton extends StatelessWidget {
+  const _RoundInkButton({
+    required this.icon,
+    required this.onTap,
+    this.filled = false,
+  });
+
+  final IconData icon;
+  final VoidCallback? onTap;
+  final bool filled;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: filled ? SpPal.green : SpPal.stone,
+      shape: const CircleBorder(
+        side: BorderSide(color: Color(0x4D201B16)),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const CircleBorder(),
+        child: SizedBox(
+          width: 44,
+          height: 44,
+          child: Icon(
+            icon,
+            color: filled ? Colors.white : SpPal.green,
+            size: 21,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The analysis report, translated, with "save to my plant" and a treatment
+/// product suggestion when a problem is found.
+class _DiagnosisView extends ConsumerWidget {
+  const _DiagnosisView({required this.diagnosis});
+
+  final PlantDiagnosis diagnosis;
+
+  /// Product to suggest when the plant looks sick.
+  static const String _treatmentProductId = 'neem-spray';
+
+  Future<void> _saveToPlant(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context)!;
+    final plants = ref.read(gardenProvider);
+    final chosen = await showModalBottomSheet<GardenPlant>(
+      context: context,
+      backgroundColor: SpPal.paper,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        side: BorderSide(color: Color(0x4D201B16)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SpTatreezBand.subtle(cell: 2),
+              const SizedBox(height: 14),
+              Text(
+                l10n.doctorChoosePlant,
+                style: SpTypography.titleMd.copyWith(
+                  color: SpPal.ink,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 12),
+              for (final p in plants)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: InkWell(
+                    onTap: () => Navigator.pop(sheetContext, p),
+                    borderRadius: BorderRadius.circular(10),
+                    child: Ink(
+                      padding: const EdgeInsets.all(10),
+                      decoration: spInkCard(radius: 10, width: 1.2),
+                      child: Row(
+                        children: [
+                          SpPhoto(asset: p.imageAsset, size: 40),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              p.name,
+                              style: SpTypography.labelLg.copyWith(
+                                color: SpPal.ink,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          const Icon(Icons.chevron_right, color: SpPal.ink),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (chosen == null) return;
+
+    final verdict = diagnosis.healthy == true
+        ? l10n.doctorHealthy
+        : diagnosis.diseases.isNotEmpty
+            ? diagnosis.summary()
+            : l10n.doctorUnhealthy;
+    ref
+        .read(gardenProvider.notifier)
+        .addEvent(chosen.id, GardenEventKind.diagnosis, verdict);
+    if (context.mounted) spSnack(context, l10n.doctorSaved(chosen.name));
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
+    final d = diagnosis;
+
+    if (d.notAPlant) {
+      return Text(
+        l10n.doctorNotPlant,
+        style: SpTypography.bodyMd.copyWith(color: SpPal.ink, height: 1.55),
+      );
+    }
+
+    final body = SpTypography.bodyMd.copyWith(color: SpPal.ink, height: 1.55);
+    final product =
+        ref.watch(storeControllerProvider).productById(_treatmentProductId);
+
+    Widget treatment(String title, List<String> items) {
+      if (items.isEmpty) return const SizedBox.shrink();
+      return Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: SpTypography.labelMd.copyWith(
+                color: SpPal.green,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            for (final t in items)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: 8, top: 2),
+                child: Text('• $t', style: body),
+              ),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Icon(Icons.health_and_safety, size: 18, color: SpPal.red),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                l10n.doctorReportTitle,
+                style: SpTypography.labelLg.copyWith(
+                  color: SpPal.ink,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        const SizedBox(width: 120, child: SpTatreezBand.subtle(cell: 1.6)),
+        const SizedBox(height: 10),
+        if (d.healthy != null)
+          SpInkChip(
+            icon: d.healthy! ? Icons.check_circle : Icons.warning_amber,
+            iconColor: d.healthy! ? SpPal.green : SpPal.red,
+            label: d.healthy! ? l10n.doctorHealthy : l10n.doctorUnhealthy,
+          ),
+        if (d.healthConfidence != null) ...[
+          const SizedBox(height: 6),
+          Text(
+            l10n.doctorConfidence(
+              (d.healthConfidence! * 100).toStringAsFixed(0),
+            ),
+            style: SpTypography.labelMd.copyWith(color: SpPal.muted),
+          ),
+        ],
+        if (d.diseases.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Text(
+            l10n.doctorPossible,
+            style: SpTypography.labelLg.copyWith(
+              color: SpPal.ink,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          for (final x in d.diseases)
+            Container(
+              margin: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.all(10),
+              decoration: spInkCard(color: SpPal.paper, radius: 8, width: 1.1),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          x.name,
+                          style: SpTypography.labelLg.copyWith(
+                            color: SpPal.red,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                      if (x.probability != null)
+                        Text(
+                          '${(x.probability! * 100).toStringAsFixed(0)}%',
+                          style: SpTypography.labelMd.copyWith(
+                            color: SpPal.ink,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                    ],
+                  ),
+                  if (x.description != null) ...[
+                    const SizedBox(height: 4),
+                    Text(x.description!, style: body),
+                  ],
+                  treatment(l10n.doctorBiological, x.biological),
+                  treatment(l10n.doctorChemical, x.chemical),
+                  treatment(l10n.doctorPrevention, x.prevention),
+                ],
+              ),
+            ),
+        ] else if (d.hasDiseaseSection) ...[
+          const SizedBox(height: 10),
+          Text(l10n.doctorNoDisease, style: body),
+        ] else if (d.healthy == null) ...[
+          const SizedBox(height: 10),
+          Text(l10n.doctorNoDetails, style: body),
+        ],
+        if (d.hasProblem && product != null) ...[
+          const SizedBox(height: 12),
+          InkWell(
+            key: const Key('doctor-product'),
+            onTap: () => context.push(AppRoutes.product(product.id)),
+            borderRadius: BorderRadius.circular(10),
+            child: Ink(
+              padding: const EdgeInsets.all(10),
+              decoration: spInkCard(color: SpPal.stone, radius: 10, width: 1.2),
+              child: Row(
+                children: [
+                  SpPhoto(asset: product.imageAsset, size: 44),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.doctorSuggestedProduct,
+                          style: SpTypography.labelSm.copyWith(
+                            color: SpPal.muted,
+                          ),
+                        ),
+                        Text(
+                          '${product.name} · ${product.priceLabel}',
+                          style: SpTypography.labelLg.copyWith(
+                            color: SpPal.ink,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Text(
+                    l10n.doctorView,
+                    style: SpTypography.labelLg.copyWith(
+                      color: SpPal.red,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                 ],
               ),
             ),
-          ],
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Material(
-                color: _softGreen,
-                shape: const CircleBorder(),
-                child: InkWell(
-                  onTap: _controller.isAnalyzing || _controller.isSendingMessage
-                      ? null
-                      : _showImageOptions,
-                  customBorder: const CircleBorder(),
-                  child: const SizedBox(
-                    width: 44,
-                    height: 44,
-                    child: Icon(
-                      Icons.add_photo_alternate_outlined,
-                      color: _green,
-                      size: 22,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 9),
-              Expanded(
-                child: TextField(
-                  controller: _textController,
-                  minLines: 1,
-                  maxLines: 4,
-                  textCapitalization: TextCapitalization.sentences,
-                  onSubmitted: (_) => _sendMessage(),
-                  cursorColor: _green,
-                  style: SpTypography.bodyMd.copyWith(color: _ink),
-                  decoration: InputDecoration(
-                    hintText: 'Ask about your plant...',
-                    hintStyle: SpTypography.bodyMd.copyWith(
-                      color: _muted,
-                    ),
-                    filled: true,
-                    fillColor: Colors.white,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 14,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: const BorderSide(color: _border),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: const BorderSide(color: _border),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: const BorderSide(
-                        color: _green,
-                        width: 1.4,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 9),
-              Material(
-                color: _green,
-                shape: const CircleBorder(),
-                child: InkWell(
-                  onTap: _controller.isAnalyzing || _controller.isSendingMessage
-                      ? null
-                      : _sendMessage,
-                  customBorder: const CircleBorder(),
-                  child: SizedBox(
-                    width: 44,
-                    height: 44,
-                    child: Icon(
-                      _controller.isAnalyzing || _controller.isSendingMessage
-                          ? Icons.hourglass_top_rounded
-                          : Icons.arrow_upward_rounded,
-                      color: Colors.white,
-                      size: 22,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Smart Planet | AI-powered plant care',
-            style: SpTypography.labelSm.copyWith(
-              color: _muted,
-              fontSize: 10,
-            ),
           ),
         ],
-      ),
+        if (d.hasProblem)
+          for (final e in ref.watch(visibleExpertsProvider))
+            if (e.available)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: SuggestedExpert(expert: e),
+              ),
+        const SizedBox(height: 12),
+        SpInkButton(
+          key: const Key('doctor-save'),
+          label: l10n.doctorSaveToPlant,
+          icon: Icons.bookmark_add_outlined,
+          color: SpPal.card,
+          textColor: SpPal.green,
+          onPressed: () => _saveToPlant(context, ref),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          l10n.doctorNote,
+          style: SpTypography.labelSm.copyWith(
+            color: SpPal.muted,
+            height: 1.5,
+          ),
+        ),
+      ],
     );
   }
 }

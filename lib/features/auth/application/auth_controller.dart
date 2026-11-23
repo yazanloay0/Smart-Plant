@@ -1,5 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/session/accounts.dart';
+import '../../delivery/application/couriers_controller.dart';
+import '../../experts/application/experts_controller.dart';
+import '../../vendors/application/vendors_controller.dart';
+
 /// Phases of the sign-in flow, mirroring the Stitch prototype's script states:
 /// idle -> submitting ("Connecting to Greenhouse...") -> success ("Welcome, Elena!").
 enum SignInStatus { idle, submitting, success }
@@ -44,9 +49,6 @@ class SignInFormData {
   /// Design mock uses a 17-char password; require 8+ as a sane minimum.
   bool get isPasswordValid => password.length >= 8;
 
-  /// True when the submitted email is the reserved administrator account.
-  bool get isAdmin => email.trim().toLowerCase() == AuthController.adminEmail;
-
   /// Whether the green check badge inside the email field is visible.
   bool get showEmailCheck => isEmailValid && status != SignInStatus.submitting;
 
@@ -81,11 +83,15 @@ class SignInFormData {
 /// that is what makes the button's idle -> submitting -> success animation
 /// deterministic and testable.
 class AuthController extends Notifier<SignInFormData> {
-  static const String adminEmail = 'admin@smartplant.com';
-  static const String adminPassword = 'Admin@123';
-
   @override
   SignInFormData build() => SignInFormData.seeded;
+
+  StaffAccount? staffAccountFor(String email) => findStaffAccount(
+        email: email,
+        experts: ref.read(expertsProvider),
+        couriers: ref.read(couriersProvider),
+        companies: ref.read(companiesProvider),
+      );
 
   void onEmailChanged(String value) =>
       state = state.copyWith(email: value, clearError: true);
@@ -119,8 +125,11 @@ class AuthController extends Notifier<SignInFormData> {
     final email = state.email.trim().toLowerCase();
     final password = state.password;
 
-    if (email == adminEmail && password != adminPassword) {
-      state = state.copyWith(errorMessage: 'Incorrect admin password.');
+    // Staff accounts (admins, engineer, couriers, companies) have fixed
+    // demo passwords; anyone else signs in as a customer.
+    final staff = staffAccountFor(email);
+    if (staff != null && password != staff.password) {
+      state = state.copyWith(errorMessage: 'Incorrect password.');
       return;
     }
 

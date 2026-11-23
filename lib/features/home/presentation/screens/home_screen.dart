@@ -1,152 +1,29 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:go_router/go_router.dart';
+
+import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/sp_language_button.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../experts/experts_widgets.dart';
+import '../../../local_plants/local_plants_data.dart';
+import '../../../local_plants/seasonal_calendar_screen.dart';
+import '../../../my_garden/my_garden_controller.dart';
+import '../../../notifications/application/notifications_controller.dart';
+import '../../../profile/help_support_screen.dart';
+import '../../../store/application/store_controller.dart';
 import '../../application/home_controller.dart';
-
-// ───────────────────── Palette + tatreez (self-contained) ─────────────────────
-
-/// Palestinian-inspired palette: warm limestone paper, tatreez red,
-/// flag/olive green and ink black.
-class _Pal {
-  static const paper = Color(0xFFF7F1E5);
-  static const card = Color(0xFFFFFBF2);
-  static const stone = Color(0xFFEDE3CF);
-  static const ink = Color(0xFF1F1B16);
-  static const red = Color(0xFFA8232B);
-  static const green = Color(0xFF2F6B3F);
-  static const muted = Color(0xFF6B6254);
-  static const amber = Color(0xFFB7791F);
-}
-
-/// Classic 8-point star motif, stitched as little X's like real tatreez.
-const List<String> _kStar = [
-  '....#....',
-  '..#.#.#..',
-  '...###...',
-  '.#.###.#.',
-  '#########',
-  '.#.###.#.',
-  '...###...',
-  '..#.#.#..',
-  '....#....',
-];
-
-class _TatreezBand extends StatelessWidget {
-  const _TatreezBand({this.cell = 3});
-
-  final double cell;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: cell * (_kStar.length + 2),
-      width: double.infinity,
-      child: CustomPaint(painter: _TatreezPainter(cell)),
-    );
-  }
-}
-
-class _TatreezPainter extends CustomPainter {
-  _TatreezPainter(this.cell);
-
-  final double cell;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const n = 9;
-    const gap = 3;
-    final unit = (n + gap) * cell;
-    final count = ((size.width + gap * cell) / unit).floor();
-    if (count < 1) return;
-    final total = count * unit - gap * cell;
-    final startX = (size.width - total) / 2;
-    final top = cell;
-
-    final rail = Paint()
-      ..color = _Pal.ink
-      ..strokeWidth = 1;
-    canvas.drawLine(const Offset(0, 0.5), Offset(size.width, 0.5), rail);
-    canvas.drawLine(
-      Offset(0, size.height - 0.5),
-      Offset(size.width, size.height - 0.5),
-      rail,
-    );
-
-    void stitch(double x, double y, Color color) {
-      final p = Paint()
-        ..color = color
-        ..strokeWidth = cell * 0.3
-        ..strokeCap = StrokeCap.round;
-      final i = cell * 0.12;
-      canvas.drawLine(
-          Offset(x + i, y + i), Offset(x + cell - i, y + cell - i), p);
-      canvas.drawLine(
-          Offset(x + cell - i, y + i), Offset(x + i, y + cell - i), p);
-    }
-
-    for (var k = 0; k < count; k++) {
-      final x0 = startX + k * unit;
-      final color = k.isEven ? _Pal.red : _Pal.ink;
-      for (var r = 0; r < n; r++) {
-        for (var c = 0; c < n; c++) {
-          if (_kStar[r][c] == '#') {
-            stitch(x0 + c * cell, top + r * cell, color);
-          }
-        }
-      }
-      if (k < count - 1) {
-        stitch(x0 + (n + 1) * cell, top + 4 * cell, _Pal.green);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_TatreezPainter old) => old.cell != cell;
-}
-
-/// Arched top, like the windows and doorways of old Palestinian stone houses.
-Path _archPath(Size size) {
-  final archH = math.min(size.width * 0.45, size.height * 0.45);
-  return Path()
-    ..moveTo(0, archH)
-    ..arcTo(Rect.fromLTWH(0, 0, size.width, archH * 2), math.pi, math.pi, false)
-    ..lineTo(size.width, size.height)
-    ..lineTo(0, size.height)
-    ..close();
-}
-
-class _ArchClipper extends CustomClipper<Path> {
-  @override
-  Path getClip(Size size) => _archPath(size);
-
-  @override
-  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
-}
-
-class _ArchBorderPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawPath(
-      _archPath(size),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.5
-        ..color = _Pal.ink,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
+import '../../../../core/widgets/sp_tatreez.dart';
 
 // ───────────────────────────── Helpers ─────────────────────────────
 
 const String _kLogoAsset = 'assets/images/logo_smart_planet.png';
+
+/// Must match `HomeShellScreen._webBreakpoint`: from this width up the shell
+/// shows a sidebar that already carries the logo.
+const double _kShellSidebarBreakpoint = 800;
 const String _kAvatarAsset = 'assets/images/avatar_elena.png';
 
 /// The floating bottom nav is 106 dp tall; the scroll view flows behind it,
@@ -157,22 +34,11 @@ const double _kNavClearance = 130;
 bool _isAr(BuildContext context) =>
     Localizations.localeOf(context).languageCode == 'ar';
 
-BoxDecoration _cardDeco({Color color = _Pal.card, double radius = 10}) {
-  return BoxDecoration(
-    color: color,
-    borderRadius: BorderRadius.circular(radius),
-    border: Border.all(color: _Pal.ink, width: 1.5),
-  );
-}
+BoxDecoration _cardDeco({Color color = SpPal.card, double radius = 12}) =>
+    spInkCard(color: color, radius: radius);
 
 /// Hard offset shadow (no blur), flipped in RTL.
-List<BoxShadow> _hardShadow(bool rtl, [double d = 4]) => [
-      BoxShadow(
-        color: _Pal.ink,
-        offset: Offset(rtl ? -d : d, d),
-        blurRadius: 0,
-      ),
-    ];
+List<BoxShadow> _hardShadow(bool rtl, [double d = 4]) => const [];
 
 void _snack(BuildContext context, String text) {
   ScaffoldMessenger.of(context)
@@ -180,7 +46,7 @@ void _snack(BuildContext context, String text) {
     ..showSnackBar(
       SnackBar(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: _Pal.ink,
+        backgroundColor: SpPal.ink,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         content: Text(
           text,
@@ -238,6 +104,11 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final HomeState state = ref.watch(homeControllerProvider);
     final HomeController controller = ref.read(homeControllerProvider.notifier);
+    final StoreState store = ref.watch(storeControllerProvider);
+    final StoreController storeController =
+        ref.read(storeControllerProvider.notifier);
+    final int gardenCount = ref.watch(gardenProvider).length;
+    final int unread = ref.watch(unreadNotificationCountProvider);
     final l10n = AppLocalizations.of(context)!;
     final ar = _isAr(context);
 
@@ -251,7 +122,7 @@ class HomeScreen extends ConsumerWidget {
         final double bottom = c.maxWidth >= 1100 ? 40 : _kNavClearance;
 
         return ColoredBox(
-          color: _Pal.paper,
+          color: SpPal.paper,
           child: SafeArea(
             bottom: false,
             child: SingleChildScrollView(
@@ -264,16 +135,17 @@ class HomeScreen extends ConsumerWidget {
                     children: [
                       const Padding(
                         padding: EdgeInsets.fromLTRB(20, 8, 20, 0),
-                        child: _TatreezBand(cell: 2.5),
+                        child: SpTatreezBand.subtle(cell: 2.5),
                       ),
                       _HomeHeader(
-                        cartItemCount: state.cartItemCount,
-                        onOpenCart: onOpenStore,
+                        cartItemCount: store.cartItemCount,
+                        unreadCount: unread,
+                        onOpenCart: () => context.push(AppRoutes.cart),
                         onOpenProfile: onOpenProfile,
                       ),
                       _GreetingBlock(
                         tasksDueLabel: tasksDue,
-                        plantCount: state.plantCount,
+                        plantCount: gardenCount,
                       ),
                       const _TelemetrySnapshot(),
                       const SizedBox(height: 16),
@@ -284,17 +156,22 @@ class HomeScreen extends ConsumerWidget {
                       ),
                       _DoctorTeaser(
                         onScan: onOpenAiDoctor,
-                        onHelp: () => _snack(
-                          context,
-                          l10n.moduleComingSoon(l10n.aiDiagnosisGuide),
+                        onHelp: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const HelpSupportScreen(),
+                          ),
                         ),
+                      ),
+                      const Padding(
+                        padding: EdgeInsets.fromLTRB(20, 24, 20, 0),
+                        child: ExpertsTeaser(),
                       ),
                       _RecommendedSection(
                         plants: state.plants,
-                        isWishlisted: state.isWishlisted,
-                        onToggleWishlist: controller.toggleWishlist,
+                        isWishlisted: store.isWishlisted,
+                        onToggleWishlist: storeController.toggleWishlist,
                         onAddToCart: (RecommendedPlant plant) {
-                          controller.addToCart(plant.id);
+                          storeController.addToCart(plant.id);
                           _snack(context, l10n.plantAddedToCart(plant.name));
                         },
                         onSeeAll: onOpenStore ??
@@ -303,12 +180,7 @@ class HomeScreen extends ConsumerWidget {
                                   l10n.moduleComingSoon(l10n.store),
                                 ),
                       ),
-                      _BottomCards(
-                        onExplore: () => _snack(
-                          context,
-                          l10n.moduleComingSoon(l10n.gardenServices),
-                        ),
-                      ),
+                      const _BottomCards(),
                     ],
                   ),
                 ),
@@ -326,11 +198,13 @@ class HomeScreen extends ConsumerWidget {
 class _HomeHeader extends StatelessWidget {
   const _HomeHeader({
     required this.cartItemCount,
+    required this.unreadCount,
     this.onOpenCart,
     this.onOpenProfile,
   });
 
   final int cartItemCount;
+  final int unreadCount;
   final VoidCallback? onOpenCart;
   final VoidCallback? onOpenProfile;
 
@@ -340,7 +214,13 @@ class _HomeHeader extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final bool showBell = constraints.maxWidth >= 420;
+        // Narrow phones drop the language button (it is also in Profile)
+        // so the notifications bell always fits.
+        final bool showLanguage = constraints.maxWidth >= 420;
+        // On wide screens the shell sidebar already shows the brand, so the
+        // header logo is hidden to avoid showing it twice.
+        final bool showLogo =
+            MediaQuery.sizeOf(context).width < _kShellSidebarBreakpoint;
         return Padding(
           padding: const EdgeInsets.fromLTRB(20, 12, 12, 12),
           // Physical LTR so the logo stays on the left in both languages,
@@ -350,29 +230,25 @@ class _HomeHeader extends StatelessWidget {
             child: Row(
               children: [
                 // Same logo as welcome / sign-in / sign-up. LTR so it never mirrors.
-                Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: Image.asset(
+                if (showLogo)
+                  Image.asset(
+                    key: const Key('header-logo'),
                     _kLogoAsset,
                     height: 38,
                     fit: BoxFit.contain,
                     errorBuilder: (_, __, ___) =>
-                        const Icon(Icons.eco, size: 30, color: _Pal.green),
+                        const Icon(Icons.eco, size: 30, color: SpPal.green),
                   ),
-                ),
                 const Spacer(),
-                const SpLanguageButton(),
-                if (showBell)
-                  _HeaderIconButton(
-                    key: const Key('header-bell'),
-                    icon: Icons.notifications_outlined,
-                    semanticLabel: l10n.notifications,
-                    showDot: true,
-                    onPressed: () => _snack(
-                      context,
-                      l10n.moduleComingSoon(l10n.notifications),
-                    ),
-                  ),
+                if (showLanguage) const SpLanguageButton(),
+
+                _HeaderIconButton(
+                  key: const Key('header-bell'),
+                  icon: Icons.notifications_outlined,
+                  semanticLabel: l10n.notifications,
+                  showDot: unreadCount > 0,
+                  onPressed: () => context.push(AppRoutes.notifications),
+                ),
                 _HeaderIconButton(
                   key: const Key('header-cart'),
                   icon: Icons.shopping_bag_outlined,
@@ -397,18 +273,18 @@ class _HomeHeader extends StatelessWidget {
                       height: 36,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        border: Border.all(color: _Pal.ink, width: 1.5),
+                        border: Border.all(color: kSpLine),
                       ),
                       child: ClipOval(
                         child: Image.asset(
                           _kAvatarAsset,
                           fit: BoxFit.cover,
                           errorBuilder: (_, __, ___) => const ColoredBox(
-                            color: _Pal.stone,
+                            color: SpPal.stone,
                             child: Icon(
                               Icons.person,
                               size: 18,
-                              color: _Pal.green,
+                              color: SpPal.green,
                             ),
                           ),
                         ),
@@ -457,7 +333,7 @@ class _HeaderIconButton extends StatelessWidget {
           child: Stack(
             alignment: Alignment.center,
             children: [
-              Icon(icon, size: 22, color: _Pal.ink),
+              Icon(icon, size: 22, color: SpPal.ink),
               if (showDot)
                 PositionedDirectional(
                   top: 10,
@@ -467,8 +343,8 @@ class _HeaderIconButton extends StatelessWidget {
                     height: 9,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: _Pal.red,
-                      border: Border.all(color: _Pal.paper, width: 1.5),
+                      color: SpPal.red,
+                      border: Border.all(color: SpPal.paper, width: 1.5),
                     ),
                   ),
                 ),
@@ -482,8 +358,8 @@ class _HeaderIconButton extends StatelessWidget {
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: _Pal.red,
-                      border: Border.all(color: _Pal.paper, width: 1.5),
+                      color: SpPal.red,
+                      border: Border.all(color: SpPal.paper, width: 1.5),
                     ),
                     child: Text(
                       badgeLabel!,
@@ -534,7 +410,7 @@ class _GreetingBlock extends StatelessWidget {
                   style: SpTypography.headlineLgMobile.copyWith(
                     fontSize: 26,
                     fontWeight: FontWeight.w900,
-                    color: _Pal.ink,
+                    color: SpPal.ink,
                   ),
                 ),
               ),
@@ -545,7 +421,8 @@ class _GreetingBlock extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             l10n.plantsHappyToday(plantCount),
-            style: SpTypography.bodyMd.copyWith(color: _Pal.muted, height: 1.5),
+            style:
+                SpTypography.bodyMd.copyWith(color: SpPal.muted, height: 1.5),
           ),
         ],
       ),
@@ -559,7 +436,7 @@ class _Chip extends StatelessWidget {
     required this.label,
     this.showDot = false,
     this.icon,
-    this.color = _Pal.green,
+    this.color = SpPal.green,
   });
 
   final String label;
@@ -572,9 +449,8 @@ class _Chip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: _Pal.stone,
+        color: const Color(0xFFEFE8DA),
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: _Pal.ink, width: 1.2),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -589,7 +465,7 @@ class _Chip extends StatelessWidget {
               height: 7,
               decoration: const BoxDecoration(
                 shape: BoxShape.circle,
-                color: _Pal.red,
+                color: SpPal.red,
               ),
             ),
             const SizedBox(width: 6),
@@ -600,7 +476,7 @@ class _Chip extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: SpTypography.labelMd.copyWith(
-                color: _Pal.ink,
+                color: SpPal.ink,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -627,7 +503,7 @@ class _TelemetrySnapshot extends StatelessWidget {
           Expanded(
             child: _StatCard(
               icon: Icons.water_drop,
-              iconColor: _Pal.green,
+              iconColor: SpPal.green,
               label: l10n.moisture,
               value: '64%',
             ),
@@ -636,7 +512,7 @@ class _TelemetrySnapshot extends StatelessWidget {
           Expanded(
             child: _StatCard(
               icon: Icons.wb_sunny,
-              iconColor: _Pal.amber,
+              iconColor: SpPal.amber,
               label: l10n.exposure,
               value: l10n.optimal,
             ),
@@ -645,7 +521,7 @@ class _TelemetrySnapshot extends StatelessWidget {
           Expanded(
             child: _StatCard(
               icon: Icons.thermostat,
-              iconColor: _Pal.red,
+              iconColor: SpPal.red,
               label: l10n.roomTemp,
               value: '22°C',
             ),
@@ -681,8 +557,8 @@ class _StatCard extends StatelessWidget {
             height: 32,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: _Pal.stone,
-              border: Border.all(color: _Pal.ink, width: 1.2),
+              color: SpPal.stone,
+              border: Border.all(color: kSpLine),
             ),
             child: Icon(icon, size: 17, color: iconColor),
           ),
@@ -691,7 +567,7 @@ class _StatCard extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: SpTypography.labelSm.copyWith(color: _Pal.muted),
+            style: SpTypography.labelSm.copyWith(color: SpPal.muted),
           ),
           const SizedBox(height: 2),
           Text(
@@ -702,7 +578,7 @@ class _StatCard extends StatelessWidget {
               fontSize: 16,
               height: 1.2,
               fontWeight: FontWeight.w800,
-              color: _Pal.ink,
+              color: SpPal.ink,
             ),
           ),
         ],
@@ -728,17 +604,13 @@ class _SectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        if (leadingIcon != null) ...[
-          Icon(leadingIcon, size: 20, color: _Pal.red),
-          const SizedBox(width: 8),
-        ],
         Expanded(
           child: Text(
             title,
             style: SpTypography.titleMd.copyWith(
               fontSize: 18,
               fontWeight: FontWeight.w800,
-              color: _Pal.ink,
+              color: SpPal.ink,
             ),
           ),
         ),
@@ -810,7 +682,7 @@ class _CareTaskCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final ar = _isAr(context);
     final bool isWater = task.kind == CareTaskKind.water;
-    final Color detailColor = isWater ? _Pal.green : _Pal.muted;
+    final Color detailColor = isWater ? SpPal.green : SpPal.muted;
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -829,7 +701,7 @@ class _CareTaskCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: SpTypography.labelLg.copyWith(
                     fontWeight: FontWeight.w800,
-                    color: task.isDone ? _Pal.muted : _Pal.ink,
+                    color: task.isDone ? SpPal.muted : SpPal.ink,
                     decoration: task.isDone
                         ? TextDecoration.lineThrough
                         : TextDecoration.none,
@@ -866,11 +738,11 @@ class _CareTaskCard extends StatelessWidget {
                 const SizedBox(height: 2),
                 Row(
                   children: [
-                    const Icon(Icons.schedule, size: 13, color: _Pal.muted),
+                    const Icon(Icons.schedule, size: 13, color: SpPal.muted),
                     const SizedBox(width: 4),
                     Text(
                       _trTime(ar, task.scheduledLabel),
-                      style: SpTypography.labelSm.copyWith(color: _Pal.muted),
+                      style: SpTypography.labelSm.copyWith(color: SpPal.muted),
                     ),
                   ],
                 ),
@@ -899,12 +771,12 @@ class _TaskChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final bool isWater = kind == CareTaskKind.water;
-    final Color c = isWater ? _Pal.green : _Pal.red;
+    final Color c = isWater ? SpPal.green : SpPal.red;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
-        color: _Pal.stone,
+        color: SpPal.stone,
         borderRadius: BorderRadius.circular(6),
         border: Border.all(color: c, width: 1),
       ),
@@ -953,8 +825,8 @@ class _DoneToggle extends StatelessWidget {
         height: 42,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: done ? _Pal.green : _Pal.card,
-          border: Border.all(color: _Pal.ink, width: 1.5),
+          color: done ? SpPal.green : SpPal.card,
+          border: Border.all(color: kSpLine),
         ),
         child: Material(
           color: Colors.transparent,
@@ -966,7 +838,7 @@ class _DoneToggle extends StatelessWidget {
             child: Icon(
               Icons.check,
               size: 22,
-              color: done ? Colors.white : _Pal.green,
+              color: done ? Colors.white : SpPal.green,
             ),
           ),
         ),
@@ -987,7 +859,7 @@ class _PlantPhotoBox extends StatelessWidget {
       height: 60,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: _Pal.ink, width: 1.2),
+        border: Border.all(color: kSpLine),
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(7),
@@ -995,8 +867,8 @@ class _PlantPhotoBox extends StatelessWidget {
           imageAsset,
           fit: BoxFit.cover,
           errorBuilder: (_, __, ___) => const ColoredBox(
-            color: _Pal.stone,
-            child: Icon(Icons.eco_outlined, size: 22, color: _Pal.muted),
+            color: SpPal.stone,
+            child: Icon(Icons.eco_outlined, size: 22, color: SpPal.muted),
           ),
         ),
       ),
@@ -1023,15 +895,8 @@ class _DoctorTeaser extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(5),
         decoration: _cardDeco(radius: 12),
-        child: Container(
+        child: Padding(
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: _Pal.red.withValues(alpha: 0.55),
-              width: 1,
-            ),
-          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1039,7 +904,7 @@ class _DoctorTeaser extends StatelessWidget {
                 children: [
                   Flexible(
                     child: _Chip(
-                      icon: Icons.auto_awesome,
+                      icon: Icons.sensors,
                       label: l10n.smartTelemetry,
                     ),
                   ),
@@ -1051,7 +916,7 @@ class _DoctorTeaser extends StatelessWidget {
                         const Icon(
                           Icons.verified,
                           size: 14,
-                          color: _Pal.green,
+                          color: SpPal.green,
                         ),
                         const SizedBox(width: 4),
                         Flexible(
@@ -1060,7 +925,7 @@ class _DoctorTeaser extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: SpTypography.labelSm.copyWith(
-                              color: _Pal.green,
+                              color: SpPal.green,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
@@ -1076,7 +941,7 @@ class _DoctorTeaser extends StatelessWidget {
                 style: SpTypography.titleMd.copyWith(
                   fontWeight: FontWeight.w800,
                   height: 1.3,
-                  color: _Pal.ink,
+                  color: SpPal.ink,
                 ),
               ),
               const SizedBox(height: 6),
@@ -1085,7 +950,7 @@ class _DoctorTeaser extends StatelessWidget {
                 style: SpTypography.bodyMd.copyWith(
                   fontSize: 13,
                   height: 1.5,
-                  color: _Pal.muted,
+                  color: SpPal.muted,
                 ),
               ),
               const SizedBox(height: 16),
@@ -1106,10 +971,10 @@ class _DoctorTeaser extends StatelessWidget {
                           boxShadow: _hardShadow(rtl, 3),
                         ),
                         child: Material(
-                          color: _Pal.green,
+                          color: SpPal.green,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
-                            side: const BorderSide(color: _Pal.ink, width: 1.5),
+                            side: const BorderSide(color: Color(0x4D201B16)),
                           ),
                           child: InkWell(
                             borderRadius: BorderRadius.circular(12),
@@ -1152,8 +1017,8 @@ class _DoctorTeaser extends StatelessWidget {
                     margin: const EdgeInsets.only(bottom: 4),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: _Pal.card,
-                      border: Border.all(color: _Pal.ink, width: 1.5),
+                      color: SpPal.card,
+                      border: Border.all(color: kSpLine),
                     ),
                     child: Material(
                       color: Colors.transparent,
@@ -1164,7 +1029,7 @@ class _DoctorTeaser extends StatelessWidget {
                         child: const Icon(
                           Icons.help_outline,
                           size: 20,
-                          color: _Pal.green,
+                          color: SpPal.green,
                         ),
                       ),
                     ),
@@ -1220,7 +1085,7 @@ class _RecommendedSection extends StatelessWidget {
                         style: SpTypography.titleMd.copyWith(
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
-                          color: _Pal.ink,
+                          color: SpPal.ink,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -1228,7 +1093,7 @@ class _RecommendedSection extends StatelessWidget {
                         l10n.handpickedPlants,
                         style: SpTypography.labelMd.copyWith(
                           fontWeight: FontWeight.w500,
-                          color: _Pal.muted,
+                          color: SpPal.muted,
                         ),
                       ),
                     ],
@@ -1238,7 +1103,7 @@ class _RecommendedSection extends StatelessWidget {
                   key: const Key('see-all'),
                   onPressed: onSeeAll,
                   style: TextButton.styleFrom(
-                    foregroundColor: _Pal.red,
+                    foregroundColor: SpPal.red,
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                     minimumSize: const Size(0, 32),
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -1250,9 +1115,9 @@ class _RecommendedSection extends StatelessWidget {
                         l10n.seeAll,
                         style: SpTypography.labelMd.copyWith(
                           fontWeight: FontWeight.w800,
-                          color: _Pal.red,
+                          color: SpPal.red,
                           decoration: TextDecoration.underline,
-                          decorationColor: _Pal.red,
+                          decorationColor: SpPal.red,
                         ),
                       ),
                       Icon(
@@ -1311,187 +1176,192 @@ class _ProductCard extends StatelessWidget {
         switch (plant.badge) {
       PlantBadge.brightLight => (
           Icons.light_mode,
-          _Pal.amber,
+          SpPal.amber,
           l10n.brightLight,
         ),
       PlantBadge.petFriendly => (
           Icons.pets,
-          _Pal.green,
+          SpPal.green,
           l10n.petFriendly,
         ),
       PlantBadge.patioReady => (
           Icons.deck,
-          _Pal.muted,
+          SpPal.muted,
           l10n.patioReady,
         ),
     };
 
     return SizedBox(
       width: 208,
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: _cardDeco(),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Arched photo with an ink outline.
-            SizedBox(
-              height: 160,
-              width: double.infinity,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  ClipPath(
-                    clipper: _ArchClipper(),
-                    child: Image.asset(
-                      plant.imageAsset,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => const ColoredBox(
-                        color: _Pal.stone,
-                        child: Icon(
-                          Icons.eco_outlined,
-                          size: 28,
-                          color: _Pal.muted,
-                        ),
-                      ),
-                    ),
-                  ),
-                  IgnorePointer(
-                    child: CustomPaint(painter: _ArchBorderPainter()),
-                  ),
-                  PositionedDirectional(
-                    bottom: 6,
-                    start: 6,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 7,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: _Pal.card,
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: _Pal.ink, width: 1),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(badgeIcon, size: 12, color: badgeColor),
-                          const SizedBox(width: 3),
-                          Text(
-                            badgeLabel,
-                            style: SpTypography.labelSm.copyWith(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w800,
-                              color: _Pal.ink,
-                            ),
+      child: InkWell(
+        key: Key('home-product-${plant.id}'),
+        onTap: () => context.push(AppRoutes.product(plant.id)),
+        borderRadius: BorderRadius.circular(10),
+        child: Ink(
+          padding: const EdgeInsets.all(12),
+          decoration: _cardDeco(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Arched photo with an ink outline.
+              SizedBox(
+                height: 160,
+                width: double.infinity,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    ClipPath(
+                      clipper: SpArchClipper(),
+                      child: Image.asset(
+                        plant.imageAsset,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => const ColoredBox(
+                          color: SpPal.stone,
+                          child: Icon(
+                            Icons.eco_outlined,
+                            size: 28,
+                            color: SpPal.muted,
                           ),
-                        ],
+                        ),
                       ),
                     ),
-                  ),
-                  PositionedDirectional(
-                    bottom: 6,
-                    end: 6,
-                    child: InkWell(
-                      key: Key('wishlist-${plant.id}'),
-                      onTap: onToggleWishlist,
-                      customBorder: const CircleBorder(),
+                    IgnorePointer(
+                      child: CustomPaint(painter: SpArchBorderPainter()),
+                    ),
+                    PositionedDirectional(
+                      bottom: 6,
+                      start: 6,
                       child: Container(
-                        width: 28,
-                        height: 28,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 3,
+                        ),
                         decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: _Pal.card,
-                          border: Border.all(color: _Pal.ink, width: 1),
+                          color: SpPal.card,
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: kSpLine),
                         ),
-                        child: Icon(
-                          wishlisted ? Icons.favorite : Icons.favorite_border,
-                          size: 15,
-                          color: wishlisted ? _Pal.red : _Pal.muted,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(badgeIcon, size: 12, color: badgeColor),
+                            const SizedBox(width: 3),
+                            Text(
+                              badgeLabel,
+                              style: SpTypography.labelSm.copyWith(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                color: SpPal.ink,
+                              ),
+                            ),
+                          ],
                         ),
+                      ),
+                    ),
+                    PositionedDirectional(
+                      bottom: 6,
+                      end: 6,
+                      child: InkWell(
+                        key: Key('wishlist-${plant.id}'),
+                        onTap: onToggleWishlist,
+                        customBorder: const CircleBorder(),
+                        child: Container(
+                          width: 28,
+                          height: 28,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: SpPal.card,
+                            border: Border.all(color: kSpLine),
+                          ),
+                          child: Icon(
+                            wishlisted ? Icons.favorite : Icons.favorite_border,
+                            size: 15,
+                            color: wishlisted ? SpPal.red : SpPal.muted,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  const Icon(Icons.star, size: 13, color: SpPal.amber),
+                  const SizedBox(width: 3),
+                  Text(
+                    '${plant.rating}',
+                    style: SpTypography.labelSm.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: SpPal.ink,
+                    ),
+                  ),
+                  const SizedBox(width: 3),
+                  Text(
+                    '(${plant.reviewCount})',
+                    style: SpTypography.labelSm.copyWith(color: SpPal.muted),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 2),
+              Text(
+                plant.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: SpTypography.labelLg.copyWith(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  color: SpPal.ink,
+                ),
+              ),
+              Text(
+                plant.botanicalName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: SpTypography.labelSm.copyWith(
+                  fontStyle: FontStyle.italic,
+                  color: SpPal.muted,
+                ),
+              ),
+              const Spacer(),
+              Container(height: 1, color: SpPal.ink.withValues(alpha: 0.2)),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Text(
+                    plant.priceLabel,
+                    style: SpTypography.bodyLg.copyWith(
+                      fontSize: 16,
+                      height: 1.2,
+                      fontWeight: FontWeight.w900,
+                      color: SpPal.red,
+                    ),
+                  ),
+                  const Spacer(),
+                  Container(
+                    key: Key('add-cart-${plant.id}'),
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: SpPal.green,
+                      border: Border.all(color: kSpLine),
+                    ),
+                    child: Material(
+                      color: Colors.transparent,
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: onAdd,
+                        child: const Icon(Icons.add,
+                            size: 19, color: Colors.white),
                       ),
                     ),
                   ),
                 ],
               ),
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                const Icon(Icons.star, size: 13, color: _Pal.amber),
-                const SizedBox(width: 3),
-                Text(
-                  '${plant.rating}',
-                  style: SpTypography.labelSm.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: _Pal.ink,
-                  ),
-                ),
-                const SizedBox(width: 3),
-                Text(
-                  '(${plant.reviewCount})',
-                  style: SpTypography.labelSm.copyWith(color: _Pal.muted),
-                ),
-              ],
-            ),
-            const SizedBox(height: 2),
-            Text(
-              plant.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: SpTypography.labelLg.copyWith(
-                fontSize: 14,
-                fontWeight: FontWeight.w800,
-                color: _Pal.ink,
-              ),
-            ),
-            Text(
-              plant.botanicalName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: SpTypography.labelSm.copyWith(
-                fontStyle: FontStyle.italic,
-                color: _Pal.muted,
-              ),
-            ),
-            const Spacer(),
-            Container(height: 1, color: _Pal.ink.withValues(alpha: 0.2)),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Text(
-                  plant.priceLabel,
-                  style: SpTypography.bodyLg.copyWith(
-                    fontSize: 16,
-                    height: 1.2,
-                    fontWeight: FontWeight.w900,
-                    color: _Pal.red,
-                  ),
-                ),
-                const Spacer(),
-                Container(
-                  key: Key('add-cart-${plant.id}'),
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: _Pal.green,
-                    border: Border.all(color: _Pal.ink, width: 1.5),
-                  ),
-                  child: Material(
-                    color: Colors.transparent,
-                    shape: const CircleBorder(),
-                    child: InkWell(
-                      customBorder: const CircleBorder(),
-                      onTap: onAdd,
-                      child:
-                          const Icon(Icons.add, size: 19, color: Colors.white),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -1500,12 +1370,10 @@ class _ProductCard extends StatelessWidget {
 
 // ───────────────────────────── Services + tip ─────────────────────────────
 
-/// Services banner and seasonal tip: side by side on wide screens,
-/// stacked on phones.
+/// "Plants of our land" and this month's planting tip: side by side on
+/// wide screens, stacked on phones.
 class _BottomCards extends StatelessWidget {
-  const _BottomCards({required this.onExplore});
-
-  final VoidCallback onExplore;
+  const _BottomCards();
 
   @override
   Widget build(BuildContext context) {
@@ -1513,24 +1381,24 @@ class _BottomCards extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
       child: LayoutBuilder(
         builder: (context, c) {
-          final banner = _ServicesBanner(onExplore: onExplore);
-          const tip = _SeasonalTip();
+          const plants = _LocalPlantsCard();
+          const tip = _MonthTip();
 
           if (c.maxWidth >= 700) {
-            return IntrinsicHeight(
+            return const IntrinsicHeight(
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(child: banner),
-                  const SizedBox(width: 14),
-                  const Expanded(child: tip),
+                  Expanded(child: plants),
+                  SizedBox(width: 14),
+                  Expanded(child: tip),
                 ],
               ),
             );
           }
-          return Column(
+          return const Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [banner, const SizedBox(height: 16), tip],
+            children: [plants, SizedBox(height: 16), tip],
           );
         },
       ),
@@ -1538,104 +1406,118 @@ class _BottomCards extends StatelessWidget {
   }
 }
 
-class _ServicesBanner extends StatelessWidget {
-  const _ServicesBanner({required this.onExplore});
-
-  final VoidCallback onExplore;
+/// A few local plants (olive, za'atar, sage, mint...) with a link to the
+/// full "Plants of our land" page.
+class _LocalPlantsCard extends StatelessWidget {
+  const _LocalPlantsCard();
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final rtl = Directionality.of(context) == TextDirection.rtl;
 
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: _cardDeco(color: _Pal.stone),
+      decoration: _cardDeco(color: SpPal.stone),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: _Pal.card,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: _Pal.ink, width: 1.5),
-                ),
-                child: const Icon(Icons.yard, size: 24, color: _Pal.green),
-              ),
+              const Icon(Icons.park_outlined, color: SpPal.red, size: 20),
               const SizedBox(width: 8),
-              Flexible(child: _Chip(label: l10n.certifiedPros)),
+              Expanded(
+                child: Text(
+                  l10n.localTitle,
+                  style: SpTypography.titleMd.copyWith(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                    color: SpPal.ink,
+                  ),
+                ),
+              ),
+              _Chip(label: l10n.localEyebrow),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 6),
           Text(
-            l10n.professionalGardenCare,
-            style: SpTypography.titleMd.copyWith(
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-              color: _Pal.ink,
-            ),
+            l10n.localSubtitle,
+            style:
+                SpTypography.bodyMd.copyWith(color: SpPal.muted, height: 1.5),
           ),
-          const SizedBox(height: 4),
-          Text(
-            l10n.gardenServicesDescription,
-            style: SpTypography.bodyMd.copyWith(
-              fontSize: 13,
-              height: 1.5,
-              color: _Pal.muted,
+          const SizedBox(height: 14),
+          SizedBox(
+            height: 96,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: kLocalPlants.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 10),
+              itemBuilder: (context, i) {
+                final p = kLocalPlants[i];
+                return InkWell(
+                  key: Key('home-local-${p.id}'),
+                  onTap: () => context.push(AppRoutes.localPlant(p.id)),
+                  borderRadius: BorderRadius.circular(8),
+                  child: SizedBox(
+                    width: 64,
+                    child: Column(
+                      children: [
+                        SizedBox(
+                          width: 52,
+                          height: 62,
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              ClipPath(
+                                clipper: SpArchClipper(),
+                                child: p.imageAsset != null
+                                    ? Image.asset(
+                                        p.imageAsset!,
+                                        fit: BoxFit.cover,
+                                      )
+                                    : ColoredBox(
+                                        color: SpPal.card,
+                                        child: Padding(
+                                          padding:
+                                              const EdgeInsets.only(top: 16),
+                                          child: Icon(
+                                            p.icon,
+                                            color: SpPal.green,
+                                            size: 22,
+                                          ),
+                                        ),
+                                      ),
+                              ),
+                              CustomPaint(painter: SpArchBorderPainter()),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          p.name.of(context),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: SpTypography.labelSm.copyWith(
+                            color: SpPal.ink,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
             ),
           ),
           const SizedBox(height: 14),
           Align(
             alignment: AlignmentDirectional.centerStart,
-            child: Padding(
-              padding: const EdgeInsetsDirectional.only(end: 3, bottom: 3),
-              child: DecoratedBox(
-                key: const Key('explore-services'),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(10),
-                  boxShadow: _hardShadow(rtl, 3),
-                ),
-                child: Material(
-                  color: _Pal.card,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    side: const BorderSide(color: _Pal.ink, width: 1.5),
-                  ),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(10),
-                    onTap: onExplore,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 10,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            l10n.exploreServices,
-                            style: SpTypography.labelMd.copyWith(
-                              fontWeight: FontWeight.w800,
-                              color: _Pal.ink,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Icon(
-                            rtl ? Icons.arrow_back : Icons.arrow_forward,
-                            size: 16,
-                            color: _Pal.green,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+            child: SpInkButton(
+              key: const Key('home-local-all'),
+              label: l10n.localSeeAll,
+              icon: Icons.arrow_forward,
+              color: SpPal.card,
+              textColor: SpPal.ink,
+              onPressed: () => context.push(AppRoutes.localPlants),
             ),
           ),
         ],
@@ -1644,64 +1526,136 @@ class _ServicesBanner extends StatelessWidget {
   }
 }
 
-class _SeasonalTip extends StatelessWidget {
-  const _SeasonalTip();
+/// What to plant and how to care this month (from the planting calendar).
+class _MonthTip extends StatelessWidget {
+  const _MonthTip();
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final month = DateTime.now().month;
+    final m = kSeasonalCalendar[month - 1];
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: _cardDeco(),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: _Pal.stone,
-              border: Border.all(color: _Pal.ink, width: 1.2),
-            ),
-            child: const Icon(Icons.lightbulb, size: 20, color: _Pal.amber),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 8,
+    Widget line(IconData icon, Color color, String title, String body) => Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, size: 18, color: color),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text.rich(
+                TextSpan(
                   children: [
-                    Text(
-                      l10n.seasonalTip,
-                      style: SpTypography.labelSm.copyWith(
+                    TextSpan(
+                      text: '$title: ',
+                      style: SpTypography.labelLg.copyWith(
+                        color: SpPal.ink,
                         fontWeight: FontWeight.w900,
-                        color: _Pal.red,
                       ),
                     ),
-                    Text(
-                      l10n.springAwakening,
-                      style: SpTypography.labelSm.copyWith(color: _Pal.muted),
+                    TextSpan(
+                      text: body,
+                      style: SpTypography.bodyMd.copyWith(
+                        color: SpPal.ink,
+                        height: 1.55,
+                      ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  l10n.seasonalTipDescription,
-                  style: SpTypography.bodyMd.copyWith(
-                    fontSize: 13,
-                    height: 1.5,
-                    color: _Pal.ink,
+              ),
+            ),
+          ],
+        );
+
+    return InkWell(
+      key: const Key('home-seasonal'),
+      onTap: () => context.push(AppRoutes.seasonal),
+      borderRadius: BorderRadius.circular(10),
+      child: Ink(
+        padding: const EdgeInsets.all(16),
+        decoration: _cardDeco(),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: SpPal.stone,
+                    border: Border.all(color: kSpLine),
+                  ),
+                  child: const Icon(
+                    Icons.calendar_month,
+                    size: 20,
+                    color: SpPal.amber,
                   ),
                 ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.seasonTitle,
+                        style: SpTypography.labelMd.copyWith(
+                          color: SpPal.red,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Text(
+                        monthName(context, month),
+                        style: SpTypography.titleMd.copyWith(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w900,
+                          color: SpPal.ink,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                _Chip(label: l10n.seasonThisMonth, showDot: true),
               ],
             ),
-          ),
-        ],
+            const SizedBox(height: 10),
+            const SpTatreezBand.subtle(
+                cell: 2, pattern: SpTatreezPattern.cypress),
+            const SizedBox(height: 12),
+            line(
+              Icons.yard_outlined,
+              SpPal.green,
+              l10n.seasonPlant,
+              m.plant.of(context),
+            ),
+            const SizedBox(height: 8),
+            line(
+              Icons.tips_and_updates_outlined,
+              SpPal.amber,
+              l10n.seasonCare,
+              m.care.of(context),
+            ),
+            const SizedBox(height: 12),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    l10n.seasonOpen,
+                    style: SpTypography.labelLg.copyWith(
+                      color: SpPal.red,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  // arrow_forward mirrors automatically in RTL.
+                  const Icon(Icons.arrow_forward, size: 16, color: SpPal.red),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

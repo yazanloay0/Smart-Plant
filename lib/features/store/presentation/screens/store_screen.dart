@@ -7,9 +7,12 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/sp_brand_mark.dart';
 import '../../../../core/widgets/sp_language_button.dart';
+import '../../../../core/widgets/sp_tatreez.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../ar/application/ar_model_registry.dart';
+import '../../../notifications/application/notifications_controller.dart';
 import '../../application/store_controller.dart';
+import '../../../../core/widgets/sp_image.dart';
 
 class StoreScreen extends ConsumerWidget {
   const StoreScreen(
@@ -20,6 +23,7 @@ class StoreScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
     final StoreState state = ref.watch(storeControllerProvider);
     final StoreController controller =
         ref.read(storeControllerProvider.notifier);
@@ -47,6 +51,11 @@ class StoreScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      const Padding(
+                        padding: EdgeInsets.fromLTRB(20, 8, 20, 0),
+                        child: SpTatreezBand.subtle(
+                            cell: 2.5, pattern: SpTatreezPattern.diamond),
+                      ),
                       _StoreHeader(
                         cartItemCount: state.cartItemCount,
                         onOpenProfile: onOpenProfile,
@@ -64,7 +73,8 @@ class StoreScreen extends ConsumerWidget {
                       const _PromoBanner(),
                       _FeaturedSection(
                         products: state.visibleProducts,
-                        itemsCountLabel: state.itemsCountLabel,
+                        itemsCountLabel:
+                            l10n.storeItemsCount(state.visibleProducts.length),
                         wishlistedIds: state.wishlistedIds,
                         onToggleWishlist: controller.toggleWishlist,
                         onAddToCart: controller.addToCart,
@@ -82,8 +92,9 @@ class StoreScreen extends ConsumerWidget {
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 1120),
                   child: _CartBar(
-                    countLabel: state.cartCountLabel,
-                    totalLabel: state.cartTotalLabel,
+                    countLabel: l10n.storeCartCount(state.cartItemCount),
+                    totalLabel: l10n.storeCartTotal(
+                        '\$${state.cartTotal.toStringAsFixed(2)}'),
                   ),
                 ),
               ),
@@ -95,16 +106,16 @@ class StoreScreen extends ConsumerWidget {
   }
 }
 
-const Color _kPageBg = SpColors.surface;
-const Color _kInk = SpColors.onSurface;
-const Color _kHairline = SpColors.hairline;
-const Color _kMuted = SpColors.outline;
-const Color _kChipText = SpColors.onSurfaceVariant;
-const Color _kNursery = SpColors.primaryContainer;
+const Color _kPageBg = SpPal.paper;
+const Color _kInk = SpPal.ink;
+const Color _kHairline = SpPal.ink;
+const Color _kMuted = SpPal.muted;
+const Color _kChipText = SpPal.ink;
+const Color _kNursery = SpPal.red;
 const Color _kBannerTextSoft = SpColors.onHeroMuted;
-const Color _kBannerChipText = SpColors.primaryFixed;
+const Color _kBannerChipText = SpPal.stone;
 const Color _kBannerCount = SpColors.onHeroMuted;
-const Color _kStarAmber = SpColors.warning;
+const Color _kStarAmber = SpPal.amber;
 
 const double _kBottomClearance = 104;
 const double _kCartBarGap = 12;
@@ -113,17 +124,44 @@ const double _kCartBarBottomWide = 20;
 
 const String _kAvatarAsset = 'assets/images/avatar_elena.png';
 
+String _categoryLabel(AppLocalizations l10n, StoreCategory c) => switch (c) {
+      StoreCategory.allPlants => l10n.catAllPlants,
+      StoreCategory.indoor => l10n.catIndoor,
+      StoreCategory.lowLight => l10n.catLowLight,
+      StoreCategory.petFriendly => l10n.catPetFriendly,
+      StoreCategory.airPurifying => l10n.catAirPurifying,
+      StoreCategory.succulents => l10n.catSucculents,
+      StoreCategory.outdoor => l10n.catOutdoor,
+      StoreCategory.ceramics => l10n.catCeramics,
+    };
+
+/// Sample badges come from the controller in English; map the known ones.
+String _badgeLabel(AppLocalizations l10n, String raw) => switch (raw) {
+      'Best Seller' => l10n.badgeBestSeller,
+      'Low Light' => l10n.catLowLight,
+      'Statement' => l10n.badgeStatement,
+      'Air Purifying' => l10n.catAirPurifying,
+      'Easy Care' => l10n.badgeEasyCare,
+      'Low Water' => l10n.badgeLowWater,
+      'Compact' => l10n.badgeCompact,
+      'Organic' => l10n.badgeOrganic,
+      'Artisan' => l10n.badgeArtisan,
+      'Bright Light' => l10n.badgeBrightLight,
+      'Pet Friendly' => l10n.badgePetFriendly,
+      'Patio Ready' => l10n.badgePatioReady,
+      _ => raw,
+    };
+
 void _showModuleStub(BuildContext context, String module) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: SpColors.onSurface,
+        backgroundColor: SpPal.ink,
         content: Text(
-          '$module ships with its own feature module.',
-          style: SpTypography.bodyMd
-              .copyWith(color: SpColors.surfaceContainerLowest),
+          AppLocalizations.of(context)!.storeModuleStub(module),
+          style: SpTypography.bodyMd.copyWith(color: SpPal.card),
         ),
       ),
     );
@@ -141,74 +179,57 @@ class _StoreHeader extends ConsumerWidget {
     void stub(String module) => _showModuleStub(context, module);
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
-        final bool showBell = constraints.maxWidth >= 420;
+        // Narrow phones drop the language button (it is also in Profile)
+        // so the notifications bell always fits.
+        final bool showLanguage = constraints.maxWidth >= 420;
+        // On wide screens the shell sidebar already shows the brand, so the
+        // header keeps only the "Store" title to avoid showing the logo twice.
+        final bool showBrand = MediaQuery.sizeOf(context).width < 800;
         return Padding(
           padding: const EdgeInsets.fromLTRB(20, 12, 12, 12),
           child: Row(
             children: [
-              const SpBrandMark(),
-              const SizedBox(width: 10),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.appName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: SpTypography.titleMd.copyWith(
-                        fontSize: 17,
-                        color: SpColors.primary,
-                        fontWeight: FontWeight.w700,
+                child: showBrand
+                    // Phones: the approved logo (it already carries the name).
+                    ? const Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: SpBrandMark(key: Key('store-brand'), height: 34),
+                      )
+                    // Wide screens: the sidebar has the logo, show the title.
+                    : Text(
+                        l10n.store,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: SpTypography.titleMd.copyWith(
+                          fontSize: 17,
+                          color: SpPal.green,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.storefront,
-                          size: 12,
-                          color: SpColors.primary,
-                        ),
-                        const SizedBox(width: 4),
-                        Flexible(
-                          child: Text(
-                            l10n.store,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: SpTypography.labelSm.copyWith(
-                              color: SpColors.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
               ),
-              const SpLanguageButton(),
+              if (showLanguage) const SpLanguageButton(),
               IconButton(
-                tooltip: 'Photo to 3D',
+                tooltip: l10n.storePhotoTo3d,
                 icon: const Icon(
-                  Icons.auto_awesome_rounded,
-                  color: SpColors.primary,
+                  Icons.view_in_ar,
+                  color: SpPal.green,
                 ),
                 onPressed: () => context.push(AppRoutes.create3d),
               ),
-              if (showBell)
-                _HeaderRoundButton(
-                  key: const Key('store-bell'),
-                  icon: Icons.notifications_outlined,
-                  semanticLabel: l10n.notifications,
-                  showDot: true,
-                  onPressed: () => stub(l10n.notifications),
-                ),
+              _HeaderRoundButton(
+                key: const Key('store-bell'),
+                icon: Icons.notifications_outlined,
+                semanticLabel: l10n.notifications,
+                showDot: ref.watch(unreadNotificationCountProvider) > 0,
+                onPressed: () => context.push(AppRoutes.notifications),
+              ),
               _HeaderRoundButton(
                 key: const Key('store-cart'),
                 icon: Icons.shopping_bag_outlined,
                 semanticLabel: l10n.shoppingCart,
                 badgeLabel: '$cartItemCount',
-                onPressed: () => stub('Cart & checkout'),
+                onPressed: () => context.push(AppRoutes.cart),
               ),
               const SizedBox(width: 4),
               Padding(
@@ -219,7 +240,7 @@ class _StoreHeader extends ConsumerWidget {
                   customBorder: const CircleBorder(),
                   child: CircleAvatar(
                     radius: 16,
-                    backgroundColor: SpColors.primary.withValues(alpha: 0.2),
+                    backgroundColor: SpPal.green.withValues(alpha: 0.2),
                     child: ClipOval(
                       child: Image.asset(
                         _kAvatarAsset,
@@ -227,11 +248,11 @@ class _StoreHeader extends ConsumerWidget {
                         height: 28,
                         fit: BoxFit.cover,
                         errorBuilder: (_, __, ___) => const ColoredBox(
-                          color: SpColors.surfaceContainerHigh,
+                          color: SpPal.stone,
                           child: Icon(
                             Icons.person,
                             size: 16,
-                            color: SpColors.primary,
+                            color: SpPal.green,
                           ),
                         ),
                       ),
@@ -279,7 +300,7 @@ class _HeaderRoundButton extends StatelessWidget {
             child: Stack(
               alignment: Alignment.center,
               children: [
-                Icon(icon, size: 22, color: SpColors.onSurface),
+                Icon(icon, size: 22, color: SpPal.ink),
                 if (showDot)
                   Positioned(
                     top: 9,
@@ -289,7 +310,7 @@ class _HeaderRoundButton extends StatelessWidget {
                       height: 8,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: SpColors.primary,
+                        color: SpPal.green,
                         border: Border.all(color: _kPageBg, width: 1.5),
                       ),
                     ),
@@ -304,7 +325,7 @@ class _HeaderRoundButton extends StatelessWidget {
                           const BoxConstraints(minWidth: 16, minHeight: 16),
                       decoration: const BoxDecoration(
                         shape: BoxShape.circle,
-                        color: SpColors.primaryContainer,
+                        color: SpPal.green,
                       ),
                       alignment: Alignment.center,
                       child: Text(
@@ -335,6 +356,7 @@ class _TitleBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 6),
       child: Row(
@@ -345,31 +367,36 @@ class _TitleBlock extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'CURATED MARKETPLACE',
+                  l10n.storeCuratedMarketplace,
                   style: SpTypography.labelSm.copyWith(
-                    color: SpColors.primaryContainer,
+                    color: SpPal.red,
                     fontWeight: FontWeight.w800,
-                    letterSpacing: 1.2,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Find Your Plant',
+                  l10n.storeFindYourPlant,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: SpTypography.headlineMd.copyWith(
+                  style: SpTypography.headlineLgMobile.copyWith(
                     color: _kInk,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w900,
                   ),
+                ),
+                const SizedBox(height: 10),
+                const SizedBox(
+                  width: 140,
+                  child: SpTatreezBand.subtle(
+                      cell: 2, pattern: SpTatreezPattern.diamond),
                 ),
               ],
             ),
           ),
           const SizedBox(width: 12),
           Tooltip(
-            message: 'Scan a plant',
+            message: l10n.storeScanPlant,
             child: Material(
-              color: SpColors.surfaceContainerLowest,
+              color: SpPal.card,
               borderRadius: BorderRadius.circular(14),
               child: InkWell(
                 key: const Key('store-scan'),
@@ -380,9 +407,10 @@ class _TitleBlock extends StatelessWidget {
                     horizontal: 12,
                     vertical: 9,
                   ),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: _kHairline),
+                  decoration: spInkCard(
+                    radius: 14,
+                    width: 1.3,
+                    shadow: spHardShadow(context, 2),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -390,13 +418,13 @@ class _TitleBlock extends StatelessWidget {
                       const Icon(
                         Icons.center_focus_strong,
                         size: 18,
-                        color: SpColors.primaryContainer,
+                        color: SpPal.green,
                       ),
                       const SizedBox(width: 6),
                       Text(
-                        'Scan',
+                        l10n.storeScan,
                         style: SpTypography.labelMd.copyWith(
-                          color: SpColors.primary,
+                          color: SpPal.green,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -447,6 +475,7 @@ class _SearchBarState extends State<_SearchBar> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final bool hasQuery = widget.query.isNotEmpty;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 10, 20, 6),
@@ -457,10 +486,10 @@ class _SearchBarState extends State<_SearchBar> {
           onChanged: widget.onChanged,
           controller: _controller,
           textInputAction: TextInputAction.search,
-          cursorColor: SpColors.primary,
-          style: SpTypography.bodyMd.copyWith(color: SpColors.onSurface),
+          cursorColor: SpPal.green,
+          style: SpTypography.bodyMd.copyWith(color: SpPal.ink),
           decoration: InputDecoration(
-            hintText: 'Search plants, pots and care tools',
+            hintText: l10n.storeSearchHint,
             hintStyle: SpTypography.bodyMd.copyWith(color: _kMuted),
             prefixIcon: Padding(
               padding: const EdgeInsetsDirectional.only(start: 9, end: 8),
@@ -468,13 +497,14 @@ class _SearchBarState extends State<_SearchBar> {
                 width: 32,
                 height: 32,
                 decoration: BoxDecoration(
-                  color: SpColors.surfaceContainerLow,
+                  color: SpPal.stone,
                   borderRadius: BorderRadius.circular(9),
+                  border: Border.all(color: kSpLine),
                 ),
                 child: const Icon(
                   Icons.search,
                   size: 18,
-                  color: SpColors.primaryContainer,
+                  color: SpPal.green,
                 ),
               ),
             ),
@@ -489,7 +519,7 @@ class _SearchBarState extends State<_SearchBar> {
                 children: [
                   if (hasQuery)
                     Material(
-                      color: SpColors.surfaceContainerLow,
+                      color: SpPal.card,
                       shape: const CircleBorder(),
                       child: InkWell(
                         key: const Key('store-clear-search'),
@@ -504,18 +534,19 @@ class _SearchBarState extends State<_SearchBar> {
                           child: Icon(
                             Icons.close,
                             size: 15,
-                            color: SpColors.outline,
+                            color: SpPal.muted,
                           ),
                         ),
                       ),
                     ),
                   const SizedBox(width: 4),
                   Material(
-                    color: SpColors.primary,
+                    color: SpPal.green,
                     shape: const CircleBorder(),
                     child: InkWell(
                       key: const Key('store-tune'),
-                      onTap: () => _showModuleStub(context, 'Advanced filters'),
+                      onTap: () =>
+                          _showModuleStub(context, l10n.storeAdvancedFilters),
                       customBorder: const CircleBorder(),
                       child: const SizedBox(
                         width: 36,
@@ -537,13 +568,13 @@ class _SearchBarState extends State<_SearchBar> {
             ),
             contentPadding: const EdgeInsets.symmetric(vertical: 13),
             filled: true,
-            fillColor: SpColors.surfaceContainerLowest,
+            fillColor: SpPal.card,
             border: _searchBorder(),
             enabledBorder: _searchBorder(),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
               borderSide: const BorderSide(
-                color: SpColors.primary,
+                color: SpPal.green,
                 width: 1.4,
               ),
             ),
@@ -555,7 +586,7 @@ class _SearchBarState extends State<_SearchBar> {
 
   OutlineInputBorder _searchBorder() => OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: SpColors.hairline),
+        borderSide: const BorderSide(color: Color(0x4D201B16)),
       );
 }
 
@@ -598,22 +629,10 @@ class _CategoryChips extends StatelessWidget {
                   curve: Curves.easeOut,
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   decoration: BoxDecoration(
-                    color: isSelected
-                        ? SpColors.primary
-                        : SpColors.surfaceContainerLowest,
+                    color: isSelected ? SpPal.green : SpPal.card,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: isSelected ? SpColors.primary : SpColors.hairline,
-                    ),
-                    boxShadow: isSelected
-                        ? const [
-                            BoxShadow(
-                              color: SpColors.softShadow,
-                              blurRadius: 10,
-                              offset: Offset(0, 4),
-                            ),
-                          ]
-                        : null,
+                    border: Border.all(color: kSpLine),
+                    boxShadow: isSelected ? spHardShadow(context, 2) : null,
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -627,7 +646,7 @@ class _CategoryChips extends StatelessWidget {
                         const SizedBox(width: 6),
                       ],
                       Text(
-                        category.label,
+                        _categoryLabel(AppLocalizations.of(context)!, category),
                         style: SpTypography.labelMd.copyWith(
                           color: isSelected ? SpColors.onPrimary : _kChipText,
                           fontWeight:
@@ -649,37 +668,38 @@ class _CategoryChips extends StatelessWidget {
 class _FilterPills extends StatelessWidget {
   const _FilterPills();
 
-  static const List<(String, String)> _pills = <(String, String)>[
-    ('Sort', 'Popularity'),
-    ('Price', 'All'),
-    ('Light', 'Any'),
-    ('Difficulty', 'Easy'),
-  ];
-
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final List<(String, String)> pills = <(String, String)>[
+      (l10n.storeSort, l10n.storePopularity),
+      (l10n.storePrice, l10n.storeAll),
+      (l10n.storeLight, l10n.storeAny),
+      (l10n.storeDifficulty, l10n.storeEasy),
+    ];
     return SizedBox(
       height: 34,
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
-        itemCount: _pills.length,
+        itemCount: pills.length,
         itemBuilder: (BuildContext context, int index) {
-          final (String label, String value) = _pills[index];
+          final (String label, String value) = pills[index];
           return Padding(
             padding: const EdgeInsets.only(right: 8),
             child: Material(
-              color: SpColors.surfaceContainerLowest,
+              color: SpPal.card,
               borderRadius: BorderRadius.circular(12),
               child: InkWell(
                 key: Key('filter-pill-$index'),
-                onTap: () => _showModuleStub(context, 'Refined filtering'),
+                onTap: () =>
+                    _showModuleStub(context, l10n.storeRefinedFiltering),
                 borderRadius: BorderRadius.circular(12),
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: SpColors.hairline),
+                    border: Border.all(color: kSpLine),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -699,7 +719,7 @@ class _FilterPills extends StatelessWidget {
                       const Icon(
                         Icons.expand_more,
                         size: 14,
-                        color: SpColors.outline,
+                        color: SpPal.muted,
                       ),
                     ],
                   ),
@@ -718,24 +738,14 @@ class _PromoBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
       child: Container(
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [SpColors.heroStart, SpColors.heroEnd],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: const [
-            BoxShadow(
-              color: SpColors.softShadow,
-              blurRadius: 24,
-              offset: Offset(0, 10),
-              spreadRadius: -8,
-            ),
-          ],
+        clipBehavior: Clip.antiAlias,
+        decoration: spInkCard(
+          color: SpPal.green,
+          shadow: spHardShadow(context),
         ),
         child: LayoutBuilder(
           builder: (BuildContext context, BoxConstraints constraints) {
@@ -756,7 +766,7 @@ class _PromoBanner extends StatelessWidget {
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: SpColors.surfaceContainerLowest.withValues(
+                          color: SpPal.card.withValues(
                             alpha: 0.12,
                           ),
                           borderRadius: BorderRadius.circular(999),
@@ -771,18 +781,17 @@ class _PromoBanner extends StatelessWidget {
                             ),
                             const SizedBox(width: 5),
                             Text(
-                              'Limited Offer',
+                              l10n.storeLimitedOffer,
                               style: SpTypography.labelSm.copyWith(
                                 color: _kBannerChipText,
                                 fontWeight: FontWeight.w600,
-                                letterSpacing: 0.8,
                               ),
                             ),
                           ],
                         ),
                       ),
                       Text(
-                        'Ends Sunday',
+                        l10n.storeEndsSunday,
                         style: SpTypography.labelSm.copyWith(
                           color: _kBannerCount,
                         ),
@@ -798,7 +807,7 @@ class _PromoBanner extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Spring Botanical Sale',
+                              l10n.storeSpringSale,
                               style: SpTypography.headlineMd.copyWith(
                                 color: SpColors.onPrimary,
                                 fontWeight: FontWeight.w700,
@@ -806,8 +815,7 @@ class _PromoBanner extends StatelessWidget {
                             ),
                             const SizedBox(height: 5),
                             Text(
-                              'Up to 25% off beginner air purifiers with a '
-                              'hand-crafted ceramic planter included.',
+                              l10n.storeSpringSaleBody,
                               style: SpTypography.labelMd.copyWith(
                                 color: _kBannerTextSoft,
                                 height: 1.5,
@@ -822,7 +830,7 @@ class _PromoBanner extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
                             Text(
-                              '25%',
+                              '10%',
                               style: SpTypography.displayLg.copyWith(
                                 color: SpColors.onPrimary,
                                 fontWeight: FontWeight.w800,
@@ -831,11 +839,10 @@ class _PromoBanner extends StatelessWidget {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              'OFF PLANTERS',
+                              l10n.storeOffPlanters,
                               style: SpTypography.labelSm.copyWith(
                                 color: _kBannerTextSoft,
                                 fontWeight: FontWeight.w600,
-                                letterSpacing: 1.4,
                               ),
                             ),
                           ],
@@ -845,12 +852,11 @@ class _PromoBanner extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
                   Material(
-                    color: SpColors.surfaceContainerLowest,
+                    color: SpPal.card,
                     borderRadius: BorderRadius.circular(12),
                     child: InkWell(
                       key: const Key('promo-shop'),
-                      onTap: () =>
-                          _showModuleStub(context, 'Curated collections'),
+                      onTap: () => context.push(AppRoutes.offers),
                       borderRadius: BorderRadius.circular(12),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
@@ -861,9 +867,9 @@ class _PromoBanner extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              'Shop Curated',
+                              l10n.storeShopCurated,
                               style: SpTypography.labelMd.copyWith(
-                                color: SpColors.primary,
+                                color: SpPal.green,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
@@ -871,7 +877,7 @@ class _PromoBanner extends StatelessWidget {
                             const Icon(
                               Icons.arrow_forward,
                               size: 13,
-                              color: SpColors.primary,
+                              color: SpPal.green,
                             ),
                           ],
                         ),
@@ -905,6 +911,7 @@ class _FeaturedSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
       child: LayoutBuilder(
@@ -928,7 +935,7 @@ class _FeaturedSection extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      'Featured Botanicals',
+                      l10n.storeFeatured,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: SpTypography.headlineMd.copyWith(
@@ -942,19 +949,19 @@ class _FeaturedSection extends StatelessWidget {
                   Text(
                     itemsCountLabel,
                     style: SpTypography.labelSm.copyWith(
-                      color: SpColors.outline,
+                      color: SpPal.muted,
                     ),
                   ),
                   const SizedBox(width: 10),
                   Tooltip(
-                    message: 'Grid view',
+                    message: l10n.storeGridView,
                     child: Material(
-                      color: SpColors.surfaceContainerLowest,
+                      color: SpPal.card,
                       borderRadius: BorderRadius.circular(10),
                       child: InkWell(
                         key: const Key('filter-view'),
                         onTap: () =>
-                            _showModuleStub(context, 'Grid / list view'),
+                            _showModuleStub(context, l10n.storeGridListView),
                         borderRadius: BorderRadius.circular(10),
                         child: Container(
                           padding: EdgeInsets.symmetric(
@@ -963,16 +970,16 @@ class _FeaturedSection extends StatelessWidget {
                           ),
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: SpColors.hairline),
+                            border: Border.all(color: kSpLine),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               if (!compactHeader) ...[
                                 Text(
-                                  'View',
+                                  l10n.storeView,
                                   style: SpTypography.labelSm.copyWith(
-                                    color: SpColors.primaryContainer,
+                                    color: SpPal.green,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
@@ -981,7 +988,7 @@ class _FeaturedSection extends StatelessWidget {
                               const Icon(
                                 Icons.grid_view,
                                 size: 14,
-                                color: SpColors.primaryContainer,
+                                color: SpPal.green,
                               ),
                             ],
                           ),
@@ -1029,11 +1036,12 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Container(
       key: const Key('store-empty'),
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 36),
       decoration: BoxDecoration(
-        color: SpColors.surfaceContainerLowest,
+        color: SpPal.card,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: _kHairline),
       ),
@@ -1044,17 +1052,17 @@ class _EmptyState extends StatelessWidget {
             height: 56,
             decoration: const BoxDecoration(
               shape: BoxShape.circle,
-              color: SpColors.surfaceContainerLow,
+              color: SpPal.card,
             ),
             child: const Icon(
               Icons.yard_outlined,
               size: 26,
-              color: SpColors.primaryContainer,
+              color: SpPal.green,
             ),
           ),
           const SizedBox(height: 14),
           Text(
-            'Nothing in this category yet',
+            l10n.storeEmptyTitle,
             textAlign: TextAlign.center,
             style: SpTypography.titleMd.copyWith(
               color: _kInk,
@@ -1063,9 +1071,9 @@ class _EmptyState extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Try another filter or clear the search.',
+            l10n.storeEmptyBody,
             textAlign: TextAlign.center,
-            style: SpTypography.bodyMd.copyWith(color: SpColors.outline),
+            style: SpTypography.bodyMd.copyWith(color: SpPal.muted),
           ),
         ],
       ),
@@ -1088,219 +1096,215 @@ class _StoreProductCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final String? modelAsset =
         product.modelAsset ?? ArModelRegistry.assetFor(product.id);
 
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: SpColors.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: _kHairline),
-        boxShadow: const [
-          BoxShadow(
-            color: SpColors.headerShadow,
-            blurRadius: 12,
-            offset: Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                Image.asset(
-                  product.imageAsset,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => const ColoredBox(
-                    color: SpColors.surfaceContainerHigh,
-                    child: Icon(
-                      Icons.yard,
-                      size: 32,
-                      color: SpColors.outlineVariant,
-                    ),
-                  ),
-                ),
-                Positioned(
-                  left: 8,
-                  top: 8,
-                  child: Row(
-                    children: [
-                      _BadgeChip(label: product.badgeLabel),
-                      if (product.discountLabel != null) ...[
-                        const SizedBox(width: 4),
-                        _BadgeChip(
-                          label: product.discountLabel!,
-                          emphasized: true,
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                Positioned(
-                  right: 8,
-                  top: 8,
-                  child: Material(
-                    color: SpColors.surfaceContainerLowest,
-                    shape: const CircleBorder(),
-                    elevation: 0,
-                    child: InkWell(
-                      key: Key('wishlist-${product.id}'),
-                      onTap: onToggleWishlist,
-                      customBorder: const CircleBorder(),
-                      child: SizedBox(
-                        width: 30,
-                        height: 30,
-                        child: Icon(
-                          wishlisted ? Icons.favorite : Icons.favorite_outline,
-                          size: 16,
-                          color: wishlisted
-                              ? SpColors.danger
-                              : SpColors.onSurfaceVariant,
-                        ),
+    return InkWell(
+      key: Key('store-product-${product.id}'),
+      onTap: () => context.push(AppRoutes.product(product.id)),
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: spInkCard(shadow: spHardShadow(context, 3)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  spImage(
+                    product.imageAsset,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => const ColoredBox(
+                      color: SpPal.stone,
+                      child: Icon(
+                        Icons.yard,
+                        size: 32,
+                        color: SpPal.muted,
                       ),
                     ),
                   ),
-                ),
-                if (modelAsset != null)
                   Positioned(
-                    right: 8,
-                    bottom: 8,
-                    child: Tooltip(
-                      message: 'View in your space',
-                      child: Material(
-                        color: SpColors.surfaceContainerLowest,
-                        shape: const CircleBorder(),
-                        elevation: 0,
-                        child: InkWell(
-                          key: Key('ar-${product.id}'),
-                          onTap: () => context.push(
-                            Uri(
-                              path: AppRoutes.arPreview,
-                              queryParameters: <String, String>{
-                                'model': modelAsset,
-                                'title': product.name,
-                                'image': product.imageAsset,
-                              },
-                            ).toString(),
-                          ),
-                          customBorder: const CircleBorder(),
-                          child: const SizedBox(
-                            width: 32,
-                            height: 32,
-                            child: Icon(
-                              Icons.view_in_ar_rounded,
-                              size: 17,
-                              color: SpColors.primary,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  product.nursery,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: SpTypography.labelSm.copyWith(
-                    color: _kNursery,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  product.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: SpTypography.labelLg.copyWith(
-                    color: _kInk,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    const Icon(Icons.star_rounded,
-                        size: 14, color: _kStarAmber),
-                    const SizedBox(width: 2),
-                    Flexible(
-                      child: Text(
-                        '${product.rating} (${product.reviewCount})',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: SpTypography.labelSm
-                            .copyWith(color: SpColors.onSurfaceVariant),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Row(
-                        children: [
-                          if (product.oldPriceLabel != null) ...[
-                            Text(
-                              product.oldPriceLabel!,
-                              style: SpTypography.labelSm.copyWith(
-                                color: SpColors.outline,
-                                decoration: TextDecoration.lineThrough,
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                          ],
-                          Flexible(
-                            child: Text(
-                              product.priceLabel,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: SpTypography.labelLg.copyWith(
-                                color: _kInk,
-                                fontSize: 15,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
+                    left: 8,
+                    top: 8,
+                    child: Row(
+                      children: [
+                        _BadgeChip(
+                            label: _badgeLabel(l10n, product.badgeLabel)),
+                        if (product.discountLabel != null) ...[
+                          const SizedBox(width: 4),
+                          _BadgeChip(
+                            label: product.discountLabel!,
+                            emphasized: true,
                           ),
                         ],
-                      ),
+                      ],
                     ),
-                    Material(
-                      color: SpColors.primaryContainer,
+                  ),
+                  Positioned(
+                    right: 8,
+                    top: 8,
+                    child: Material(
+                      color: SpPal.card,
                       shape: const CircleBorder(),
+                      elevation: 0,
                       child: InkWell(
-                        key: Key('add-cart-${product.id}'),
-                        onTap: onAddToCart,
+                        key: Key('wishlist-${product.id}'),
+                        onTap: onToggleWishlist,
                         customBorder: const CircleBorder(),
-                        child: const SizedBox(
+                        child: SizedBox(
                           width: 30,
                           height: 30,
                           child: Icon(
-                            Icons.add,
-                            size: 18,
-                            color: SpColors.onPrimary,
+                            wishlisted
+                                ? Icons.favorite
+                                : Icons.favorite_outline,
+                            size: 16,
+                            color: wishlisted ? SpPal.red : SpPal.muted,
                           ),
                         ),
                       ),
                     ),
-                  ],
-                ),
-              ],
+                  ),
+                  if (modelAsset != null)
+                    Positioned(
+                      right: 8,
+                      bottom: 8,
+                      child: Tooltip(
+                        message: l10n.storeViewInSpace,
+                        child: Material(
+                          color: SpPal.card,
+                          shape: const CircleBorder(),
+                          elevation: 0,
+                          child: InkWell(
+                            key: Key('ar-${product.id}'),
+                            onTap: () => context.push(
+                              Uri(
+                                path: AppRoutes.arPreview,
+                                queryParameters: <String, String>{
+                                  'model': modelAsset,
+                                  'title': product.name,
+                                  'image': product.imageAsset,
+                                },
+                              ).toString(),
+                            ),
+                            customBorder: const CircleBorder(),
+                            child: const SizedBox(
+                              width: 32,
+                              height: 32,
+                              child: Icon(
+                                Icons.view_in_ar_rounded,
+                                size: 17,
+                                color: SpPal.green,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
-          ),
-        ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    product.nursery,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: SpTypography.labelSm.copyWith(
+                      color: _kNursery,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    product.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: SpTypography.labelLg.copyWith(
+                      color: _kInk,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      const Icon(Icons.star_rounded,
+                          size: 14, color: _kStarAmber),
+                      const SizedBox(width: 2),
+                      Flexible(
+                        child: Text(
+                          '${product.rating} (${product.reviewCount})',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style:
+                              SpTypography.labelSm.copyWith(color: SpPal.muted),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Row(
+                          children: [
+                            if (product.oldPriceLabel != null) ...[
+                              Text(
+                                product.oldPriceLabel!,
+                                style: SpTypography.labelSm.copyWith(
+                                  color: SpPal.muted,
+                                  decoration: TextDecoration.lineThrough,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                            ],
+                            Flexible(
+                              child: Text(
+                                product.priceLabel,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: SpTypography.labelLg.copyWith(
+                                  color: _kInk,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Material(
+                        color: SpPal.green,
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          key: Key('add-cart-${product.id}'),
+                          onTap: onAddToCart,
+                          customBorder: const CircleBorder(),
+                          child: const SizedBox(
+                            width: 30,
+                            height: 30,
+                            child: Icon(
+                              Icons.add,
+                              size: 18,
+                              color: SpColors.onPrimary,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1318,9 +1322,7 @@ class _BadgeChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: emphasized
-            ? SpColors.primaryContainer
-            : SpColors.surfaceContainerLowest.withValues(alpha: 0.94),
+        color: emphasized ? SpPal.green : SpPal.card.withValues(alpha: 0.94),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
@@ -1343,27 +1345,14 @@ class _CartBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Container(
       key: const Key('store-cart-bar'),
       padding: const EdgeInsets.fromLTRB(12, 11, 11, 11),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [SpColors.primary, SpColors.primaryContainer],
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-        ),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: SpColors.onPrimary.withValues(alpha: 0.08),
-        ),
-        boxShadow: const [
-          BoxShadow(
-            color: SpColors.ctaShadow,
-            blurRadius: 24,
-            offset: Offset(0, 10),
-            spreadRadius: -8,
-          ),
-        ],
+      decoration: spInkCard(
+        color: SpPal.green,
+        radius: 14,
+        shadow: spHardShadow(context, 3),
       ),
       child: Row(
         children: [
@@ -1413,11 +1402,11 @@ class _CartBar extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           Material(
-            color: SpColors.surfaceContainerLowest,
+            color: SpPal.card,
             borderRadius: BorderRadius.circular(14),
             child: InkWell(
               key: const Key('view-cart'),
-              onTap: () => _showModuleStub(context, 'Cart & checkout'),
+              onTap: () => context.push(AppRoutes.cart),
               borderRadius: BorderRadius.circular(14),
               child: Padding(
                 padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 14, 12),
@@ -1425,9 +1414,9 @@ class _CartBar extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      'View Cart',
+                      l10n.storeViewCart,
                       style: SpTypography.labelMd.copyWith(
-                        color: SpColors.primary,
+                        color: SpPal.green,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -1435,7 +1424,7 @@ class _CartBar extends StatelessWidget {
                     const Icon(
                       Icons.arrow_forward,
                       size: 15,
-                      color: SpColors.primary,
+                      color: SpPal.green,
                     ),
                   ],
                 ),

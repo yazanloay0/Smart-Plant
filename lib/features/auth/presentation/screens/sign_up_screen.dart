@@ -10,110 +10,9 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/sp_language_button.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../application/sign_up_controller.dart';
+import '../../../../core/widgets/sp_tatreez.dart';
 
 const String _kLogoAsset = 'assets/images/logo_smart_planet.png';
-
-// ───────────────────── Palette + tatreez (self-contained) ─────────────────────
-
-/// Palestinian-inspired palette shared by the auth screens:
-/// warm limestone paper, tatreez red, flag/olive green and ink black.
-class _Pal {
-  static const paper = Color(0xFFF7F1E5);
-  static const card = Color(0xFFFFFBF2);
-  static const stone = Color(0xFFEDE3CF);
-  static const ink = Color(0xFF1F1B16);
-  static const red = Color(0xFFA8232B);
-  static const green = Color(0xFF2F6B3F);
-  static const muted = Color(0xFF6B6254);
-}
-
-/// Classic 8-point star motif, stitched as little X's like real tatreez.
-const List<String> _kStar = [
-  '....#....',
-  '..#.#.#..',
-  '...###...',
-  '.#.###.#.',
-  '#########',
-  '.#.###.#.',
-  '...###...',
-  '..#.#.#..',
-  '....#....',
-];
-
-/// A horizontal tatreez strip. Fills the available width and centres the
-/// repeating star pattern (symmetrical, so it looks right in LTR and RTL).
-class _TatreezBand extends StatelessWidget {
-  const _TatreezBand({super.key, this.cell = 3});
-
-  final double cell;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: cell * (_kStar.length + 2),
-      width: double.infinity,
-      child: CustomPaint(painter: _TatreezPainter(cell)),
-    );
-  }
-}
-
-class _TatreezPainter extends CustomPainter {
-  _TatreezPainter(this.cell);
-
-  final double cell;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const n = 9;
-    const gap = 3;
-    final unit = (n + gap) * cell;
-    final count = ((size.width + gap * cell) / unit).floor();
-    if (count < 1) return;
-    final total = count * unit - gap * cell;
-    final startX = (size.width - total) / 2;
-    final top = cell;
-
-    final rail = Paint()
-      ..color = _Pal.ink
-      ..strokeWidth = 1;
-    canvas.drawLine(const Offset(0, 0.5), Offset(size.width, 0.5), rail);
-    canvas.drawLine(
-      Offset(0, size.height - 0.5),
-      Offset(size.width, size.height - 0.5),
-      rail,
-    );
-
-    void stitch(double x, double y, Color color) {
-      final p = Paint()
-        ..color = color
-        ..strokeWidth = cell * 0.3
-        ..strokeCap = StrokeCap.round;
-      final i = cell * 0.12;
-      canvas.drawLine(
-          Offset(x + i, y + i), Offset(x + cell - i, y + cell - i), p);
-      canvas.drawLine(
-          Offset(x + cell - i, y + i), Offset(x + i, y + cell - i), p);
-    }
-
-    for (var k = 0; k < count; k++) {
-      final x0 = startX + k * unit;
-      final color = k.isEven ? _Pal.red : _Pal.ink;
-      for (var r = 0; r < n; r++) {
-        for (var c = 0; c < n; c++) {
-          if (_kStar[r][c] == '#') {
-            stitch(x0 + c * cell, top + r * cell, color);
-          }
-        }
-      }
-      if (k < count - 1) {
-        stitch(x0 + (n + 1) * cell, top + 4 * cell, _Pal.green);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_TatreezPainter old) => old.cell != cell;
-}
 
 /// Maps every text on this screen to the ARB keys that already exist in
 /// the project (app_en.arb / app_ar.arb). No new keys are needed.
@@ -199,7 +98,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
       ..showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
-          backgroundColor: _Pal.ink,
+          backgroundColor: SpPal.ink,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
           ),
@@ -219,12 +118,12 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     final tx = _Tx(AppLocalizations.of(context)!);
 
     return Scaffold(
-      backgroundColor: _Pal.paper,
+      backgroundColor: SpPal.paper,
       body: SafeArea(
         child: Column(
           children: [
             // Tatreez strip across the top of the whole page.
-            const _TatreezBand(),
+            const SpTatreezBand(),
             // Back + language stay pinned at the top.
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 8, 20, 0),
@@ -235,7 +134,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                       onPressed: () => context.pop(),
                       // arrow_back mirrors automatically in RTL.
                       icon: const Icon(Icons.arrow_back),
-                      color: _Pal.ink,
+                      color: SpPal.ink,
                     )
                   else
                     const SizedBox(width: 8),
@@ -303,14 +202,14 @@ class _HeroSection extends StatelessWidget {
           height: 52,
           fit: BoxFit.contain,
           errorBuilder: (_, __, ___) =>
-              const Icon(Icons.eco, size: 40, color: _Pal.green),
+              const Icon(Icons.eco, size: 40, color: SpPal.green),
         ),
         const SizedBox(height: 18),
         Text(
           tx.title,
           textAlign: TextAlign.center,
           style: SpTypography.headlineLgMobile.copyWith(
-            color: _Pal.ink,
+            color: SpPal.ink,
             fontWeight: FontWeight.w900,
           ),
         ),
@@ -318,10 +217,10 @@ class _HeroSection extends StatelessWidget {
         Text(
           tx.subtitle,
           textAlign: TextAlign.center,
-          style: SpTypography.bodyMd.copyWith(color: _Pal.muted, height: 1.5),
+          style: SpTypography.bodyMd.copyWith(color: SpPal.muted, height: 1.5),
         ),
         const SizedBox(height: 12),
-        const SizedBox(width: 200, child: _TatreezBand(cell: 2.5)),
+        const SizedBox(width: 200, child: SpTatreezBand(cell: 2.5)),
       ],
     );
   }
@@ -360,16 +259,16 @@ class _SignUpCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
-        color: _Pal.card,
+        color: SpPal.card,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: _Pal.ink, width: 1.5),
+        border: Border.all(color: SpPal.ink, width: 1.5),
       ),
       child: Container(
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: _Pal.red.withValues(alpha: 0.55),
+            color: SpPal.red.withValues(alpha: 0.55),
             width: 1,
           ),
         ),
@@ -384,7 +283,7 @@ class _SignUpCard extends StatelessWidget {
                 style: SpTypography.labelLg.copyWith(
                   fontSize: 20,
                   fontWeight: FontWeight.w900,
-                  color: _Pal.red,
+                  color: SpPal.red,
                 ),
               ),
               onTap: onGoogle,
@@ -392,7 +291,7 @@ class _SignUpCard extends StatelessWidget {
             const SizedBox(height: 10),
             _SocialButton(
               label: tx.continueApple,
-              leading: const Icon(Icons.apple, size: 24, color: _Pal.ink),
+              leading: const Icon(Icons.apple, size: 24, color: SpPal.ink),
               onTap: onApple,
             ),
             const SizedBox(height: 16),
@@ -423,7 +322,7 @@ class _SignUpCard extends StatelessWidget {
                   height: 20,
                   decoration: const BoxDecoration(
                     shape: BoxShape.circle,
-                    color: _Pal.green,
+                    color: SpPal.green,
                   ),
                   child: const Icon(Icons.check, size: 14, color: Colors.white),
                 ),
@@ -450,7 +349,7 @@ class _SignUpCard extends StatelessWidget {
                         ? Icons.visibility_off_outlined
                         : Icons.visibility_outlined,
                     size: 20,
-                    color: _Pal.muted,
+                    color: SpPal.muted,
                   ),
                 ),
               ),
@@ -469,12 +368,12 @@ class _SignUpCard extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 10),
                 child: Row(
                   children: [
-                    const Icon(Icons.error_outline, size: 16, color: _Pal.red),
+                    const Icon(Icons.error_outline, size: 16, color: SpPal.red),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
                         form.errorMessage!,
-                        style: SpTypography.labelSm.copyWith(color: _Pal.red),
+                        style: SpTypography.labelSm.copyWith(color: SpPal.red),
                       ),
                     ),
                   ],
@@ -511,10 +410,10 @@ class _StrengthMeter extends StatelessWidget {
     final tx = _Tx(AppLocalizations.of(context)!);
 
     final Color fill = switch (strength) {
-      PasswordStrength.weak => _Pal.red,
+      PasswordStrength.weak => SpPal.red,
       PasswordStrength.good => _good,
-      PasswordStrength.strong => _Pal.green,
-      PasswordStrength.empty => _Pal.stone,
+      PasswordStrength.strong => SpPal.green,
+      PasswordStrength.empty => SpPal.stone,
     };
     final String text = switch (strength) {
       PasswordStrength.weak => tx.weak,
@@ -533,7 +432,7 @@ class _StrengthMeter extends StatelessWidget {
               height: 6,
               child: Stack(
                 children: [
-                  const SizedBox.expand(child: ColoredBox(color: _Pal.stone)),
+                  const SizedBox.expand(child: ColoredBox(color: SpPal.stone)),
                   AnimatedFractionallySizedBox(
                     duration: const Duration(milliseconds: 250),
                     curve: Curves.easeOutCubic,
@@ -603,12 +502,12 @@ class _TermsRowState extends State<_TermsRow> {
   @override
   Widget build(BuildContext context) {
     final tx = _Tx(AppLocalizations.of(context)!);
-    final TextStyle body = SpTypography.labelSm.copyWith(color: _Pal.muted);
+    final TextStyle body = SpTypography.labelSm.copyWith(color: SpPal.muted);
     final TextStyle link = SpTypography.labelSm.copyWith(
-      color: _Pal.red,
+      color: SpPal.red,
       fontWeight: FontWeight.w800,
       decoration: TextDecoration.underline,
-      decorationColor: _Pal.red,
+      decorationColor: SpPal.red,
     );
 
     return Row(
@@ -620,9 +519,9 @@ class _TermsRowState extends State<_TermsRow> {
           child: Checkbox(
             value: widget.agreed,
             onChanged: (_) => widget.onToggle(),
-            activeColor: _Pal.green,
+            activeColor: SpPal.green,
             checkColor: Colors.white,
-            side: const BorderSide(color: _Pal.ink, width: 1.5),
+            side: const BorderSide(color: SpPal.ink, width: 1.5),
             materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
         ),
@@ -669,14 +568,14 @@ class _SignInFooter extends StatelessWidget {
         Flexible(
           child: Text(
             tx.haveAccount,
-            style: SpTypography.bodyMd.copyWith(color: _Pal.muted),
+            style: SpTypography.bodyMd.copyWith(color: SpPal.muted),
           ),
         ),
         const SizedBox(width: 4),
         TextButton(
           onPressed: () => context.push(AppRoutes.signIn),
           style: TextButton.styleFrom(
-            foregroundColor: _Pal.red,
+            foregroundColor: SpPal.red,
             padding: const EdgeInsets.symmetric(horizontal: 4),
             minimumSize: const Size(0, 32),
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -685,9 +584,9 @@ class _SignInFooter extends StatelessWidget {
             tx.signIn,
             style: SpTypography.labelLg.copyWith(
               fontWeight: FontWeight.w800,
-              color: _Pal.red,
+              color: SpPal.red,
               decoration: TextDecoration.underline,
-              decorationColor: _Pal.red,
+              decorationColor: SpPal.red,
             ),
           ),
         ),
@@ -739,7 +638,7 @@ class _Field extends StatelessWidget {
         Text(
           label,
           style: SpTypography.labelMd.copyWith(
-            color: _Pal.ink,
+            color: SpPal.ink,
             fontWeight: FontWeight.w800,
           ),
         ),
@@ -752,14 +651,14 @@ class _Field extends StatelessWidget {
           textInputAction: textInputAction,
           onChanged: onChanged,
           onSubmitted: onSubmitted,
-          cursorColor: _Pal.green,
-          style: SpTypography.bodyLg.copyWith(color: _Pal.ink),
+          cursorColor: SpPal.green,
+          style: SpTypography.bodyLg.copyWith(color: SpPal.ink),
           decoration: InputDecoration(
             hintText: hint,
             hintStyle: SpTypography.bodyMd.copyWith(
-              color: _Pal.muted.withValues(alpha: 0.7),
+              color: SpPal.muted.withValues(alpha: 0.7),
             ),
-            prefixIcon: Icon(icon, size: 20, color: _Pal.red),
+            prefixIcon: Icon(icon, size: 20, color: SpPal.red),
             suffixIcon: trailing == null
                 ? null
                 : Padding(
@@ -769,12 +668,12 @@ class _Field extends StatelessWidget {
             suffixIconConstraints:
                 const BoxConstraints(minWidth: 0, minHeight: 0),
             filled: true,
-            fillColor: _Pal.paper,
+            fillColor: SpPal.paper,
             contentPadding:
                 const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
-            enabledBorder: _border(_Pal.ink, 1.2),
-            focusedBorder: _border(_Pal.green, 2),
-            border: _border(_Pal.ink, 1.2),
+            enabledBorder: _border(SpPal.ink, 1.2),
+            focusedBorder: _border(SpPal.green, 2),
+            border: _border(SpPal.ink, 1.2),
           ),
         ),
       ],
@@ -810,17 +709,17 @@ class _PrimaryButton extends StatelessWidget {
         borderRadius: radius,
         boxShadow: [
           BoxShadow(
-            color: _Pal.ink,
+            color: SpPal.ink,
             offset: Offset(isRtl ? -4 : 4, 4),
             blurRadius: 0,
           ),
         ],
       ),
       child: Material(
-        color: _Pal.green,
+        color: SpPal.green,
         shape: const RoundedRectangleBorder(
           borderRadius: radius,
-          side: BorderSide(color: _Pal.ink, width: 1.5),
+          side: BorderSide(color: SpPal.ink, width: 1.5),
         ),
         child: InkWell(
           borderRadius: radius,
@@ -869,7 +768,7 @@ class _OrDivider extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final line = Expanded(
-      child: Container(height: 1, color: _Pal.ink.withValues(alpha: 0.25)),
+      child: Container(height: 1, color: SpPal.ink.withValues(alpha: 0.25)),
     );
     return Row(
       children: [
@@ -879,7 +778,7 @@ class _OrDivider extends StatelessWidget {
           child: Text(
             label,
             style: SpTypography.labelMd.copyWith(
-              color: _Pal.muted,
+              color: SpPal.muted,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -906,10 +805,10 @@ class _SocialButton extends StatelessWidget {
     const radius = BorderRadius.all(Radius.circular(12));
 
     return Material(
-      color: _Pal.card,
+      color: SpPal.card,
       shape: const RoundedRectangleBorder(
         borderRadius: radius,
-        side: BorderSide(color: _Pal.ink, width: 1.5),
+        side: BorderSide(color: SpPal.ink, width: 1.5),
       ),
       child: InkWell(
         borderRadius: radius,
@@ -927,7 +826,7 @@ class _SocialButton extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: SpTypography.labelLg.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: _Pal.ink,
+                    color: SpPal.ink,
                   ),
                 ),
               ),
