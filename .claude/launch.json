@@ -6,6 +6,12 @@
       "runtimeExecutable": "flutter",
       "runtimeArgs": ["run", "-d", "web-server", "--web-port", "8765", "--web-hostname", "localhost"],
       "port": 8765
+    },
+    {
+      "name": "flutter-web-alt",
+      "runtimeExecutable": "flutter",
+      "runtimeArgs": ["run", "-d", "web-server", "--web-port", "8766", "--web-hostname", "localhost"],
+      "port": 8766
     }
   ]
 }

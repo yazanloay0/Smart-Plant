@@ -1783,7 +1783,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adminProductNursery => 'Nursery / brand';
 
   @override
-  String get adminProductPrice => 'Price (\$)';
+  String get adminProductPrice => 'Price (₪)';
 
   @override
   String get adminProductStock => 'Stock';

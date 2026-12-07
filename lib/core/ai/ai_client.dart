@@ -3,8 +3,10 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-/// Chat endpoint of smartplant_backend/main.py (Groq).
-const String kAiChatUrl = 'http://127.0.0.1:8000/chat';
+import '../api/api_client.dart';
+
+/// Chat endpoint of backend/server.js (Groq).
+const String kAiChatUrl = '$kApiBase/chat';
 
 /// Sends one prompt to the backend and returns the reply text.
 /// Throws when the server is down or the reply is empty.

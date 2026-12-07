@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../core/router/app_router.dart';
 import '../../core/session/session_provider.dart';
 import '../../core/theme/app_typography.dart';
+import '../../core/widgets/sp_hero_header.dart';
 import '../../core/widgets/sp_sub_page.dart';
 import '../../core/widgets/sp_tatreez.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -16,6 +17,8 @@ import 'application/chat_controller.dart';
 import 'chat_extras.dart';
 import 'application/experts_controller.dart';
 import 'experts_screen.dart';
+import 'messages_panel.dart';
+import '../../core/widgets/sp_image.dart';
 
 /// Name of the other side of [t] for whoever is signed in.
 String threadTitle(
@@ -25,9 +28,10 @@ String threadTitle(
 ) {
   final l10n = AppLocalizations.of(context)!;
   final role = ref.read(sessionProvider).role;
-  if (role == SessionRole.expert) {
+  if (role == SessionRole.expert || role == SessionRole.vendor) {
     return t.withRole == ChatSender.admin ? l10n.chatAdmin : t.withName;
   }
+  if (t.isCompany) return t.companyName ?? '?';
   final expert = ref.read(expertsProvider.notifier).byId(t.expertId);
   return expert?.name.of(context) ?? '?';
 }
@@ -48,27 +52,53 @@ class ChatsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final threads = ref.watch(myThreadsProvider);
+    final role = ref.watch(sessionProvider).role;
+    final staff = role == SessionRole.expert || role == SessionRole.vendor;
+    final unread = threads.fold<int>(
+        0, (n, t) => n + (staff ? t.unreadForExpert : t.unreadForOther));
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
 
     return SpSubPage(
-      eyebrow: l10n.chatsEyebrow,
       title: l10n.chatsTitle,
-      pattern: SpTatreezPattern.flower,
+      maxWidth: 1180,
+      header: SpHeroHeader(
+        icon: Icons.forum_outlined,
+        title: l10n.chatsTitle,
+        subtitle: ar
+            ? 'محادثاتك مع المهندسين والشركات في مكان واحد.'
+            : 'Your conversations with engineers and companies in one place.',
+        colors: const [Color(0xFF22305E), Color(0xFF3D5596)],
+        stats: [
+          SpHeroStat('${threads.length}', ar ? 'محادثة' : 'conversations',
+              icon: Icons.chat_bubble_outline),
+          SpHeroStat('$unread', ar ? 'غير مقروءة' : 'unread',
+              icon: Icons.mark_unread_chat_alt_outlined),
+        ],
+        action: role == SessionRole.customer
+            ? SpHeroButton(
+                label: ar ? 'تحدّث مع مهندس' : 'Talk to an engineer',
+                icon: Icons.engineering_outlined,
+                color: const Color(0xFF22305E),
+                onPressed: () => context.push(AppRoutes.experts),
+              )
+            : null,
+      ),
       children: [
-        if (threads.isEmpty)
-          SpEmptyState(
+        InboxTwoPane(
+          threads: threads,
+          empty: SpEmptyState(
             icon: Icons.forum_outlined,
             title: l10n.chatsEmptyTitle,
             body: l10n.chatsEmptyBody,
-            action: ref.watch(sessionProvider).role == SessionRole.expert
+            action: role == SessionRole.expert
                 ? null
                 : SpInkButton(
                     label: l10n.expertsSeeAll,
                     icon: Icons.groups_outlined,
                     onPressed: () => context.push(AppRoutes.experts),
                   ),
-          )
-        else
-          ThreadList(threads: threads),
+          ),
+        ),
       ],
     );
   }
@@ -76,25 +106,41 @@ class ChatsScreen extends ConsumerWidget {
 
 /// Ink card listing conversations; used by the chats page and dashboards.
 class ThreadList extends ConsumerWidget {
-  const ThreadList({super.key, required this.threads});
+  const ThreadList({
+    super.key,
+    required this.threads,
+    this.onOpen,
+    this.selectedId,
+  });
 
   final List<ChatThread> threads;
+
+  /// The conversation open beside the list (highlighted).
+  final String? selectedId;
+
+  /// Opens a conversation in place (the messages panel); null opens its page.
+  final ValueChanged<String>? onOpen;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final role = ref.watch(sessionProvider).role;
 
     return Container(
-      decoration: spInkCard(shadow: spHardShadow(context, 3)),
-      clipBehavior: Clip.antiAlias,
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(
+        color: SpPal.card,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: kSpLine),
+      ),
       child: Column(
         children: [
           for (final (i, t) in threads.indexed) ...[
-            if (i > 0)
-              Divider(height: 1, color: SpPal.ink.withValues(alpha: 0.15)),
+            if (i > 0) const SizedBox(height: 2),
             _ThreadRow(
               thread: t,
-              unread: role == SessionRole.expert
+              onOpen: onOpen,
+              selected: t.id == selectedId,
+              unread: role == SessionRole.expert || role == SessionRole.vendor
                   ? t.unreadForExpert
                   : t.unreadForOther,
             ),
@@ -106,10 +152,17 @@ class ThreadList extends ConsumerWidget {
 }
 
 class _ThreadRow extends ConsumerWidget {
-  const _ThreadRow({required this.thread, required this.unread});
+  const _ThreadRow({
+    required this.thread,
+    required this.unread,
+    this.onOpen,
+    this.selected = false,
+  });
 
   final ChatThread thread;
+  final bool selected;
   final int unread;
+  final ValueChanged<String>? onOpen;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -122,95 +175,156 @@ class _ThreadRow extends ConsumerWidget {
         .map((p) => p.substring(0, 1))
         .join();
 
-    return InkWell(
-      key: Key('thread-${thread.id}'),
-      onTap: () => context.push(AppRoutes.chat(thread.id)),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        child: Row(
-          children: [
-            CircleAvatar(
-              radius: 22,
-              backgroundColor: SpPal.green,
-              child: Text(
-                initials,
-                style: SpTypography.labelLg.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: SpTypography.labelLg.copyWith(
-                            color: SpPal.ink,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                      ),
-                      if (last != null)
-                        Text(
-                          _time(context, last.sentAt),
-                          style: SpTypography.labelSm.copyWith(
-                            color: unread > 0 ? SpPal.red : SpPal.muted,
-                          ),
-                        ),
-                    ],
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    final role = ref.watch(sessionProvider).role;
+    final staff = role == SessionRole.expert || role == SessionRole.vendor;
+    final (String tag, Color tagColor) =
+        thread.withRole == ChatSender.admin && staff
+            ? (ar ? 'الإدارة' : 'Admin', SpPal.red)
+            : staff
+                ? (ar ? 'عميل' : 'Customer', SpPal.indigo)
+                : thread.isCompany
+                    ? (ar ? 'شركة' : 'Company', SpPal.green)
+                    : (ar ? 'مهندس' : 'Engineer', SpPal.indigo);
+
+    return Material(
+      color: selected ? SpPal.green.withValues(alpha: 0.1) : Colors.transparent,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        key: Key('thread-${thread.id}'),
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => onOpen != null
+            ? onOpen!(thread.id)
+            : context.push(AppRoutes.chat(thread.id)),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+          child: Row(
+            children: [
+              if (thread.isCompany &&
+                  thread.companyLogo != null &&
+                  ref.watch(sessionProvider).role != SessionRole.vendor)
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: kSpLine),
                   ),
-                  const SizedBox(height: 2),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          last == null
-                              ? (thread.topic ?? '')
-                              : last.text.isEmpty
-                                  ? AppLocalizations.of(context)!.chatPhoto
-                                  : last.text,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: SpTypography.labelMd.copyWith(
-                            color: unread > 0 ? SpPal.ink : SpPal.muted,
-                            fontWeight:
-                                unread > 0 ? FontWeight.w700 : FontWeight.w500,
+                  clipBehavior: Clip.antiAlias,
+                  child: spImage(thread.companyLogo!, fit: BoxFit.cover),
+                )
+              else
+                Container(
+                  width: 48,
+                  height: 48,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [tagColor, tagColor.withValues(alpha: 0.7)],
+                    ),
+                  ),
+                  child: Text(
+                    initials,
+                    style: SpTypography.labelLg.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: SpTypography.labelLg.copyWith(
+                              color: SpPal.ink,
+                              fontWeight: FontWeight.w900,
+                            ),
                           ),
                         ),
-                      ),
-                      if (unread > 0)
+                        const SizedBox(width: 6),
                         Container(
-                          margin: const EdgeInsetsDirectional.only(start: 8),
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
-                            vertical: 2,
-                          ),
+                              horizontal: 7, vertical: 1),
                           decoration: BoxDecoration(
-                            color: SpPal.red,
-                            borderRadius: BorderRadius.circular(10),
+                            color: tagColor.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
-                            '$unread',
+                            tag,
                             style: SpTypography.labelSm.copyWith(
-                              color: Colors.white,
+                              color: tagColor,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
                         ),
-                    ],
-                  ),
-                ],
+                        const Spacer(),
+                        if (last != null)
+                          Text(
+                            _time(context, last.sentAt),
+                            style: SpTypography.labelSm.copyWith(
+                              color: unread > 0 ? SpPal.red : SpPal.muted,
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            last == null
+                                ? (thread.topic ?? '')
+                                : last.text.isEmpty
+                                    ? AppLocalizations.of(context)!.chatPhoto
+                                    : last.text,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: SpTypography.labelMd.copyWith(
+                              color: unread > 0 ? SpPal.ink : SpPal.muted,
+                              fontWeight: unread > 0
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                        if (unread > 0)
+                          Container(
+                            margin: const EdgeInsetsDirectional.only(start: 8),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: SpPal.red,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              '$unread',
+                              style: SpTypography.labelSm.copyWith(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -218,9 +332,20 @@ class _ThreadRow extends ConsumerWidget {
 }
 
 class ChatScreen extends ConsumerStatefulWidget {
-  const ChatScreen({super.key, required this.threadId});
+  const ChatScreen({
+    super.key,
+    required this.threadId,
+    this.onBack,
+    this.embedded = false,
+  });
 
   final String threadId;
+
+  /// Beside the list on a wide inbox: no back button and no top strip.
+  final bool embedded;
+
+  /// Inside the messages panel: "back" returns to the list there.
+  final VoidCallback? onBack;
 
   @override
   ConsumerState<ChatScreen> createState() => _ChatScreenState();
@@ -293,6 +418,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
     if (thread == null) {
       return SpSubPage(
+        tone: SpPageTone.expert,
+        icon: Icons.forum_outlined,
         title: l10n.chatsTitle,
         children: [
           SpEmptyState(
@@ -309,20 +436,49 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            const SpTatreezBand.subtle(pattern: SpTatreezPattern.flower),
+            if (!widget.embedded)
+              const SpTatreezBand.subtle(pattern: SpTatreezPattern.flower),
             // Header: back, avatar, name and specialty.
             Padding(
-              padding: const EdgeInsets.fromLTRB(8, 6, 16, 8),
+              padding: EdgeInsetsDirectional.fromSTEB(
+                  widget.embedded ? 16 : 8, widget.embedded ? 12 : 6, 16, 10),
               child: Row(
                 children: [
-                  IconButton(
-                    onPressed: () => spPopOrHome(context),
-                    icon: const Icon(Icons.arrow_back),
-                    color: SpPal.ink,
-                  ),
+                  if (!widget.embedded)
+                    IconButton(
+                      onPressed: () => widget.onBack != null
+                          ? widget.onBack!()
+                          : spPopOrHome(context),
+                      icon: const Icon(Icons.arrow_back),
+                      color: SpPal.ink,
+                    ),
+                  if (thread.isCompany && me != ChatSender.company) ...[
+                    InkWell(
+                      key: const Key('chat-company'),
+                      onTap: () => spLeavePanel(context)
+                          .push(AppRoutes.company(thread.companyId!)),
+                      customBorder: const CircleBorder(),
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: kSpLine),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: thread.companyLogo != null
+                            ? spImage(thread.companyLogo!, fit: BoxFit.cover)
+                            : const Icon(Icons.storefront,
+                                color: SpPal.green, size: 20),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                  ],
                   if (expert != null && me != ChatSender.expert) ...[
                     InkWell(
-                      onTap: () => context.push(AppRoutes.expert(expert.id)),
+                      onTap: () => spLeavePanel(context)
+                          .push(AppRoutes.expert(expert.id)),
                       child: SpAvatarArch(
                         initials: expert.initials(context),
                         size: 38,
@@ -343,7 +499,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                             fontWeight: FontWeight.w900,
                           ),
                         ),
-                        if (expert != null && me != ChatSender.expert)
+                        if (thread.isCompany && me != ChatSender.company)
+                          Text(
+                            Localizations.localeOf(context).languageCode == 'ar'
+                                ? 'شركة · ترد عليك هنا في التطبيق'
+                                : 'Company · replies here in the app',
+                            style: SpTypography.labelSm.copyWith(
+                              color: SpPal.green,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          )
+                        else if (expert != null && me != ChatSender.expert)
                           Text(
                             specialtyLabel(l10n, expert.specialty),
                             style: SpTypography.labelSm.copyWith(
@@ -409,9 +575,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       child: Padding(
                         padding: const EdgeInsets.all(32),
                         child: Text(
-                          me == ChatSender.expert
+                          isStaffSender(me)
                               ? l10n.chatStartExpert
-                              : l10n.chatStart,
+                              : thread.isCompany
+                                  ? (Localizations.localeOf(context)
+                                              .languageCode ==
+                                          'ar'
+                                      ? 'اسأل الشركة عن منتج أو سعر أو توصيل.'
+                                      : 'Ask the company about a product, price or delivery.')
+                                  : l10n.chatStart,
                           textAlign: TextAlign.center,
                           style:
                               SpTypography.bodyMd.copyWith(color: SpPal.muted),
@@ -555,16 +727,22 @@ class _Bubble extends StatelessWidget {
                         ),
                       ),
                     ),
-                  if (message.imageBytes != null)
+                  if (message.hasImage)
                     Padding(
                       padding: const EdgeInsets.only(top: 2, bottom: 6),
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(8),
-                        child: Image.memory(
-                          message.imageBytes!,
-                          width: 240,
-                          fit: BoxFit.cover,
-                        ),
+                        child: message.imageBytes != null
+                            ? Image.memory(
+                                message.imageBytes!,
+                                width: 240,
+                                fit: BoxFit.cover,
+                              )
+                            : spImage(
+                                message.imagePath!,
+                                width: 240,
+                                fit: BoxFit.cover,
+                              ),
                       ),
                     ),
                   if (message.text.isNotEmpty)

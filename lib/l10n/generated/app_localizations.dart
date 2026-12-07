@@ -3305,7 +3305,7 @@ abstract class AppLocalizations {
   /// No description provided for @adminProductPrice.
   ///
   /// In en, this message translates to:
-  /// **'Price (\$)'**
+  /// **'Price (₪)'**
   String get adminProductPrice;
 
   /// No description provided for @adminProductStock.

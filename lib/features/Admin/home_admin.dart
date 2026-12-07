@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../notifications/notifications_screen.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/localization/locale_provider.dart';
 import '../../core/router/app_router.dart';
 import '../../core/session/session_provider.dart';
 import '../../core/theme/app_typography.dart';
-import '../../core/widgets/sp_brand_mark.dart';
-import '../../core/widgets/sp_language_button.dart';
+import '../../core/widgets/staff_shell.dart';
 import '../../core/widgets/sp_sub_page.dart';
 import '../../core/widgets/sp_tatreez.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -20,14 +20,24 @@ import '../orders/orders_screen.dart';
 import '../profile/edit_profile_screen.dart';
 import '../store/application/store_controller.dart';
 import '../vendors/application/vendors_controller.dart';
+import 'admin_customers_section.dart';
 import 'admin_delivery_sections.dart';
+import 'admin_reviews_section.dart';
+import '../store/application/reviews_controller.dart';
 import 'application/admins.dart';
 import 'application/home_admin_controller.dart';
+import '../store/application/product_errors.dart';
+import '../orders/application/order_errors.dart';
+import '../../core/models/plant_care.dart';
+import '../store/presentation/widgets/product_traits.dart';
+import 'admin_offers_section.dart';
+import '../vendors/company_offers.dart';
+import '../vendors/vendor_sizes.dart';
+import '../feedback/feedback.dart';
+import '../../core/widgets/sp_motion.dart';
 
-const double _kWide = 900;
-
-/// Admin panel: dashboard, products, orders, customers, experts, messages
-/// and settings. Sidebar on wide screens, section chips on phones.
+/// Admin panel on the staff frame: a sidebar of sections on wide screens,
+/// a row of section chips on phones.
 class HomeAdmin extends ConsumerWidget {
   const HomeAdmin({super.key});
 
@@ -42,49 +52,56 @@ class HomeAdmin extends ConsumerWidget {
       return const Scaffold(backgroundColor: SpPal.paper);
     }
 
-    final section = ref.watch(adminSectionProvider);
+    final l10n = AppLocalizations.of(context)!;
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    final current = ref.watch(adminSectionProvider);
 
-    return LayoutBuilder(
-      builder: (context, c) {
-        final wide = c.maxWidth >= _kWide;
-        final content = _SectionBody(section: section);
-
-        return Scaffold(
-          backgroundColor: SpPal.paper,
-          body: SafeArea(
-            child: wide
-                ? Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const SizedBox(width: 256, child: _Sidebar()),
-                      Expanded(child: content),
-                    ],
-                  )
-                : Column(
-                    children: [
-                      const SpTatreezBand.subtle(cell: 2.5),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 8, 4),
-                        child: Row(
-                          children: [
-                            const SpBrandMark(height: 32),
-                            const Spacer(),
-                            const SpLanguageButton(),
-                            IconButton(
-                              tooltip: AppLocalizations.of(context)!.logout,
-                              onPressed: () => _logout(context, ref),
-                              icon: const Icon(Icons.logout, color: SpPal.red),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const _SectionChips(),
-                      Expanded(child: content),
-                    ],
-                  ),
+    return StaffShell(
+      roleLabel: ar ? 'إدارة' : 'Admin',
+      userName: session.name,
+      index: AdminSection.values.indexOf(current),
+      onSelect: (i) =>
+          ref.read(adminSectionProvider.notifier).go(AdminSection.values[i]),
+      onLogout: () => _logout(context, ref),
+      topActions: [notificationsTopAction(context, ref)],
+      sections: [
+        for (final s in AdminSection.values)
+          StaffSection(
+            icon: _sectionInfo(l10n, s).icon,
+            label: _sectionInfo(l10n, s).label,
+            keyName: s.name,
+            badge: _badgeFor(ref, s),
+            action: switch (s) {
+              AdminSection.products => SpInkButton(
+                  key: const Key('admin-add-product'),
+                  label: l10n.adminAddProduct,
+                  icon: Icons.add,
+                  onPressed: () => showProductEditor(context, ref, null),
+                ),
+              AdminSection.offers => SpInkButton(
+                  key: const Key('admin-add-offer'),
+                  label: ar ? 'عرض جديد' : 'New offer',
+                  icon: Icons.add,
+                  onPressed: () => showOfferForm(context, ref),
+                ),
+              _ => null,
+            },
+            builder: (_) => switch (s) {
+              AdminSection.dashboard => const _Dashboard(),
+              AdminSection.products => const _Products(),
+              AdminSection.orders => const _Orders(),
+              AdminSection.delivery => const AdminDeliverySection(),
+              AdminSection.companies => const AdminCompaniesSection(),
+              AdminSection.customers => const AdminCustomersSection(),
+              AdminSection.reviews => const AdminReviewsSection(),
+              AdminSection.offers => const _OffersPage(),
+              AdminSection.experts => const _Experts(),
+              AdminSection.messages => const _Messages(),
+              AdminSection.feedback => const AdminFeedbackSection(),
+              AdminSection.settings => const _Settings(),
+            },
           ),
-        );
-      },
+      ],
     );
   }
 }
@@ -124,6 +141,14 @@ void _logout(BuildContext context, WidgetRef ref) {
           label: l10n.adminCustomers,
           icon: Icons.people_outline
         ),
+      AdminSection.offers => (
+          label: l10n.localeName == 'ar' ? 'العروض' : 'Offers',
+          icon: Icons.local_offer_outlined
+        ),
+      AdminSection.reviews => (
+          label: l10n.localeName == 'ar' ? 'التقييمات' : 'Reviews',
+          icon: Icons.star_outline_rounded
+        ),
       AdminSection.experts => (
           label: l10n.adminExperts,
           icon: Icons.engineering_outlined
@@ -131,6 +156,10 @@ void _logout(BuildContext context, WidgetRef ref) {
       AdminSection.messages => (
           label: l10n.adminMessages,
           icon: Icons.forum_outlined
+        ),
+      AdminSection.feedback => (
+          label: l10n.localeName == 'ar' ? 'الشكاوى والملاحظات' : 'Complaints',
+          icon: Icons.support_agent_outlined
         ),
       AdminSection.settings => (
           label: l10n.adminSettings,
@@ -147,6 +176,10 @@ int _badgeFor(WidgetRef ref, AdminSection s) => switch (s) {
       AdminSection.experts =>
         ref.watch(expertsProvider).where((e) => !e.approved).length,
       AdminSection.messages => ref.watch(myUnreadChatsProvider),
+      AdminSection.feedback => ref.watch(openFeedbackCountProvider),
+      AdminSection.offers => ref.watch(pendingCompanyOffersCountProvider),
+      AdminSection.reviews =>
+        ref.watch(reviewsProvider).where((r) => r.stars <= 2).length,
       AdminSection.delivery =>
         ref.watch(ordersProvider).where((o) => o.needsCourier).length,
       AdminSection.companies =>
@@ -164,290 +197,6 @@ int _badgeFor(WidgetRef ref, AdminSection s) => switch (s) {
       _ => 0,
     };
 
-class _Sidebar extends ConsumerWidget {
-  const _Sidebar();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context)!;
-    final current = ref.watch(adminSectionProvider);
-
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: SpPal.card,
-        border: BorderDirectional(
-          end: BorderSide(color: kSpLine),
-        ),
-      ),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(14, 24, 14, 18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 8),
-                child: SpBrandMark(height: 42),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n.adminEyebrow,
-                    style: SpTypography.labelSm.copyWith(
-                      color: SpPal.red,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  Text(
-                    l10n.adminSignedInAs(ref.watch(sessionProvider).name),
-                    style: SpTypography.labelMd.copyWith(
-                      color: SpPal.ink,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            const SpTatreezBand.subtle(cell: 2),
-            const SizedBox(height: 16),
-            for (final s in AdminSection.values)
-              _SidebarTile(
-                section: s,
-                selected: s == current,
-                badge: _badgeFor(ref, s),
-              ),
-            const SizedBox(height: 18),
-            const SpTatreezBand.subtle(cell: 2),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                const SpLanguageButton(),
-                const Spacer(),
-                IconButton(
-                  key: const Key('admin-logout'),
-                  tooltip: l10n.logout,
-                  onPressed: () => _logout(context, ref),
-                  icon: const Icon(Icons.logout, color: SpPal.red),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SidebarTile extends ConsumerWidget {
-  const _SidebarTile({
-    required this.section,
-    required this.selected,
-    required this.badge,
-  });
-
-  final AdminSection section;
-  final bool selected;
-  final int badge;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final info = _sectionInfo(AppLocalizations.of(context)!, section);
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: InkWell(
-        key: Key('admin-nav-${section.name}'),
-        onTap: () => ref.read(adminSectionProvider.notifier).go(section),
-        borderRadius: BorderRadius.circular(10),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-          decoration: BoxDecoration(
-            color: selected ? SpPal.green : Colors.transparent,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: selected ? SpPal.ink : Colors.transparent,
-              width: 1.3,
-            ),
-            boxShadow: selected ? spHardShadow(context, 3) : null,
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: selected ? SpPal.card : SpPal.stone,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: kSpLine),
-                ),
-                child: Icon(
-                  info.icon,
-                  size: 18,
-                  color: selected ? SpPal.green : SpPal.ink,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  info.label,
-                  style: SpTypography.bodyMd.copyWith(
-                    color: selected ? Colors.white : SpPal.ink,
-                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                  ),
-                ),
-              ),
-              if (badge > 0) _CountBadge(count: badge),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _CountBadge extends StatelessWidget {
-  const _CountBadge({required this.count});
-
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-      decoration: BoxDecoration(
-        color: SpPal.red,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: kSpLine),
-      ),
-      child: Text(
-        '$count',
-        style: SpTypography.labelSm.copyWith(
-          color: Colors.white,
-          fontWeight: FontWeight.w800,
-        ),
-      ),
-    );
-  }
-}
-
-class _SectionChips extends ConsumerWidget {
-  const _SectionChips();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context)!;
-    final current = ref.watch(adminSectionProvider);
-
-    return SizedBox(
-      height: 52,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
-        children: [
-          for (final s in AdminSection.values)
-            Padding(
-              padding: const EdgeInsetsDirectional.only(end: 8),
-              child: InkWell(
-                key: Key('admin-chip-${s.name}'),
-                onTap: () => ref.read(adminSectionProvider.notifier).go(s),
-                borderRadius: BorderRadius.circular(8),
-                child: Ink(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  decoration: spInkCard(
-                    color: s == current ? SpPal.green : SpPal.card,
-                    radius: 8,
-                    width: 1.2,
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        _sectionInfo(l10n, s).icon,
-                        size: 16,
-                        color: s == current ? Colors.white : SpPal.green,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        _sectionInfo(l10n, s).label,
-                        style: SpTypography.labelMd.copyWith(
-                          color: s == current ? Colors.white : SpPal.ink,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      if (_badgeFor(ref, s) > 0) ...[
-                        const SizedBox(width: 6),
-                        _CountBadge(count: _badgeFor(ref, s)),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Scrolling page body with the section heading on top.
-class _SectionBody extends ConsumerWidget {
-  const _SectionBody({required this.section});
-
-  final AdminSection section;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context)!;
-    final (Widget body, Widget? action) = switch (section) {
-      AdminSection.dashboard => (const _Dashboard(), null),
-      AdminSection.products => (
-          const _Products(),
-          SpInkButton(
-            key: const Key('admin-add-product'),
-            label: l10n.adminAddProduct,
-            icon: Icons.add,
-            onPressed: () => showProductEditor(context, ref, null),
-          ),
-        ),
-      AdminSection.orders => (const _Orders(), null),
-      AdminSection.delivery => (const AdminDeliverySection(), null),
-      AdminSection.companies => (const AdminCompaniesSection(), null),
-      AdminSection.customers => (const _Customers(), null),
-      AdminSection.experts => (const _Experts(), null),
-      AdminSection.messages => (const _Messages(), null),
-      AdminSection.settings => (const _Settings(), null),
-    };
-
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1000),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SpPageHeading(
-                title: _sectionInfo(l10n, section).label,
-                trailing: action,
-                pattern: SpTatreezPattern.diamond,
-              ),
-              const SizedBox(height: 20),
-              body,
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 // ───────────────────────────── Dashboard ─────────────────────────────
 
 class _Dashboard extends ConsumerWidget {
@@ -460,6 +209,8 @@ class _Dashboard extends ConsumerWidget {
     final products = ref.watch(storeControllerProvider).products;
     final experts = ref.watch(expertsProvider);
     final unread = ref.watch(myUnreadChatsProvider);
+    final waitingFeedback = ref.watch(openFeedbackCountProvider);
+    final waitingOffers = ref.watch(pendingCompanyOffersCountProvider);
     final go = ref.read(adminSectionProvider.notifier).go;
 
     final revenue = orders
@@ -583,6 +334,24 @@ class _Dashboard extends ConsumerWidget {
                   color: SpPal.green,
                   text: '${l10n.adminMessages}: $unread',
                   onTap: () => go(AdminSection.messages),
+                ),
+              if (waitingFeedback > 0)
+                _AttentionRow(
+                  icon: Icons.support_agent_outlined,
+                  color: SpPal.red,
+                  text: l10n.localeName == 'ar'
+                      ? 'شكاوى وملاحظات بانتظار الرد: $waitingFeedback'
+                      : 'Complaints waiting for a reply: $waitingFeedback',
+                  onTap: () => go(AdminSection.feedback),
+                ),
+              if (waitingOffers > 0)
+                _AttentionRow(
+                  icon: Icons.local_offer_outlined,
+                  color: SpPal.amber,
+                  text: l10n.localeName == 'ar'
+                      ? 'عروض شركات بانتظار موافقتك: $waitingOffers'
+                      : 'Company offers to approve: $waitingOffers',
+                  onTap: () => go(AdminSection.offers),
                 ),
               if (open > 0)
                 _AttentionRow(
@@ -748,6 +517,7 @@ class _ProductsState extends ConsumerState<_Products> {
                               textColor:
                                   p.stock <= 5 ? Colors.white : SpPal.ink,
                             ),
+                            ProductSizesButton(product: p),
                           ],
                         ),
                       ],
@@ -822,8 +592,12 @@ class _ProductsState extends ConsumerState<_Products> {
       ),
     );
     if (ok == true) {
-      ref.read(storeControllerProvider.notifier).removeProduct(p.id);
-      if (context.mounted) spSnack(context, l10n.adminDeleted);
+      final e =
+          await ref.read(storeControllerProvider.notifier).removeProduct(p.id);
+      if (context.mounted) {
+        spSnack(context,
+            e == null ? l10n.adminDeleted : productErrorText(context, e));
+      }
     }
   }
 }
@@ -838,117 +612,162 @@ Future<void> showProductEditor(
   final name = TextEditingController(text: product?.name ?? '');
   final nursery = TextEditingController(text: product?.nursery ?? '');
   final price = TextEditingController(
-    text: product == null ? '' : product.price.toStringAsFixed(2),
+    text: product == null ? '' : product.listPrice.toStringAsFixed(2),
   );
   final stock = TextEditingController(text: '${product?.stock ?? 10}');
   final descEn = TextEditingController(text: product?.description.en ?? '');
   final descAr = TextEditingController(text: product?.description.ar ?? '');
+  var categories =
+      product?.categoryTags ?? <StoreCategory>{StoreCategory.indoor};
+  var treats = product?.treats ?? <PlantProblem>{};
+  var care = product?.care ??
+      const ProductCare(
+        light: PlantLight.indirect,
+        waterEveryDays: 7,
+        difficulty: PlantDifficulty.easy,
+        petSafe: false,
+      );
 
   final saved = await showDialog<bool>(
     context: context,
-    builder: (dialogContext) => Dialog(
-      backgroundColor: Colors.transparent,
-      insetPadding: const EdgeInsets.all(20),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 520),
-        child: SpEmbroideredPanel(
-          padding: const EdgeInsets.all(18),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  product == null
-                      ? l10n.adminAddProduct
-                      : l10n.adminEditProduct,
-                  style: SpTypography.titleMd.copyWith(
-                    color: SpPal.ink,
-                    fontWeight: FontWeight.w900,
+    builder: (dialogContext) => StatefulBuilder(
+      builder: (dialogContext, setDialog) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.all(20),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
+          child: SpEmbroideredPanel(
+            padding: const EdgeInsets.all(18),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    product == null
+                        ? l10n.adminAddProduct
+                        : l10n.adminEditProduct,
+                    style: SpTypography.titleMd.copyWith(
+                      color: SpPal.ink,
+                      fontWeight: FontWeight.w900,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 14),
-                SpInkField(
-                  controller: name,
-                  label: l10n.adminProductName,
-                  icon: Icons.local_florist_outlined,
-                  autofocus: product == null,
-                ),
-                const SizedBox(height: 12),
-                SpInkField(
-                  controller: nursery,
-                  label: l10n.adminProductNursery,
-                  icon: Icons.storefront_outlined,
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: SpInkField(
-                        controller: price,
-                        label: l10n.adminProductPrice,
-                        icon: Icons.sell_outlined,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
+                  const SizedBox(height: 14),
+                  SpInkField(
+                    controller: name,
+                    label: l10n.adminProductName,
+                    icon: Icons.local_florist_outlined,
+                    autofocus: product == null,
+                  ),
+                  const SizedBox(height: 12),
+                  SpInkField(
+                    controller: nursery,
+                    label: l10n.adminProductNursery,
+                    icon: Icons.storefront_outlined,
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: SpInkField(
+                          controller: price,
+                          label: l10n.adminProductPrice,
+                          icon: Icons.sell_outlined,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: SpInkField(
-                        controller: stock,
-                        label: l10n.adminProductStock,
-                        icon: Icons.inventory_2_outlined,
-                        keyboardType: TextInputType.number,
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: SpInkField(
+                          controller: stock,
+                          label: l10n.adminProductStock,
+                          icon: Icons.inventory_2_outlined,
+                          keyboardType: TextInputType.number,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                SpInkField(
-                  controller: descAr,
-                  label: l10n.adminProductDescAr,
-                  maxLines: 3,
-                ),
-                const SizedBox(height: 12),
-                SpInkField(
-                  controller: descEn,
-                  label: l10n.adminProductDescEn,
-                  maxLines: 3,
-                ),
-                const SizedBox(height: 18),
-                Row(
-                  children: [
-                    Expanded(
-                      child: SpInkButton(
-                        label: l10n.cancel,
-                        color: SpPal.card,
-                        textColor: SpPal.ink,
-                        expand: true,
-                        onPressed: () => Navigator.pop(dialogContext, false),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  SpInkField(
+                    controller: descAr,
+                    label: l10n.adminProductDescAr,
+                    maxLines: 3,
+                  ),
+                  const SizedBox(height: 12),
+                  SpInkField(
+                    controller: descEn,
+                    label: l10n.adminProductDescEn,
+                    maxLines: 3,
+                  ),
+                  ProductTraitsFields(
+                    categories: categories,
+                    care: care,
+                    onCategories: (v) => setDialog(() => categories = v),
+                    onCare: (v) => setDialog(() => care = v),
+                    treats: treats,
+                    onTreats: (v) => setDialog(() => treats = v),
+                  ),
+                  const SizedBox(height: 14),
+                  // Sizes (or weights), each with its own price and stock.
+                  Row(
+                    children: [
+                      if (product != null) ProductSizesButton(product: product),
+                      if (product != null) const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          product == null
+                              ? (Localizations.localeOf(dialogContext)
+                                          .languageCode ==
+                                      'ar'
+                                  ? 'بعد حفظ المنتج يمكنك إضافة أحجام له، لكل حجم سعره ومخزونه.'
+                                  : 'Save the product first, then add sizes, each with its own price and stock.')
+                              : (Localizations.localeOf(dialogContext)
+                                          .languageCode ==
+                                      'ar'
+                                  ? 'عند وجود أحجام، يكون السعر هو سعر الحجم الأرخص والمخزون هو مجموعها.'
+                                  : 'With sizes, the price is the cheapest one and the stock all of them together.'),
+                          style:
+                              SpTypography.labelSm.copyWith(color: SpPal.muted),
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: SpInkButton(
-                        key: const Key('product-editor-save'),
-                        label: l10n.adminSave,
-                        expand: true,
-                        onPressed: () {
-                          final ok = name.text.trim().isNotEmpty &&
-                              double.tryParse(price.text.trim()) != null &&
-                              int.tryParse(stock.text.trim()) != null;
-                          if (!ok) {
-                            spSnack(dialogContext, l10n.adminInvalidProduct);
-                            return;
-                          }
-                          Navigator.pop(dialogContext, true);
-                        },
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: SpInkButton(
+                          label: l10n.cancel,
+                          color: SpPal.card,
+                          textColor: SpPal.ink,
+                          expand: true,
+                          onPressed: () => Navigator.pop(dialogContext, false),
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-              ],
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: SpInkButton(
+                          key: const Key('product-editor-save'),
+                          label: l10n.adminSave,
+                          expand: true,
+                          onPressed: () {
+                            final ok = name.text.trim().isNotEmpty &&
+                                double.tryParse(price.text.trim()) != null &&
+                                int.tryParse(stock.text.trim()) != null;
+                            if (!ok) {
+                              spSnack(dialogContext, l10n.adminInvalidProduct);
+                              return;
+                            }
+                            Navigator.pop(dialogContext, true);
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -960,17 +779,21 @@ Future<void> showProductEditor(
     final store = ref.read(storeControllerProvider.notifier);
     final p = double.parse(price.text.trim());
     final s = int.parse(stock.text.trim());
+    String? error;
     if (product == null) {
-      store.addProduct(
+      error = await store.addProduct(
         name: name.text.trim(),
         nursery: nursery.text.trim(),
         price: p,
         stock: s,
         descriptionEn: descEn.text.trim(),
         descriptionAr: descAr.text.trim(),
+        categories: categories,
+        care: care,
+        treats: treats,
       );
     } else {
-      store.updateProduct(
+      error = await store.updateProduct(
         product.id,
         (x) => x.copyWith(
           name: name.text.trim(),
@@ -981,14 +804,23 @@ Future<void> showProductEditor(
             en: descEn.text.trim(),
             ar: descAr.text.trim(),
           ),
+          categoryTags: categories,
+          care: care,
+          treats: treats,
         ),
       );
     }
-    if (context.mounted) spSnack(context, l10n.adminSaved);
+    if (context.mounted) {
+      spSnack(context,
+          error == null ? l10n.adminSaved : productErrorText(context, error));
+    }
   }
-  for (final c in [name, nursery, price, stock, descEn, descAr]) {
-    c.dispose();
-  }
+  // Dispose after the sheet's closing animation; its fields still listen.
+  Future<void>.delayed(const Duration(milliseconds: 500), () {
+    for (final c in [name, nursery, price, stock, descEn, descAr]) {
+      c.dispose();
+    }
+  });
 }
 
 // ───────────────────────────── Orders ─────────────────────────────
@@ -1070,7 +902,8 @@ class _AdminOrderCard extends ConsumerWidget {
       order.createdAt,
     );
 
-    return Container(
+    return SpPress(
+        child: Container(
       padding: const EdgeInsets.all(12),
       decoration: spInkCard(shadow: spHardShadow(context, 2)),
       child: Row(
@@ -1112,11 +945,17 @@ class _AdminOrderCard extends ConsumerWidget {
               borderRadius: BorderRadius.circular(10),
               side: const BorderSide(color: Color(0x4D201B16)),
             ),
-            onSelected: (s) {
-              ref.read(ordersProvider.notifier).setStatus(order.id, s);
+            onSelected: (s) async {
+              final error = await ref
+                  .read(ordersProvider.notifier)
+                  .setStatus(order.id, s);
+              if (!context.mounted) return;
               spSnack(
                 context,
-                l10n.adminStatusChanged(order.id, orderStatusLabel(l10n, s)),
+                error != null
+                    ? orderErrorText(context, error)
+                    : l10n.adminStatusChanged(
+                        order.id, orderStatusLabel(l10n, s)),
               );
             },
             itemBuilder: (_) => [
@@ -1140,98 +979,7 @@ class _AdminOrderCard extends ConsumerWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-// ───────────────────────────── Customers ─────────────────────────────
-
-class _Customers extends ConsumerWidget {
-  const _Customers();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context)!;
-    final customers = ref.watch(customersProvider);
-    final orders = ref.watch(ordersProvider);
-
-    return Column(
-      children: [
-        for (final c in customers)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Container(
-              padding: const EdgeInsets.all(12),
-              decoration: spInkCard(
-                color: c.isActive ? SpPal.card : SpPal.stone,
-                shadow: spHardShadow(context, 2),
-              ),
-              child: Row(
-                children: [
-                  SpAvatarArch(
-                    initials: c.name
-                        .split(' ')
-                        .take(2)
-                        .map((p) => p.substring(0, 1))
-                        .join(),
-                    size: 44,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          c.name,
-                          style: SpTypography.labelLg.copyWith(
-                            color: SpPal.ink,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                        Text(
-                          '${c.email} · ${c.city}',
-                          style: SpTypography.labelSm.copyWith(
-                            color: SpPal.muted,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          l10n.adminCustomerOrders(
-                            orders
-                                .where((o) => o.customerName == c.name)
-                                .length,
-                          ),
-                          style: SpTypography.labelMd.copyWith(
-                            color: SpPal.green,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  SpInkChip(
-                    icon: Icons.circle,
-                    iconColor: c.isActive ? SpPal.green : SpPal.red,
-                    label: c.isActive ? l10n.adminActive : l10n.adminBlocked,
-                  ),
-                  const SizedBox(width: 6),
-                  TextButton(
-                    onPressed: () =>
-                        ref.read(customersProvider.notifier).toggleActive(c.id),
-                    child: Text(
-                      c.isActive ? l10n.adminBlock : l10n.adminUnblock,
-                      style: SpTypography.labelLg.copyWith(
-                        color: c.isActive ? SpPal.red : SpPal.green,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-      ],
-    );
+    ));
   }
 }
 
@@ -1249,23 +997,6 @@ class _Experts extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: spInkCard(color: SpPal.stone, radius: 10, width: 1.2),
-          child: Row(
-            children: [
-              const Icon(Icons.key_outlined, color: SpPal.amber),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  l10n.adminLoginAs(kExpertDemoPassword),
-                  style: SpTypography.labelMd.copyWith(color: SpPal.ink),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 14),
         for (final e in experts)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
@@ -1457,6 +1188,49 @@ class _Settings extends ConsumerWidget {
           expand: true,
           onPressed: () => _logout(context, ref),
         ),
+      ],
+    );
+  }
+}
+
+/// Offers: what companies asked for on their products (to approve), then
+/// SmartPlanet's own cart offers.
+class _OffersPage extends ConsumerWidget {
+  const _OffersPage();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    final waiting = ref.watch(pendingCompanyOffersCountProvider);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SpSectionTitle(
+          title: ar
+              ? (waiting > 0
+                  ? 'عروض الشركات · $waiting بانتظار موافقتك'
+                  : 'عروض الشركات')
+              : (waiting > 0
+                  ? 'Company offers · $waiting to approve'
+                  : 'Company offers'),
+          icon: Icons.storefront_outlined,
+        ),
+        const SizedBox(height: 4),
+        Text(
+          ar
+              ? 'خصومات طلبتها الشركات على منتجاتها. عند موافقتك يتغير السعر في المتجر تلقائياً خلال أيام العرض.'
+              : 'Discounts companies asked for on their products. Once approved, the store price changes on those days by itself.',
+          style: SpTypography.bodyMd.copyWith(color: SpPal.muted),
+        ),
+        const SizedBox(height: 12),
+        const AdminCompanyOffers(),
+        const SizedBox(height: 28),
+        SpSectionTitle(
+          title: ar ? 'عروض سمارت بلانت على السلة' : 'SmartPlanet cart offers',
+          icon: Icons.local_offer_outlined,
+        ),
+        const SizedBox(height: 10),
+        const AdminOffersSection(),
       ],
     );
   }

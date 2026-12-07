@@ -4,7 +4,7 @@ import '../../core/theme/app_typography.dart';
 import '../../core/widgets/sp_sub_page.dart';
 import '../../core/widgets/sp_tatreez.dart';
 import '../../l10n/generated/app_localizations.dart';
-import 'local_plants_data.dart';
+import 'seasonal_data.dart';
 
 /// Month names in Levantine Arabic (كانون الثاني...) and English.
 String monthName(BuildContext context, int month) {
