@@ -6,12 +6,14 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../core/ai/ai_client.dart';
 import '../../core/theme/app_typography.dart';
-import '../../core/widgets/sp_image.dart';
 import '../../core/widgets/sp_sub_page.dart';
 import '../../core/widgets/sp_tatreez.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../store/application/store_controller.dart';
 import 'application/vendors_controller.dart';
+import '../store/application/product_errors.dart';
+import '../../core/models/plant_care.dart';
+import '../store/presentation/widgets/product_traits.dart';
 
 /// Company adds a product: photo, name, price, stock and a description
 /// that can be drafted from the product name.
@@ -40,6 +42,15 @@ class _VendorProductDialog extends ConsumerStatefulWidget {
 }
 
 class _VendorProductDialogState extends ConsumerState<_VendorProductDialog> {
+  Set<StoreCategory> _categories = {StoreCategory.indoor};
+  Set<PlantProblem> _treats = {};
+  ProductCare _care = const ProductCare(
+    light: PlantLight.indirect,
+    waterEveryDays: 7,
+    difficulty: PlantDifficulty.easy,
+    petSafe: false,
+  );
+
   final _name = TextEditingController();
   final _price = TextEditingController();
   final _stock = TextEditingController(text: '10');
@@ -107,7 +118,10 @@ class _VendorProductDialogState extends ConsumerState<_VendorProductDialog> {
     }
   }
 
-  void _save() {
+  bool _saving = false;
+
+  Future<void> _save() async {
+    if (_saving) return;
     final l10n = AppLocalizations.of(context)!;
     final price = double.tryParse(_price.text.trim());
     final stock = int.tryParse(_stock.text.trim());
@@ -115,7 +129,8 @@ class _VendorProductDialogState extends ConsumerState<_VendorProductDialog> {
       spSnack(context, l10n.adminInvalidProduct);
       return;
     }
-    ref.read(storeControllerProvider.notifier).addProduct(
+    setState(() => _saving = true);
+    final error = await ref.read(storeControllerProvider.notifier).addProduct(
           name: _name.text.trim(),
           nursery: widget.company.name,
           price: price,
@@ -123,8 +138,17 @@ class _VendorProductDialogState extends ConsumerState<_VendorProductDialog> {
           descriptionEn: _descEn.text.trim(),
           descriptionAr: _descAr.text.trim(),
           approved: false,
-          imageAsset: _photo == null ? null : registerUpload(_photo!),
+          photo: _photo,
+          categories: _categories,
+          care: _care,
+          treats: _treats,
         );
+    if (!mounted) return;
+    setState(() => _saving = false);
+    if (error != null) {
+      spSnack(context, productErrorText(context, error));
+      return;
+    }
     Navigator.pop(context, true);
   }
 
@@ -265,6 +289,14 @@ class _VendorProductDialogState extends ConsumerState<_VendorProductDialog> {
                   controller: _descEn,
                   label: l10n.adminProductDescEn,
                   maxLines: 3,
+                ),
+                ProductTraitsFields(
+                  categories: _categories,
+                  care: _care,
+                  onCategories: (v) => setState(() => _categories = v),
+                  onCare: (v) => setState(() => _care = v),
+                  treats: _treats,
+                  onTreats: (v) => setState(() => _treats = v),
                 ),
                 const SizedBox(height: 18),
                 Row(

@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,12 +5,15 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/sp_language_button.dart';
 import '../../../../l10n/generated/app_localizations.dart';
+import '../../../../core/session/session_provider.dart';
 import '../../application/sign_up_controller.dart';
+import '../auth_errors.dart';
+import '../widgets/auth_brand_panel.dart';
+import '../widgets/auth_form_kit.dart';
 import '../../../../core/widgets/sp_tatreez.dart';
-
-const String _kLogoAsset = 'assets/images/logo_smart_planet.png';
+import '../widgets/google_button.dart';
+import '../../application/auth_controller.dart';
 
 /// Maps every text on this screen to the ARB keys that already exist in
 /// the project (app_en.arb / app_ar.arb). No new keys are needed.
@@ -39,7 +40,6 @@ class _Tx {
   String get submitting => _l.growingAccount;
   String get success => _l.welcomeElena;
   String get continueGoogle => _l.continueWithGoogle;
-  String get continueApple => _l.continueWithApple;
   String get orLabel => _l.or;
   String get haveAccount => _l.alreadyHaveAccount;
   String get signIn => _l.signIn;
@@ -47,7 +47,6 @@ class _Tx {
   String get termsModule => _l.termsModule;
   String get privacyModule => _l.privacyModule;
   String get googleModule => _l.googleSignUpModule;
-  String get appleModule => _l.appleSignUpModule;
   String comingSoon(String module) => _l.moduleComingSoon(module);
 }
 
@@ -86,7 +85,11 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     if (prev?.status != SignUpStatus.success &&
         next.status == SignUpStatus.success) {
       Future<void>.delayed(const Duration(milliseconds: 900), () {
-        if (mounted) context.pushReplacement(AppRoutes.home);
+        if (!mounted) return;
+        final result = ref.read(signUpControllerProvider.notifier).lastResult;
+        if (result == null) return;
+        ref.read(sessionProvider.notifier).signInWith(result);
+        context.pushReplacement(AppRoutes.home);
       });
     }
   }
@@ -113,284 +116,136 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
   @override
   Widget build(BuildContext context) {
     ref.listen<SignUpFormData>(signUpControllerProvider, _onFormChanged);
+    // "Continue with Google" signs in (or makes the account) the same way
+    // as on the sign-in page.
+    ref.listen<SignInFormData>(authControllerProvider, (prev, next) {
+      if (prev?.status == SignInStatus.success ||
+          next.status != SignInStatus.success) {
+        return;
+      }
+      Future<void>.delayed(const Duration(milliseconds: 900), () {
+        if (!context.mounted) return;
+        final auth = ref.read(authControllerProvider.notifier);
+        final result = auth.lastResult;
+        if (result == null) return;
+        ref.read(sessionProvider.notifier).signInWith(result,
+            appId: auth.staffAccountFor(result.user.email)?.id);
+        final messenger = ScaffoldMessenger.of(context);
+        context.pushReplacement(homeRouteFor(roleFromApi(result.user.role)));
+        showGoogleWelcome(messenger, context, result, fromSignUp: true);
+      });
+    });
+    final google = ref.watch(authControllerProvider);
     final form = ref.watch(signUpControllerProvider);
     final controller = ref.read(signUpControllerProvider.notifier);
     final tx = _Tx(AppLocalizations.of(context)!);
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    String t(String en, String a) => ar ? a : en;
 
-    return Scaffold(
-      backgroundColor: SpPal.paper,
-      body: SafeArea(
-        child: Column(
-          children: [
-            // Tatreez strip across the top of the whole page.
-            const SpTatreezBand(),
-            // Back + language stay pinned at the top.
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 20, 0),
-              child: Row(
-                children: [
-                  if (context.canPop())
-                    IconButton(
-                      onPressed: () => context.pop(),
-                      // arrow_back mirrors automatically in RTL.
-                      icon: const Icon(Icons.arrow_back),
-                      color: SpPal.ink,
-                    )
-                  else
-                    const SizedBox(width: 8),
-                  const Spacer(),
-                  const SpLanguageButton(),
-                ],
-              ),
-            ),
-            Expanded(
-              child: LayoutBuilder(
-                builder: (context, constraints) => SingleChildScrollView(
-                  keyboardDismissBehavior:
-                      ScrollViewKeyboardDismissBehavior.onDrag,
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight: math.max(0.0, constraints.maxHeight - 32),
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const _HeroSection(),
-                        const SizedBox(height: 24),
-                        _SignUpCard(
-                          form: form,
-                          controller: controller,
-                          nameController: _nameController,
-                          emailController: _emailController,
-                          passwordController: _passwordController,
-                          onGoogle: () => _showComingSoon(tx.googleModule),
-                          onApple: () => _showComingSoon(tx.appleModule),
-                          onTerms: () => _showComingSoon(tx.termsModule),
-                          onPrivacy: () => _showComingSoon(tx.privacyModule),
-                        ),
-                        const SizedBox(height: 20),
-                        const _SignInFooter(),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
+    // The farmer planting: a new start.
+    const photo = 'assets/images/welcome_2.jpg';
+
+    return AuthPage(
+      panel: const AuthBrandPanel(
+        photo: photo,
+        titleEn: 'Join SmartPlant',
+        titleAr: 'أهلاً بك في سمارت بلانت',
+        lineEn: 'A free account: your garden, your orders and an engineer '
+            'who answers you.',
+        lineAr: 'حساب مجاني: حديقتك وطلباتك ومهندس يجيب عن أسئلتك.',
       ),
-    );
-  }
-}
-
-// -----------------------------------------------------------------------------
-// Hero: logo + headline + subtitle + small tatreez rule
-// -----------------------------------------------------------------------------
-class _HeroSection extends StatelessWidget {
-  const _HeroSection();
-
-  @override
-  Widget build(BuildContext context) {
-    final tx = _Tx(AppLocalizations.of(context)!);
-
-    return Column(
+      compactPanel: const AuthBrandPanel(compact: true, photo: photo),
       children: [
-        Image.asset(
-          _kLogoAsset,
-          height: 52,
-          fit: BoxFit.contain,
-          errorBuilder: (_, __, ___) =>
-              const Icon(Icons.eco, size: 40, color: SpPal.green),
+        AuthHeader(
+          icon: Icons.person_add_alt_1_rounded,
+          title: t('Create an account', 'إنشاء حساب'),
+          subtitle:
+              t('Free, and it takes a minute', 'مجاني ويستغرق دقيقة واحدة'),
         ),
-        const SizedBox(height: 18),
-        Text(
-          tx.title,
-          textAlign: TextAlign.center,
-          style: SpTypography.headlineLgMobile.copyWith(
-            color: SpPal.ink,
-            fontWeight: FontWeight.w900,
+        AuthField(
+          label: tx.fullName,
+          icon: Icons.person_outline_rounded,
+          hint: tx.fullNameHint,
+          controller: _nameController,
+          textInputAction: TextInputAction.next,
+          autofillHints: const [AutofillHints.name],
+          onChanged: controller.onNameChanged,
+        ),
+        AuthField(
+          label: tx.emailLabel,
+          icon: Icons.mail_outline_rounded,
+          hint: tx.emailHint,
+          controller: _emailController,
+          keyboardType: TextInputType.emailAddress,
+          textInputAction: TextInputAction.next,
+          autofillHints: const [AutofillHints.email],
+          onChanged: controller.onEmailChanged,
+          trailing: AuthEmailTick(show: form.showEmailCheck),
+        ),
+        AuthField(
+          label: tx.passwordLabel,
+          icon: Icons.lock_outline_rounded,
+          hint: tx.passwordHint,
+          controller: _passwordController,
+          obscure: form.obscurePassword,
+          textInputAction: TextInputAction.done,
+          autofillHints: const [AutofillHints.newPassword],
+          onChanged: controller.onPasswordChanged,
+          onSubmitted: (_) => controller.submit(),
+          trailing: AuthEyeButton(
+            hidden: form.obscurePassword,
+            onTap: controller.toggleObscure,
           ),
         ),
-        const SizedBox(height: 8),
-        Text(
-          tx.subtitle,
-          textAlign: TextAlign.center,
-          style: SpTypography.bodyMd.copyWith(color: SpPal.muted, height: 1.5),
+        _StrengthMeter(strength: form.strength),
+        const SizedBox(height: 10),
+        _TermsRow(
+          agreed: form.agreedToTerms,
+          onToggle: controller.toggleTerms,
+          onTerms: () => _showComingSoon(tx.termsModule),
+          onPrivacy: () => _showComingSoon(tx.privacyModule),
         ),
         const SizedBox(height: 12),
-        const SizedBox(width: 200, child: SpTatreezBand(cell: 2.5)),
-      ],
-    );
-  }
-}
-
-// -----------------------------------------------------------------------------
-// Sign-up card: double frame, like an embroidered panel
-// -----------------------------------------------------------------------------
-class _SignUpCard extends StatelessWidget {
-  const _SignUpCard({
-    required this.form,
-    required this.controller,
-    required this.nameController,
-    required this.emailController,
-    required this.passwordController,
-    required this.onGoogle,
-    required this.onApple,
-    required this.onTerms,
-    required this.onPrivacy,
-  });
-
-  final SignUpFormData form;
-  final SignUpController controller;
-  final TextEditingController nameController;
-  final TextEditingController emailController;
-  final TextEditingController passwordController;
-  final VoidCallback onGoogle;
-  final VoidCallback onApple;
-  final VoidCallback onTerms;
-  final VoidCallback onPrivacy;
-
-  @override
-  Widget build(BuildContext context) {
-    final tx = _Tx(AppLocalizations.of(context)!);
-
-    return Container(
-      padding: const EdgeInsets.all(5),
-      decoration: BoxDecoration(
-        color: SpPal.card,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: SpPal.ink, width: 1.5),
-      ),
-      child: Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: SpPal.red.withValues(alpha: 0.55),
-            width: 1,
-          ),
+        AuthError(
+          text: form.errorMessage == null
+              ? null
+              : authErrorText(context, form.errorMessage!),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Identity providers first, form after.
-            _SocialButton(
-              label: tx.continueGoogle,
-              leading: Text(
-                'G',
-                style: SpTypography.labelLg.copyWith(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w900,
-                  color: SpPal.red,
-                ),
-              ),
-              onTap: onGoogle,
-            ),
-            const SizedBox(height: 10),
-            _SocialButton(
-              label: tx.continueApple,
-              leading: const Icon(Icons.apple, size: 24, color: SpPal.ink),
-              onTap: onApple,
-            ),
-            const SizedBox(height: 16),
-            _OrDivider(label: tx.orLabel),
-            const SizedBox(height: 16),
-            _Field(
-              label: tx.fullName,
-              icon: Icons.person_outline,
-              hint: tx.fullNameHint,
-              controller: nameController,
-              textInputAction: TextInputAction.next,
-              onChanged: controller.onNameChanged,
-            ),
-            const SizedBox(height: 16),
-            _Field(
-              label: tx.emailLabel,
-              icon: Icons.mail_outlined,
-              hint: tx.emailHint,
-              controller: emailController,
-              keyboardType: TextInputType.emailAddress,
-              textInputAction: TextInputAction.next,
-              onChanged: controller.onEmailChanged,
-              trailing: AnimatedOpacity(
-                duration: const Duration(milliseconds: 200),
-                opacity: form.showEmailCheck ? 1 : 0,
-                child: Container(
-                  width: 20,
-                  height: 20,
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: SpPal.green,
-                  ),
-                  child: const Icon(Icons.check, size: 14, color: Colors.white),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            _Field(
-              label: tx.passwordLabel,
-              icon: Icons.lock_outlined,
-              hint: tx.passwordHint,
-              controller: passwordController,
-              obscure: form.obscurePassword,
-              textInputAction: TextInputAction.done,
-              onChanged: controller.onPasswordChanged,
-              onSubmitted: (_) => controller.submit(),
-              trailing: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: controller.toggleObscure,
-                child: SizedBox(
-                  width: 32,
-                  height: 32,
-                  child: Icon(
-                    form.obscurePassword
-                        ? Icons.visibility_off_outlined
-                        : Icons.visibility_outlined,
-                    size: 20,
-                    color: SpPal.muted,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            _StrengthMeter(strength: form.strength),
-            const SizedBox(height: 14),
-            _TermsRow(
-              agreed: form.agreedToTerms,
-              onToggle: controller.toggleTerms,
-              onTerms: onTerms,
-              onPrivacy: onPrivacy,
-            ),
-            if (form.errorMessage != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: Row(
-                  children: [
-                    const Icon(Icons.error_outline, size: 16, color: SpPal.red),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        form.errorMessage!,
-                        style: SpTypography.labelSm.copyWith(color: SpPal.red),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            const SizedBox(height: 16),
-            _PrimaryButton(
-              label: tx.createAccount,
-              submittingLabel: tx.submitting,
-              successLabel: tx.success,
-              busy: form.status == SignUpStatus.submitting,
-              success: form.status == SignUpStatus.success,
-              onPressed: () => controller.submit(),
+        AuthPrimaryButton(
+          label: tx.createAccount,
+          submittingLabel: tx.submitting,
+          successLabel: t('Welcome!', 'أهلاً بك!'),
+          busy: form.status == SignUpStatus.submitting,
+          success: form.status == SignUpStatus.success,
+          onPressed: () => controller.submit(),
+        ),
+        AuthOrDivider(label: tx.orLabel),
+        GoogleSignInButton(
+          busy: google.status != SignInStatus.idle,
+          onPressed: () =>
+              ref.read(authControllerProvider.notifier).signInWithGoogle(),
+        ),
+        AuthError(
+          text: google.errorMessage == null
+              ? null
+              : authErrorText(context, google.errorMessage!),
+        ),
+        AuthSwitchLine(
+          question: tx.haveAccount,
+          action: tx.signIn,
+          onTap: () => context.push(AppRoutes.signIn),
+        ),
+        AuthExtraLinks(
+          links: [
+            AuthExtraLink(
+              key: const Key('signup-browse-as-guest'),
+              icon: Icons.explore_outlined,
+              label: t('Look around without an account', 'التصفح دون حساب'),
+              onTap: () => context.go(AppRoutes.home),
             ),
           ],
         ),
-      ),
+      ],
     );
   }
 }
@@ -502,336 +357,34 @@ class _TermsRowState extends State<_TermsRow> {
   @override
   Widget build(BuildContext context) {
     final tx = _Tx(AppLocalizations.of(context)!);
-    final TextStyle body = SpTypography.labelSm.copyWith(color: SpPal.muted);
-    final TextStyle link = SpTypography.labelSm.copyWith(
-      color: SpPal.red,
+    final TextStyle body = SpTypography.labelMd.copyWith(color: SpPal.muted);
+    final TextStyle link = SpTypography.labelMd.copyWith(
+      color: SpPal.green,
       fontWeight: FontWeight.w800,
       decoration: TextDecoration.underline,
-      decorationColor: SpPal.red,
+      decorationColor: SpPal.green,
     );
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 20,
-          height: 20,
-          child: Checkbox(
-            value: widget.agreed,
-            onChanged: (_) => widget.onToggle(),
-            activeColor: SpPal.green,
-            checkColor: Colors.white,
-            side: const BorderSide(color: SpPal.ink, width: 1.5),
-            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text.rich(
+    return AuthCheck(
+      value: widget.agreed,
+      onTap: widget.onToggle,
+      child: Text.rich(
+        TextSpan(
+          text: tx.agree,
+          style: body,
+          children: [
             TextSpan(
-              text: tx.agree,
-              style: body,
-              children: [
-                TextSpan(
-                  text: tx.terms,
-                  style: link,
-                  recognizer: _termsRecognizer,
-                ),
-                TextSpan(text: tx.and),
-                TextSpan(
-                  text: tx.privacy,
-                  style: link,
-                  recognizer: _privacyRecognizer,
-                ),
-              ],
+              text: tx.terms,
+              style: link,
+              recognizer: _termsRecognizer,
             ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-// -----------------------------------------------------------------------------
-// Footer
-// -----------------------------------------------------------------------------
-class _SignInFooter extends StatelessWidget {
-  const _SignInFooter();
-
-  @override
-  Widget build(BuildContext context) {
-    final tx = _Tx(AppLocalizations.of(context)!);
-
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Flexible(
-          child: Text(
-            tx.haveAccount,
-            style: SpTypography.bodyMd.copyWith(color: SpPal.muted),
-          ),
-        ),
-        const SizedBox(width: 4),
-        TextButton(
-          onPressed: () => context.push(AppRoutes.signIn),
-          style: TextButton.styleFrom(
-            foregroundColor: SpPal.red,
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            minimumSize: const Size(0, 32),
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          ),
-          child: Text(
-            tx.signIn,
-            style: SpTypography.labelLg.copyWith(
-              fontWeight: FontWeight.w800,
-              color: SpPal.red,
-              decoration: TextDecoration.underline,
-              decorationColor: SpPal.red,
+            TextSpan(text: tx.and),
+            TextSpan(
+              text: tx.privacy,
+              style: link,
+              recognizer: _privacyRecognizer,
             ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-// -----------------------------------------------------------------------------
-// Local widgets (styled for this identity, fully localised, RTL-safe)
-// -----------------------------------------------------------------------------
-class _Field extends StatelessWidget {
-  const _Field({
-    required this.label,
-    required this.icon,
-    required this.hint,
-    required this.controller,
-    this.focusNode,
-    this.obscure = false,
-    this.keyboardType,
-    this.textInputAction,
-    this.onChanged,
-    this.onSubmitted,
-    this.trailing,
-  });
-
-  final String label;
-  final IconData icon;
-  final String hint;
-  final TextEditingController controller;
-  final FocusNode? focusNode;
-  final bool obscure;
-  final TextInputType? keyboardType;
-  final TextInputAction? textInputAction;
-  final ValueChanged<String>? onChanged;
-  final ValueChanged<String>? onSubmitted;
-  final Widget? trailing;
-
-  OutlineInputBorder _border(Color c, double w) => OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: c, width: w),
-      );
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: SpTypography.labelMd.copyWith(
-            color: SpPal.ink,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: 6),
-        TextField(
-          controller: controller,
-          focusNode: focusNode,
-          obscureText: obscure,
-          keyboardType: keyboardType,
-          textInputAction: textInputAction,
-          onChanged: onChanged,
-          onSubmitted: onSubmitted,
-          cursorColor: SpPal.green,
-          style: SpTypography.bodyLg.copyWith(color: SpPal.ink),
-          decoration: InputDecoration(
-            hintText: hint,
-            hintStyle: SpTypography.bodyMd.copyWith(
-              color: SpPal.muted.withValues(alpha: 0.7),
-            ),
-            prefixIcon: Icon(icon, size: 20, color: SpPal.red),
-            suffixIcon: trailing == null
-                ? null
-                : Padding(
-                    padding: const EdgeInsetsDirectional.only(end: 10),
-                    child: trailing,
-                  ),
-            suffixIconConstraints:
-                const BoxConstraints(minWidth: 0, minHeight: 0),
-            filled: true,
-            fillColor: SpPal.paper,
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
-            enabledBorder: _border(SpPal.ink, 1.2),
-            focusedBorder: _border(SpPal.green, 2),
-            border: _border(SpPal.ink, 1.2),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _PrimaryButton extends StatelessWidget {
-  const _PrimaryButton({
-    required this.label,
-    required this.submittingLabel,
-    required this.successLabel,
-    required this.busy,
-    required this.success,
-    required this.onPressed,
-  });
-
-  final String label;
-  final String submittingLabel;
-  final String successLabel;
-  final bool busy;
-  final bool success;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final isRtl = Directionality.of(context) == TextDirection.rtl;
-    const radius = BorderRadius.all(Radius.circular(12));
-    final shown = success ? successLabel : (busy ? submittingLabel : label);
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: radius,
-        boxShadow: [
-          BoxShadow(
-            color: SpPal.ink,
-            offset: Offset(isRtl ? -4 : 4, 4),
-            blurRadius: 0,
-          ),
-        ],
-      ),
-      child: Material(
-        color: SpPal.green,
-        shape: const RoundedRectangleBorder(
-          borderRadius: radius,
-          side: BorderSide(color: SpPal.ink, width: 1.5),
-        ),
-        child: InkWell(
-          borderRadius: radius,
-          onTap: (busy || success) ? null : onPressed,
-          child: SizedBox(
-            height: 54,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (busy)
-                  const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.4,
-                      color: Colors.white,
-                    ),
-                  )
-                else if (success)
-                  const Icon(Icons.check_circle, size: 20, color: Colors.white),
-                if (busy || success) const SizedBox(width: 10),
-                Flexible(
-                  child: Text(
-                    shown,
-                    overflow: TextOverflow.ellipsis,
-                    style: SpTypography.labelLg.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _OrDivider extends StatelessWidget {
-  const _OrDivider({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final line = Expanded(
-      child: Container(height: 1, color: SpPal.ink.withValues(alpha: 0.25)),
-    );
-    return Row(
-      children: [
-        line,
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Text(
-            label,
-            style: SpTypography.labelMd.copyWith(
-              color: SpPal.muted,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ),
-        line,
-      ],
-    );
-  }
-}
-
-class _SocialButton extends StatelessWidget {
-  const _SocialButton({
-    required this.label,
-    required this.leading,
-    required this.onTap,
-  });
-
-  final String label;
-  final Widget leading;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    const radius = BorderRadius.all(Radius.circular(12));
-
-    return Material(
-      color: SpPal.card,
-      shape: const RoundedRectangleBorder(
-        borderRadius: radius,
-        side: BorderSide(color: SpPal.ink, width: 1.5),
-      ),
-      child: InkWell(
-        borderRadius: radius,
-        onTap: onTap,
-        child: SizedBox(
-          height: 50,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              SizedBox(width: 26, child: Center(child: leading)),
-              const SizedBox(width: 10),
-              Flexible(
-                child: Text(
-                  label,
-                  overflow: TextOverflow.ellipsis,
-                  style: SpTypography.labelLg.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: SpPal.ink,
-                  ),
-                ),
-              ),
-            ],
-          ),
+          ],
         ),
       ),
     );

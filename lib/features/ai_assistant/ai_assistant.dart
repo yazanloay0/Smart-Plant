@@ -15,9 +15,11 @@ import '../my_garden/my_garden_controller.dart';
 import '../orders/application/orders_controller.dart';
 import '../shell/application/shell_tab_provider.dart';
 import '../store/application/store_controller.dart';
+import '../../core/api/api_client.dart';
+import '../store/presentation/widgets/suggested_products.dart';
 
 /// Same chat endpoint as the AI doctor (smartplant_backend/main.py).
-const String _kChatUrl = 'http://127.0.0.1:8000/chat';
+const String _kChatUrl = '$kApiBase/chat';
 
 class AssistantMessage {
   const AssistantMessage({
@@ -25,7 +27,11 @@ class AssistantMessage {
     required this.text,
     this.expertId,
     this.failed = false,
+    this.productIds = const [],
   });
+
+  /// Store products the answer suggests (their ids), shown as cards.
+  final List<String> productIds;
 
   final bool fromUser;
   final String text;
@@ -76,14 +82,24 @@ class AssistantController extends Notifier<AssistantState> {
       if (response.statusCode < 200 || response.statusCode >= 300) {
         throw Exception('HTTP ${response.statusCode}');
       }
-      final reply = (jsonDecode(response.body) as Map)['reply']?.toString();
+      final body = jsonDecode(response.body) as Map;
+      final reply = body['reply']?.toString();
+      final productIds = [
+        for (final p in (body['products'] as List? ?? const []))
+          if (p is String) p,
+      ];
       if (reply == null || reply.trim().isEmpty) throw Exception('empty');
 
       final expert = suggestExpertFor('$q $reply', experts);
       state = AssistantState(
         messages: [
           ...state.messages,
-          AssistantMessage(fromUser: false, text: reply, expertId: expert?.id),
+          AssistantMessage(
+            fromUser: false,
+            text: reply,
+            expertId: expert?.id,
+            productIds: productIds,
+          ),
         ],
       );
     } catch (e) {
@@ -171,6 +187,28 @@ class AiAskButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    // Phones: a round button that doesn't cover the cards.
+    if (MediaQuery.sizeOf(context).width < 700) {
+      return Tooltip(
+        message: l10n.aiAskButton,
+        child: Material(
+          color: SpPal.red,
+          shape: const CircleBorder(),
+          elevation: 4,
+          shadowColor: Colors.black38,
+          child: InkWell(
+            key: const Key('ai-ask'),
+            customBorder: const CircleBorder(),
+            onTap: () => showAiAssistant(context),
+            child: const SizedBox(
+              width: 52,
+              height: 52,
+              child: Icon(Icons.auto_awesome, color: Colors.white, size: 24),
+            ),
+          ),
+        ),
+      );
+    }
     return SpInkButton(
       key: const Key('ai-ask'),
       label: l10n.aiAskButton,
@@ -334,6 +372,11 @@ class _AssistantSheetState extends ConsumerState<_AssistantSheet> {
                   ],
                   for (final m in state.messages) ...[
                     _AssistantBubble(message: m),
+                    if (!m.fromUser && m.productIds.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 14),
+                        child: SuggestedProducts(ids: m.productIds),
+                      ),
                     if (!m.fromUser && m.expertId != null)
                       if (experts.byId(m.expertId!) case final Expert e)
                         Padding(

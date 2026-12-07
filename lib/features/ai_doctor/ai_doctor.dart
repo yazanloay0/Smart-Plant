@@ -18,6 +18,13 @@ import '../experts/experts_widgets.dart';
 import '../my_garden/my_garden_controller.dart';
 import '../store/application/store_controller.dart';
 import 'ai_doctor_controller.dart';
+import 'treatment_match.dart';
+import '../store/presentation/widgets/suggested_products.dart';
+import '../store/presentation/widgets/product_traits.dart';
+import '../my_garden/checkups.dart';
+import 'plant_id_card.dart';
+import 'doctor_extras.dart';
+import '../../core/widgets/sp_motion.dart';
 
 String doctorErrorText(AppLocalizations l10n, DoctorError e) => switch (e) {
       DoctorError.pickFailed => l10n.doctorErrPick,
@@ -136,26 +143,22 @@ class _AiDoctorScreenState extends State<AiDoctorScreen> {
     );
   }
 
+  /// The photo (if one is attached) and the text go together in one message.
   Future<void> _sendMessage() async {
     if (_busy) return;
-
-    if (_controller.selectedImage != null) {
-      FocusScope.of(context).unfocus();
-      await _controller.analyzeSelectedImage();
-      return;
-    }
-
     final text = _textController.text.trim();
 
-    if (text.isEmpty) {
+    if (text.isEmpty && _controller.selectedImage == null) {
       await _showImageOptions();
       return;
     }
 
     _textController.clear();
     FocusScope.of(context).unfocus();
-
-    await _controller.sendMessage(text);
+    await _controller.send(
+      text,
+      lang: Localizations.localeOf(context).languageCode,
+    );
   }
 
   void _sendSuggestion(String text) {
@@ -203,8 +206,8 @@ class _AiDoctorScreenState extends State<AiDoctorScreen> {
       children: [
         const Padding(
           padding: EdgeInsets.fromLTRB(20, 8, 20, 0),
-          child:
-              SpTatreezBand.subtle(cell: 2.5, pattern: SpTatreezPattern.flower),
+          child: SpTatreezBand.subtle(
+              pattern: SpTatreezPattern.flower, tint: SpPal.amber),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 10, 14, 10),
@@ -245,81 +248,138 @@ class _AiDoctorScreenState extends State<AiDoctorScreen> {
     );
   }
 
+  bool get _arabic => Localizations.localeOf(context).languageCode == 'ar';
+
+  /// "Check my plant X": the question goes with the photo they pick next.
+  void _checkPlant(GardenPlant plant) {
+    _textController.text = _arabic
+        ? 'هذه نبتتي "${plant.name}". ما حالتها، وهل تعاني من مشكلة؟'
+        : 'This is my plant "${plant.name}". How is it, anything wrong?';
+    _showImageOptions();
+  }
+
   Widget _buildWelcome() {
     final l10n = AppLocalizations.of(context)!;
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 760),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _DoctorHero(onAnalyze: _showImageOptions),
-              const SizedBox(height: 28),
-              SpSectionTitle(
-                title: l10n.doctorHowHelp,
-                icon: Icons.local_florist_outlined,
-              ),
-              const SizedBox(height: 4),
-              Text(
-                l10n.doctorChooseTopic,
-                style: SpTypography.bodyMd.copyWith(color: SpPal.muted),
-              ),
-              const SizedBox(height: 14),
-              _OptionCard(
-                key: const Key('doctor-topic-problem'),
-                icon: Icons.document_scanner_outlined,
-                iconColor: SpPal.red,
-                title: l10n.doctorCheckProblem,
-                subtitle: l10n.doctorCheckProblemSub,
-                onTap: _showImageOptions,
-                shadow: true,
-              ),
-              const SizedBox(height: 12),
-              _OptionCard(
-                icon: Icons.water_drop_outlined,
-                title: l10n.doctorWatering,
-                subtitle: l10n.doctorWateringSub,
-                onTap: () => _sendSuggestion(l10n.doctorWateringQ),
-                shadow: true,
-              ),
-              const SizedBox(height: 12),
-              _OptionCard(
-                icon: Icons.wb_sunny_outlined,
-                iconColor: SpPal.amber,
-                title: l10n.doctorLight,
-                subtitle: l10n.doctorLightSub,
-                onTap: () => _sendSuggestion(l10n.doctorLightQ),
-                shadow: true,
-              ),
-              const SizedBox(height: 18),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Icon(Icons.info_outline, color: SpPal.muted, size: 16),
-                  const SizedBox(width: 7),
-                  Expanded(
-                    child: Text(
-                      l10n.doctorDisclaimer,
-                      style: SpTypography.labelSm.copyWith(
-                        color: SpPal.muted,
-                        height: 1.5,
+    final topics = [
+      _OptionCard(
+        key: const Key('doctor-topic-problem'),
+        icon: Icons.document_scanner_outlined,
+        iconColor: SpPal.red,
+        title: l10n.doctorCheckProblem,
+        subtitle: l10n.doctorCheckProblemSub,
+        onTap: _showImageOptions,
+        shadow: true,
+      ),
+      _OptionCard(
+        key: const Key('doctor-topic-identify'),
+        icon: Icons.image_search,
+        iconColor: SpPal.green,
+        title: _arabic ? 'ما اسم هذه النبتة؟' : 'What plant is this?',
+        subtitle: _arabic
+            ? 'صوّرها وسنخبرك باسمها وطريقة العناية بها.'
+            : 'Snap it to learn its name and care.',
+        onTap: () {
+          _textController.text = _arabic
+              ? 'ما اسم هذه النبتة، وكيف أعتني بها؟'
+              : 'What plant is this and how do I care for it?';
+          _showImageOptions();
+        },
+        shadow: true,
+      ),
+      _OptionCard(
+        icon: Icons.water_drop_outlined,
+        title: l10n.doctorWatering,
+        subtitle: l10n.doctorWateringSub,
+        onTap: () => _sendSuggestion(l10n.doctorWateringQ),
+        shadow: true,
+      ),
+      _OptionCard(
+        icon: Icons.wb_sunny_outlined,
+        iconColor: SpPal.amber,
+        title: l10n.doctorLight,
+        subtitle: l10n.doctorLightSub,
+        onTap: () => _sendSuggestion(l10n.doctorLightQ),
+        shadow: true,
+      ),
+    ];
+
+    return LayoutBuilder(builder: (context, box) {
+      final wide = box.maxWidth >= 1000;
+      final cols = box.maxWidth >= 1250 ? 4 : (box.maxWidth >= 700 ? 2 : 1);
+      final inner = (box.maxWidth.clamp(0, 1480) - 40).toDouble();
+      final topicW = (inner - (cols - 1) * 12) / cols;
+
+      return SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1480),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _DoctorHero(onAnalyze: _showImageOptions, wide: wide),
+                const SizedBox(height: 18),
+                const DoctorSteps(),
+                const SizedBox(height: 28),
+                SpSectionTitle(
+                  title: l10n.doctorHowHelp,
+                  icon: Icons.local_florist_outlined,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  l10n.doctorChooseTopic,
+                  style: SpTypography.bodyMd.copyWith(color: SpPal.muted),
+                ),
+                const SizedBox(height: 14),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: [
+                    for (final t in topics) SizedBox(width: topicW, child: t),
+                  ],
+                ),
+                const SizedBox(height: 28),
+                SpSectionTitle(
+                  title: _arabic ? 'أسئلة شائعة' : 'Common questions',
+                  icon: Icons.question_answer_outlined,
+                ),
+                const SizedBox(height: 12),
+                DoctorQuickQuestions(onAsk: _sendSuggestion),
+                const SizedBox(height: 28),
+                DoctorMyPlants(onCheck: _checkPlant),
+                const SizedBox(height: 28),
+                const DoctorTreatmentsRow(),
+                const SizedBox(height: 12),
+                const ExpertsTeaser(),
+                const SizedBox(height: 18),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(Icons.info_outline,
+                        color: SpPal.muted, size: 16),
+                    const SizedBox(width: 7),
+                    Expanded(
+                      child: Text(
+                        l10n.doctorDisclaimer,
+                        style: SpTypography.labelSm.copyWith(
+                          color: SpPal.muted,
+                          height: 1.5,
+                        ),
                       ),
                     ),
-                  ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
-      ),
-    );
+      );
+    });
   }
 
   Widget _buildChat() {
-    return ListView.builder(
+    final list = ListView.builder(
       controller: _scrollController,
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 20),
       itemCount: _controller.messages.length,
@@ -327,6 +387,40 @@ class _AiDoctorScreenState extends State<AiDoctorScreen> {
         return _buildMessage(_controller.messages[index]);
       },
     );
+    return LayoutBuilder(builder: (context, box) {
+      if (box.maxWidth < 1100) return list;
+      // Wide: the chat, and next to it more questions and the engineer.
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: list),
+          Container(
+            width: 360,
+            decoration: BoxDecoration(
+              color: SpPal.card.withValues(alpha: 0.6),
+              border: BorderDirectional(
+                start: BorderSide(color: SpPal.ink.withValues(alpha: 0.15)),
+              ),
+            ),
+            child: ListView(
+              padding: const EdgeInsets.all(18),
+              children: [
+                SpSectionTitle(
+                  title: _arabic ? 'اسأل سؤالاً آخر' : 'Ask more',
+                  icon: Icons.question_answer_outlined,
+                ),
+                const SizedBox(height: 12),
+                DoctorQuickQuestions(onAsk: (q) {
+                  if (!_busy) _sendSuggestion(q);
+                }),
+                const SizedBox(height: 22),
+                DoctorMyPlants(onCheck: _checkPlant),
+              ],
+            ),
+          ),
+        ],
+      );
+    });
   }
 
   Widget _buildMessage(ChatMessage message) {
@@ -349,7 +443,9 @@ class _AiDoctorScreenState extends State<AiDoctorScreen> {
           ],
           Flexible(
             child: Container(
-              constraints: const BoxConstraints(maxWidth: 560),
+              constraints: BoxConstraints(
+                  maxWidth:
+                      MediaQuery.sizeOf(context).width >= 1100 ? 760 : 560),
               padding: const EdgeInsets.all(13),
               decoration: BoxDecoration(
                 color: isUser
@@ -388,9 +484,26 @@ class _AiDoctorScreenState extends State<AiDoctorScreen> {
                     ),
                     const SizedBox(height: 10),
                   ],
-                  if (message.diagnosis != null)
-                    _DiagnosisView(diagnosis: message.diagnosis!)
-                  else if (isError) ...[
+                  if (!isUser && message.plants.isNotEmpty)
+                    PlantIdCard(
+                      guesses: message.plants,
+                      photo: message.diagnosis?.photo,
+                    ),
+                  if (message.diagnosis != null) ...[
+                    _DiagnosisView(
+                      diagnosis: message.diagnosis!,
+                      onAddPhoto: () =>
+                          _controller.addPhotoOfSamePlant(ImageSource.gallery),
+                    ),
+                    // The answer to the question asked with the photo.
+                    if (message.text != null) ...[
+                      const SizedBox(height: 12),
+                      const Divider(height: 1),
+                      const SizedBox(height: 12),
+                      SpRichReply(message.text!),
+                    ],
+                    SuggestedProducts(ids: message.productIds),
+                  ] else if (isError) ...[
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -421,13 +534,15 @@ class _AiDoctorScreenState extends State<AiDoctorScreen> {
                         ),
                       ),
                     ],
-                  ] else if (!isUser)
-                    SpRichReply(message.text ?? '')
-                  else
+                  ] else if (!isUser) ...[
+                    SpRichReply(message.text ?? ''),
+                    SuggestedProducts(ids: message.productIds),
+                  ] else
                     Text(
-                      message.isAnalyzeRequest
-                          ? l10n.doctorAnalyzeRequest
-                          : message.text ?? '',
+                      message.text ??
+                          (message.isAnalyzeRequest
+                              ? l10n.doctorAnalyzeRequest
+                              : ''),
                       style: SpTypography.bodyMd.copyWith(
                         color: isUser ? Colors.white : SpPal.ink,
                         height: 1.55,
@@ -517,7 +632,7 @@ class _AiDoctorScreenState extends State<AiDoctorScreen> {
       ),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 760),
+          constraints: const BoxConstraints(maxWidth: 1000),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -584,7 +699,13 @@ class _AiDoctorScreenState extends State<AiDoctorScreen> {
                       cursorColor: SpPal.green,
                       style: SpTypography.bodyMd.copyWith(color: SpPal.ink),
                       decoration: InputDecoration(
-                        hintText: l10n.doctorAskHint,
+                        // With a photo attached, the question goes with it.
+                        hintText: hasSelectedImage
+                            ? (Localizations.localeOf(context).languageCode ==
+                                    'ar'
+                                ? 'اكتب سؤالك عن الصورة (اختياري)'
+                                : 'Ask about the photo (optional)')
+                            : l10n.doctorAskHint,
                         hintStyle:
                             SpTypography.bodyMd.copyWith(color: SpPal.muted),
                         filled: true,
@@ -631,9 +752,10 @@ class _AiDoctorScreenState extends State<AiDoctorScreen> {
 /// Green embroidered hero: eyebrow, title, body and the analyze button, with
 /// an arched leaf window like the welcome screen.
 class _DoctorHero extends StatelessWidget {
-  const _DoctorHero({required this.onAnalyze});
+  const _DoctorHero({required this.onAnalyze, this.wide = false});
 
   final VoidCallback onAnalyze;
+  final bool wide;
 
   @override
   Widget build(BuildContext context) {
@@ -645,7 +767,7 @@ class _DoctorHero extends StatelessWidget {
       child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.all(18),
+            padding: EdgeInsets.all(wide ? 28 : 18),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
@@ -664,6 +786,7 @@ class _DoctorHero extends StatelessWidget {
                       Text(
                         l10n.doctorHeroTitle,
                         style: SpTypography.headlineMd.copyWith(
+                          fontSize: wide ? 32 : null,
                           color: Colors.white,
                           fontWeight: FontWeight.w900,
                           height: 1.25,
@@ -691,8 +814,8 @@ class _DoctorHero extends StatelessWidget {
                 ),
                 const SizedBox(width: 14),
                 SizedBox(
-                  width: 88,
-                  height: 116,
+                  width: wide ? 170 : 88,
+                  height: wide ? 220 : 116,
                   child: Stack(
                     fit: StackFit.expand,
                     children: [
@@ -743,7 +866,8 @@ class _OptionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
+    return SpPress(
+        child: Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
@@ -786,7 +910,7 @@ class _OptionCard extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 }
 
@@ -828,13 +952,91 @@ class _RoundInkButton extends StatelessWidget {
 
 /// The analysis report, translated, with "save to my plant" and a treatment
 /// product suggestion when a problem is found.
+/// "We're 86% sure" (green), or "not sure yet: 54%, we need 80%" with a
+/// button to add another photo of the same plant (amber).
+class _SureBanner extends StatelessWidget {
+  const _SureBanner({required this.diagnosis, this.onAddPhoto});
+
+  final PlantDiagnosis diagnosis;
+  final VoidCallback? onAddPhoto;
+
+  @override
+  Widget build(BuildContext context) {
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    final d = diagnosis;
+    final pct = ((d.certainty ?? 0) * 100).round();
+    final sure = d.isSure;
+    final color = sure ? SpPal.green : SpPal.amber;
+    final photos = d.photoCount > 1
+        ? (ar ? ' · من ${d.photoCount} صور' : ' · from ${d.photoCount} photos')
+        : '';
+    return Container(
+      key: const Key('doctor-sure'),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withValues(alpha: 0.5)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(sure ? Icons.verified : Icons.help_outline,
+                  color: color, size: 20),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  sure
+                      ? (ar
+                          ? 'نسبة التأكد $pct%$photos'
+                          : "We're $pct% sure$photos")
+                      : (ar
+                          ? 'نسبة التأكد غير كافية: $pct%$photos (المطلوب 80% أو أكثر)'
+                          : 'Not sure yet: $pct%$photos (we need 80% or more)'),
+                  style: SpTypography.labelLg.copyWith(
+                    color: SpPal.ink,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (!sure) ...[
+            const SizedBox(height: 6),
+            Text(
+              ar
+                  ? 'أرسل صورة أخرى للنبتة نفسها، قريبة من الجزء المصاب (وجه الورقة وظهرها، أو الساق) وبإضاءة جيدة. سنفحص الصور معاً لتكون النتيجة أدق.'
+                  : 'Send another photo of the same plant, close to the sick part (the leaf from above and below, or the stem) in good light. We check the photos together, so the result gets surer.',
+              style:
+                  SpTypography.bodyMd.copyWith(color: SpPal.ink, height: 1.4),
+            ),
+            if (onAddPhoto != null && d.photoCount < 4) ...[
+              const SizedBox(height: 10),
+              SpInkButton(
+                key: const Key('doctor-add-photo'),
+                label: ar
+                    ? 'أضف صورة للنبتة نفسها'
+                    : 'Add a photo of the same plant',
+                icon: Icons.add_a_photo_outlined,
+                onPressed: onAddPhoto,
+              ),
+            ],
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 class _DiagnosisView extends ConsumerWidget {
-  const _DiagnosisView({required this.diagnosis});
+  const _DiagnosisView({required this.diagnosis, this.onAddPhoto});
 
   final PlantDiagnosis diagnosis;
 
-  /// Product to suggest when the plant looks sick.
-  static const String _treatmentProductId = 'neem-spray';
+  /// Picks another photo of the same plant, checked with this one.
+  final VoidCallback? onAddPhoto;
 
   Future<void> _saveToPlant(BuildContext context, WidgetRef ref) async {
     final l10n = AppLocalizations.of(context)!;
@@ -903,10 +1105,18 @@ class _DiagnosisView extends ConsumerWidget {
         : diagnosis.diseases.isNotEmpty
             ? diagnosis.summary()
             : l10n.doctorUnhealthy;
-    ref
-        .read(gardenProvider.notifier)
-        .addEvent(chosen.id, GardenEventKind.diagnosis, verdict);
-    if (context.mounted) spSnack(context, l10n.doctorSaved(chosen.name));
+    // Saved with the photo in the plant's check-up history.
+    final error =
+        await saveCheckup(ref, chosen.id, diagnosis, verdict, diagnosis.photo);
+    if (!context.mounted) return;
+    spSnack(
+      context,
+      error == null
+          ? l10n.doctorSaved(chosen.name)
+          : (Localizations.localeOf(context).languageCode == 'ar'
+              ? 'تعذّر حفظ الفحص. يرجى المحاولة مرة أخرى.'
+              : 'The check-up was not saved. Try again.'),
+    );
   }
 
   @override
@@ -922,8 +1132,11 @@ class _DiagnosisView extends ConsumerWidget {
     }
 
     final body = SpTypography.bodyMd.copyWith(color: SpPal.ink, height: 1.55);
-    final product =
-        ref.watch(storeControllerProvider).productById(_treatmentProductId);
+    // Treatments from our store that match what the photo showed.
+    final treatments = d.hasProblem
+        ? suggestTreatments(d, ref.watch(storeControllerProvider).products)
+        : const <({StoreProduct product, Set<PlantProblem> covers})>[];
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
 
     Widget treatment(String title, List<String> items) {
       if (items.isEmpty) return const SizedBox.shrink();
@@ -970,6 +1183,10 @@ class _DiagnosisView extends ConsumerWidget {
         const SizedBox(height: 8),
         const SizedBox(width: 120, child: SpTatreezBand.subtle(cell: 1.6)),
         const SizedBox(height: 10),
+        if (!d.notAPlant && d.certainty != null) ...[
+          _SureBanner(diagnosis: d, onAddPhoto: onAddPhoto),
+          const SizedBox(height: 10),
+        ],
         if (d.healthy != null)
           SpInkChip(
             icon: d.healthy! ? Icons.check_circle : Icons.warning_amber,
@@ -988,7 +1205,9 @@ class _DiagnosisView extends ConsumerWidget {
         if (d.diseases.isNotEmpty) ...[
           const SizedBox(height: 12),
           Text(
-            l10n.doctorPossible,
+            d.isSure
+                ? (ar ? 'التشخيص' : 'Diagnosis')
+                : (ar ? 'احتمالات (غير مؤكدة)' : 'Possibilities (not certain)'),
             style: SpTypography.labelLg.copyWith(
               color: SpPal.ink,
               fontWeight: FontWeight.w900,
@@ -1040,49 +1259,24 @@ class _DiagnosisView extends ConsumerWidget {
           const SizedBox(height: 10),
           Text(l10n.doctorNoDetails, style: body),
         ],
-        if (d.hasProblem && product != null) ...[
-          const SizedBox(height: 12),
-          InkWell(
-            key: const Key('doctor-product'),
-            onTap: () => context.push(AppRoutes.product(product.id)),
-            borderRadius: BorderRadius.circular(10),
-            child: Ink(
-              padding: const EdgeInsets.all(10),
-              decoration: spInkCard(color: SpPal.stone, radius: 10, width: 1.2),
-              child: Row(
-                children: [
-                  SpPhoto(asset: product.imageAsset, size: 44),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l10n.doctorSuggestedProduct,
-                          style: SpTypography.labelSm.copyWith(
-                            color: SpPal.muted,
-                          ),
-                        ),
-                        Text(
-                          '${product.name} · ${product.priceLabel}',
-                          style: SpTypography.labelLg.copyWith(
-                            color: SpPal.ink,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Text(
-                    l10n.doctorView,
-                    style: SpTypography.labelLg.copyWith(
-                      color: SpPal.red,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ],
-              ),
+        if (treatments.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          Text(
+            ar ? 'علاج من متجرنا' : 'Treatment from our store',
+            style: SpTypography.labelLg.copyWith(
+              color: SpPal.ink,
+              fontWeight: FontWeight.w900,
             ),
+          ),
+          for (final t in treatments)
+            _TreatmentTile(product: t.product, covers: t.covers),
+        ] else if (d.hasProblem) ...[
+          const SizedBox(height: 12),
+          Text(
+            ar
+                ? 'لم نجد علاجاً لهذه المشكلة في متجرنا. يمكن للمهندس مساعدتك.'
+                : "We don't sell a treatment for this yet. The engineer can help.",
+            style: SpTypography.labelMd.copyWith(color: SpPal.muted),
           ),
         ],
         if (d.hasProblem)
@@ -1110,6 +1304,88 @@ class _DiagnosisView extends ConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// One product from our store that treats the problem: photo, name and
+/// price, what it treats; tap opens it, the cart button adds it.
+class _TreatmentTile extends ConsumerWidget {
+  const _TreatmentTile({required this.product, required this.covers});
+
+  final StoreProduct product;
+  final Set<PlantProblem> covers;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    final p = product;
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: InkWell(
+        key: Key('doctor-product-${p.id}'),
+        onTap: () => context.push(AppRoutes.product(p.id)),
+        borderRadius: BorderRadius.circular(10),
+        child: Ink(
+          padding: const EdgeInsets.all(10),
+          decoration: spInkCard(color: SpPal.stone, radius: 10, width: 1.2),
+          child: Row(
+            children: [
+              SpPhoto(asset: p.imageAsset, size: 52),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${p.name} · ${p.priceLabel}',
+                      style: SpTypography.labelLg.copyWith(
+                        color: SpPal.ink,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      p.nursery,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: SpTypography.labelSm.copyWith(color: SpPal.muted),
+                    ),
+                    if (covers.isNotEmpty)
+                      Text(
+                        (ar ? 'يعالج: ' : 'Treats: ') +
+                            covers
+                                .map((c) => plantProblemName(context, c))
+                                .join(ar ? '، ' : ', '),
+                        style: SpTypography.labelSm.copyWith(
+                          color: SpPal.green,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              IconButton(
+                key: Key('doctor-add-${p.id}'),
+                tooltip: ar ? 'أضف إلى السلة' : 'Add to cart',
+                icon: const Icon(Icons.add_shopping_cart, color: SpPal.red),
+                onPressed: () {
+                  final added = ref
+                      .read(storeControllerProvider.notifier)
+                      .addToCart(p.id);
+                  spSnack(
+                    context,
+                    !added
+                        ? (ar ? 'لا تتوفر كمية إضافية.' : 'No more in stock.')
+                        : ar
+                            ? 'تمت إضافة ${p.name} إلى السلة'
+                            : '${p.name} added to cart',
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

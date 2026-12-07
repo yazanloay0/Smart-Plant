@@ -6,7 +6,7 @@ import '../../core/geo/places.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/sp_tatreez.dart';
 
-enum MapPinKind { warehouse, customer, courier }
+enum MapPinKind { warehouse, customer, courier, shop }
 
 class MapPin {
   const MapPin({required this.point, required this.kind, this.label});
@@ -27,7 +27,13 @@ class DeliveryMap extends StatelessWidget {
     this.onTap,
     this.interactive = true,
     this.showWarehouse = true,
+    this.center,
+    this.zoom = 13,
   });
+
+  /// Where to look when there is nothing to frame (no pins yet).
+  final LatLng? center;
+  final double zoom;
 
   final List<MapPin> pins;
 
@@ -43,7 +49,8 @@ class DeliveryMap extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final points = [
-      if (showWarehouse || pins.isEmpty) kWarehouse,
+      if (showWarehouse || (pins.isEmpty && center == null)) kWarehouse,
+      if (!showWarehouse && pins.isEmpty && center != null) center!,
       for (final p in pins) p.point,
     ];
     final single = points.toSet().length == 1;
@@ -55,7 +62,7 @@ class DeliveryMap extends StatelessWidget {
       child: FlutterMap(
         options: MapOptions(
           initialCenter: points.first,
-          initialZoom: 13,
+          initialZoom: zoom,
           initialCameraFit: single
               ? null
               : CameraFit.bounds(
@@ -116,6 +123,7 @@ class DeliveryMap extends StatelessWidget {
       MapPinKind.warehouse => (Icons.warehouse_outlined, SpPal.ink),
       MapPinKind.customer => (Icons.home_rounded, SpPal.green),
       MapPinKind.courier => (Icons.two_wheeler, SpPal.red),
+      MapPinKind.shop => (Icons.storefront, SpPal.green),
     };
     return Marker(
       point: p.point,

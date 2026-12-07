@@ -10,6 +10,8 @@ import '../../l10n/generated/app_localizations.dart';
 import '../store/application/store_controller.dart';
 import 'application/orders_controller.dart';
 import 'order_tracking.dart';
+import 'application/order_errors.dart';
+import 'cart_screen.dart';
 
 String orderStatusLabel(AppLocalizations l10n, OrderStatus s) => switch (s) {
       OrderStatus.processing => l10n.statusProcessing,
@@ -109,7 +111,7 @@ class _OrderCard extends ConsumerWidget {
           ),
           children: [
             if (order.status != OrderStatus.cancelled) ...[
-              _StatusTrack(status: order.status),
+              OrderStatusTrack(status: order.status),
               const SizedBox(height: 14),
               OrderTrackingPanel(order: order),
               const SizedBox(height: 14),
@@ -124,9 +126,34 @@ class _OrderCard extends ConsumerWidget {
                       SpPhoto(asset: item.imageAsset, size: 40),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: Text(
-                          '${item.name}  ×${item.quantity}',
-                          style: SpTypography.bodyMd.copyWith(color: SpPal.ink),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${item.fullName}  ×${item.quantity}',
+                              style: SpTypography.bodyMd.copyWith(
+                                color:
+                                    item.unavailable ? SpPal.muted : SpPal.ink,
+                                decoration: item.unavailable
+                                    ? TextDecoration.lineThrough
+                                    : null,
+                              ),
+                            ),
+                            if (item.unavailable)
+                              Text(
+                                (Localizations.localeOf(context).languageCode ==
+                                            'ar'
+                                        ? 'غير متوفر لدى الشركة، ولم يُحتسب عليك'
+                                        : "The company didn't have it; not charged") +
+                                    (item.unavailableNote == null
+                                        ? ''
+                                        : ' · ${item.unavailableNote}'),
+                                style: SpTypography.labelSm.copyWith(
+                                  color: SpPal.red,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                          ],
                         ),
                       ),
                       Text(
@@ -143,7 +170,8 @@ class _OrderCard extends ConsumerWidget {
             Divider(color: SpPal.ink.withValues(alpha: 0.3)),
             if (order.discount > 0)
               SpSummaryRow(
-                label: l10n.couponDiscount(order.couponCode ?? ''),
+                label: order.offerTitle?.of(context) ??
+                    l10n.couponDiscount(order.couponCode ?? ''),
                 value: '-${formatPrice(order.discount)}',
                 valueColor: SpPal.green,
               ),
@@ -197,9 +225,17 @@ class _OrderCard extends ConsumerWidget {
                       color: SpPal.card,
                       textColor: SpPal.red,
                       expand: true,
-                      onPressed: () {
-                        ref.read(ordersProvider.notifier).cancel(order.id);
-                        spSnack(context, l10n.orderCancelled(order.id));
+                      onPressed: () async {
+                        final error = await ref
+                            .read(ordersProvider.notifier)
+                            .cancel(order.id);
+                        if (!context.mounted) return;
+                        spSnack(
+                          context,
+                          error != null
+                              ? orderErrorText(context, error)
+                              : l10n.orderCancelled(order.id),
+                        );
                       },
                     ),
                   ),
@@ -212,10 +248,12 @@ class _OrderCard extends ConsumerWidget {
                     onPressed: () {
                       final store = ref.read(storeControllerProvider.notifier);
                       for (final item in order.items) {
-                        store.addToCart(item.productId, item.quantity);
+                        if (item.unavailable) continue;
+                        store.addToCart(
+                            item.productId, item.quantity, item.variantId);
                       }
                       spSnack(context, l10n.orderReordered);
-                      context.push(AppRoutes.cart);
+                      showCartPopover(context);
                     },
                   ),
                 ),
@@ -228,9 +266,9 @@ class _OrderCard extends ConsumerWidget {
   }
 }
 
-/// Placed → Preparing → On the way → Delivered, stitched as a progress line.
-class _StatusTrack extends StatelessWidget {
-  const _StatusTrack({required this.status});
+/// Placed → Preparing → On the way → Delivered, as a line of steps.
+class OrderStatusTrack extends StatelessWidget {
+  const OrderStatusTrack({super.key, required this.status});
 
   final OrderStatus status;
 

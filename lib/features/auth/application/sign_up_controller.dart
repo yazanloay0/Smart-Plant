@@ -1,5 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/api/api_client.dart';
+import '../../../core/api/auth_api.dart';
+
 enum SignUpStatus { idle, submitting, success }
 
 enum PasswordStrength {
@@ -32,16 +35,14 @@ class SignUpFormData {
     this.name = '',
     this.email = '',
     this.password = '',
-    this.agreedToTerms = true,
+    this.agreedToTerms = false,
     this.obscurePassword = true,
     this.status = SignUpStatus.idle,
     this.errorMessage,
   });
 
-  static const SignUpFormData seeded = SignUpFormData(
-    name: 'Elena Rossi',
-    email: 'elena.rossi@botanica.io',
-  );
+  /// Starts empty: the person types their own details.
+  static const SignUpFormData seeded = SignUpFormData();
 
   final String name;
   final String email;
@@ -98,6 +99,9 @@ class SignUpFormData {
 }
 
 class SignUpController extends Notifier<SignUpFormData> {
+  /// The new account, read by the screen to sign the user in.
+  AuthResult? lastResult;
+
   @override
   SignUpFormData build() => SignUpFormData.seeded;
 
@@ -119,28 +123,33 @@ class SignUpController extends Notifier<SignUpFormData> {
   Future<void> submit() async {
     if (state.status != SignUpStatus.idle) return;
 
+    // Error codes; the screen shows them in Arabic or English.
     if (!state.isNameValid || !state.isEmailValid || !state.isPasswordValid) {
       state = state.copyWith(
         errorMessage: switch (true) {
-          _ when !state.isNameValid => 'Enter your full name.',
-          _ when !state.isEmailValid =>
-            'Enter a valid email address, e.g. name@example.com.',
-          _ => 'Password must be at least 8 characters.',
+          _ when !state.isNameValid => 'bad_name',
+          _ when !state.isEmailValid => 'bad_email',
+          _ => 'short_password',
         },
       );
       return;
     }
     if (!state.agreedToTerms) {
-      state = state.copyWith(
-        errorMessage: 'Please accept the Terms of Service to continue.',
-      );
+      state = state.copyWith(errorMessage: 'terms');
       return;
     }
 
     state = state.copyWith(status: SignUpStatus.submitting, clearError: true);
-
-    // TODO(data layer): replace with POST /api/auth/register + token storage.
-    await Future<void>.delayed(const Duration(milliseconds: 1200));
+    try {
+      lastResult = await AuthApi.register(
+        state.name.trim(),
+        state.email.trim().toLowerCase(),
+        state.password,
+      );
+    } on ApiException catch (e) {
+      state = state.copyWith(status: SignUpStatus.idle, errorMessage: e.code);
+      return;
+    }
     state = state.copyWith(status: SignUpStatus.success);
 
     await Future<void>.delayed(const Duration(milliseconds: 900));

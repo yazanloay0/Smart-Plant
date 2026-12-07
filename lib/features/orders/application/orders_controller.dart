@@ -1,37 +1,87 @@
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 
-import '../../../core/geo/places.dart';
+import '../../../core/api/api_client.dart';
 import '../../../core/session/session_provider.dart';
+import '../../delivery/application/couriers_controller.dart';
 import '../../profile/application/account_controllers.dart';
 import 'coupons.dart';
+import 'orders_api.dart';
 import '../../store/application/store_controller.dart';
+import '../../../core/models/localized_text.dart';
 
 /// processing → (courier assigned) → shipped (picked up) → delivered.
 enum OrderStatus { processing, shipped, delivered, cancelled }
 
 enum PaymentMethod { cashOnDelivery, cardOnDelivery }
 
-/// Demo speed-up for live tracking: one real second = this many seconds on
-/// the road, so a 15-minute trip takes ~90 s on screen.
-const int kTrackingSpeedUp = 10;
-
 class OrderItem {
   const OrderItem({
+    this.id,
     required this.productId,
-    required this.name,
+    required String name,
+    this.nameEn,
+    this.nameAr,
     required this.imageAsset,
     required this.price,
     required this.quantity,
-  });
+    this.variantId,
+    this.variantLabel,
+    this.companyId,
+    this.unavailableAt,
+    this.unavailableNote,
+  }) : savedName = name;
 
+  /// The line's id on the server (null in the offline demo).
+  final String? id;
   final String productId;
-  final String name;
+
+  /// The name saved with the order, and the product's names in both
+  /// languages (null when the server didn't send them).
+  final String savedName;
+  final String? nameEn;
+  final String? nameAr;
+
+  /// The name in the app's language.
+  String get name {
+    final n = StoreProduct.lang == 'ar' ? nameAr : nameEn;
+    return n == null || n.isEmpty ? savedName : n;
+  }
   final String imageAsset;
   final double price;
   final int quantity;
 
-  double get total => price * quantity;
+  /// The size chosen ("كبير", "1 كغم"), for products with sizes.
+  final String? variantId;
+  final String? variantLabel;
+
+  /// The company that sells it.
+  final String? companyId;
+
+  /// The company couldn't supply it: it left the bill.
+  final DateTime? unavailableAt;
+  final String? unavailableNote;
+
+  bool get unavailable => unavailableAt != null;
+
+  /// "كفوف زراعة · كبير"
+  String get fullName => variantLabel == null ? name : '$name · $variantLabel';
+
+  /// Lines the company didn't have cost nothing.
+  double get total => unavailable ? 0 : price * quantity;
+}
+
+/// A company with products in an order, and when it said its part is
+/// packed and ready for the courier (null: still preparing).
+class OrderCompany {
+  const OrderCompany({required this.id, required this.name, this.readyAt});
+
+  final String id;
+  final String name;
+  final DateTime? readyAt;
+
+  bool get ready => readyAt != null;
 }
 
 class Order {
@@ -49,6 +99,8 @@ class Order {
     this.deliveredAt,
     this.discount = 0,
     this.couponCode,
+    this.offerTitle,
+    this.companies = const [],
   });
 
   final String id;
@@ -65,13 +117,36 @@ class Order {
   final DateTime? pickedUpAt;
   final DateTime? deliveredAt;
 
-  /// Taken off by a coupon.
+  /// Taken off by the offer the order got.
   final double discount;
   final String? couponCode;
 
+  /// Name of that offer ("15% off orders over ₪250").
+  final LocalizedText? offerTitle;
+
+  /// The companies whose products are in it, each with its "ready" mark.
+  final List<OrderCompany> companies;
+
+  /// Whether [companyId] said its part is ready.
+  bool readyFor(String companyId) =>
+      companies.any((c) => c.id == companyId && c.ready);
+
+  /// Every company packed its part (nothing to wait for at pick-up).
+  bool get allReady => companies.isNotEmpty && companies.every((c) => c.ready);
+
   double get subtotal => items.fold(0.0, (sum, i) => sum + i.total);
-  double get total => subtotal - discount + deliveryFee;
-  int get itemCount => items.fold(0, (sum, i) => sum + i.quantity);
+
+  /// Nothing left on the bill (every line unavailable): nothing to pay.
+  double get total =>
+      items.every((i) => i.unavailable) ? 0 : subtotal - discount + deliveryFee;
+  int get itemCount =>
+      items.fold(0, (sum, i) => sum + (i.unavailable ? 0 : i.quantity));
+
+  /// Lines a company said it doesn't have.
+  List<OrderItem> get unavailableItems => [
+        for (final i in items)
+          if (i.unavailable) i
+      ];
 
   /// Preparing but already given to a courier.
   bool get isAssigned => status == OrderStatus.processing && courierId != null;
@@ -81,25 +156,6 @@ class Order {
       status == OrderStatus.processing && courierId == null;
 
   LatLng get destination => address.point;
-
-  int get etaMinutesTotal => etaMinutes(kWarehouse, destination);
-
-  /// 0..1 progress of the trip while shipped (demo speed-up applied).
-  double tripProgress([DateTime? now]) {
-    if (status == OrderStatus.delivered) return 1;
-    if (status != OrderStatus.shipped || pickedUpAt == null) return 0;
-    final elapsed = (now ?? DateTime.now()).difference(pickedUpAt!).inSeconds;
-    final total = etaMinutesTotal * 60;
-    return (elapsed * kTrackingSpeedUp / total).clamp(0.0, 1.0);
-  }
-
-  /// Minutes left on the road (0 when arrived).
-  int minutesLeft([DateTime? now]) =>
-      ((1 - tripProgress(now)) * etaMinutesTotal).ceil();
-
-  /// Where the courier is: warehouse until pickup, then along the way.
-  LatLng courierPosition([DateTime? now]) =>
-      lerpLatLng(kWarehouse, destination, tripProgress(now));
 
   Order copyWith({
     OrderStatus? status,
@@ -122,6 +178,8 @@ class Order {
         deliveredAt: deliveredAt ?? this.deliveredAt,
         discount: discount,
         couponCode: couponCode,
+        offerTitle: offerTitle,
+        companies: companies,
       );
 
   Order withStatus(OrderStatus next) => copyWith(status: next);
@@ -130,170 +188,102 @@ class Order {
 class OrdersController extends Notifier<List<Order>> {
   int _nextNumber = 1043;
 
-  // TODO(data layer): POST /orders and load the order history.
-  @override
-  List<Order> build() {
-    final now = DateTime.now();
-    return [
-      // On the way to Elena right now: live tracking demo.
-      Order(
-        id: 'SP-1042',
-        createdAt: now.subtract(const Duration(hours: 2)),
-        items: const [
-          OrderItem(
-            productId: 'snake-plant',
-            name: 'Snake Plant',
-            imageAsset: 'assets/images/snake_plant_laurentii.jpg',
-            price: 26,
-            quantity: 1,
-          ),
-        ],
-        address: const Address(
-          id: 'a1',
-          label: 'Home',
-          city: 'Nablus',
-          street: 'Rafidia St. 14',
-          phone: '+970 59 123 4567',
-          location: LatLng(32.2262, 35.2381),
-        ),
-        payment: PaymentMethod.cashOnDelivery,
-        status: OrderStatus.shipped,
-        deliveryFee: kDeliveryFee,
-        courierId: 'c1',
-        pickedUpAt: now.subtract(const Duration(seconds: 20)),
-      ),
-      Order(
-        id: 'SP-1031',
-        createdAt: now.subtract(const Duration(days: 24)),
-        items: const [
-          OrderItem(
-            productId: 'peace-lily',
-            name: 'Peace Lily',
-            imageAsset: 'assets/images/store_peace_lily.jpg',
-            price: 24,
-            quantity: 1,
-          ),
-          OrderItem(
-            productId: 'nordic-pot',
-            name: 'Nordic Pot (8")',
-            imageAsset: 'assets/images/store_nordic_pot.jpg',
-            price: 22,
-            quantity: 1,
-          ),
-        ],
-        address: const Address(
-          id: 'a1',
-          label: 'Home',
-          city: 'Nablus',
-          street: 'Rafidia St. 14',
-          phone: '+970 59 123 4567',
-          location: LatLng(32.2262, 35.2381),
-        ),
-        payment: PaymentMethod.cardOnDelivery,
-        status: OrderStatus.delivered,
-        deliveryFee: kDeliveryFee,
-        courierId: 'c1',
-        pickedUpAt: now.subtract(const Duration(days: 23, hours: 2)),
-        deliveredAt: now.subtract(const Duration(days: 23, hours: 1)),
-      ),
-      // Other customers' orders, seen by admins and couriers.
-      Order(
-        id: 'SP-1041',
-        customerName: 'Omar Khaled',
-        createdAt: now.subtract(const Duration(hours: 5)),
-        items: const [
-          OrderItem(
-            productId: 'monstera',
-            name: 'Monstera Deliciosa',
-            imageAsset: 'assets/images/store_monstera.jpg',
-            price: 34,
-            quantity: 1,
-          ),
-        ],
-        address: const Address(
-          id: 'x1',
-          label: 'Home',
-          city: 'Jenin',
-          street: 'Haifa St. 3',
-          phone: '+970 56 222 1111',
-          location: LatLng(32.4628, 35.2985),
-        ),
-        payment: PaymentMethod.cashOnDelivery,
-        status: OrderStatus.processing,
-        deliveryFee: kDeliveryFee,
-      ),
-      Order(
-        id: 'SP-1039',
-        customerName: 'Adam Nasser',
-        createdAt: now.subtract(const Duration(hours: 3)),
-        items: const [
-          OrderItem(
-            productId: 'bird-of-paradise',
-            name: 'Bird of Paradise',
-            imageAsset: 'assets/images/store_bird_of_paradise.jpg',
-            price: 58,
-            quantity: 1,
-          ),
-        ],
-        address: const Address(
-          id: 'x3',
-          label: 'Home',
-          city: 'Ramallah',
-          street: 'Al-Masyoun, Building 7',
-          phone: '+970 59 444 3333',
-          location: LatLng(31.8945, 35.1934),
-        ),
-        payment: PaymentMethod.cardOnDelivery,
-        status: OrderStatus.processing,
-        deliveryFee: 0,
-        courierId: 'c2',
-      ),
-      Order(
-        id: 'SP-1040',
-        customerName: 'Lina Saleh',
-        createdAt: now.subtract(const Duration(days: 1)),
-        items: const [
-          OrderItem(
-            productId: 'fiddle-leaf-fig',
-            name: 'Fiddle Leaf Fig',
-            imageAsset: 'assets/images/fiddle_leaf_fig.jpg',
-            price: 45,
-            quantity: 1,
-          ),
-          OrderItem(
-            productId: 'neem-spray',
-            name: 'Organic Neem Spray',
-            imageAsset: 'assets/images/store_neem_spray.jpg',
-            price: 14.5,
-            quantity: 2,
-          ),
-        ],
-        address: const Address(
-          id: 'x2',
-          label: 'Home',
-          city: 'Bethlehem',
-          street: 'Manger St. 21',
-          phone: '+970 59 333 2222',
-          location: LatLng(31.7043, 35.2071),
-        ),
-        payment: PaymentMethod.cardOnDelivery,
-        status: OrderStatus.delivered,
-        deliveryFee: 0,
-        courierId: 'c2',
-        pickedUpAt: now.subtract(const Duration(hours: 22)),
-        deliveredAt: now.subtract(const Duration(hours: 21)),
-      ),
-    ];
+  /// True once the orders came from the server. Until then (or when the
+  /// server is down or nobody is signed in) the sample orders below show.
+  bool fromServer = false;
+
+  String? get _token => ref.read(sessionProvider).token;
+
+  /// Server orders name the courier by email; the app's delivery pages use
+  /// their own courier ids ('c1', 'c2').
+  Order _fromServer(ServerOrder s) {
+    final email = s.courierEmail;
+    if (email == null) return s.order;
+    final id = ref.read(couriersProvider.notifier).byEmail(email)?.id;
+    return s.order.copyWith(courierId: id);
   }
 
-  /// Turns the cart into an order (newest first) and empties the cart.
-  Order placeOrder({
+  /// Loads the orders this account may see (GET /orders).
+  Future<void> load() async {
+    final token = _token;
+    if (token == null) return;
+    try {
+      final rows = await OrdersApi.list(token);
+      fromServer = true;
+      state = [for (final r in rows) _fromServer(r)];
+    } on ApiException catch (e) {
+      debugPrint('Orders: using sample orders (${e.code}).');
+    }
+  }
+
+  /// Puts the server's copy of one order into the list.
+  void _put(ServerOrder s) {
+    final o = _fromServer(s);
+    final i = state.indexWhere((x) => x.id == o.id);
+    state =
+        i < 0 ? [o, ...state] : [for (final x in state) x.id == o.id ? o : x];
+  }
+
+  /// Runs a server action on one order; returns an error code or null.
+  Future<String?> _remote(
+      Future<ServerOrder> Function(String token) call) async {
+    try {
+      _put(await call(_token!));
+      return null;
+    } on ApiException catch (e) {
+      await load();
+      return e.code;
+    }
+  }
+
+  bool get _online => fromServer && _token != null;
+
+  @override
+  List<Order> build() {
+    ref.listen<Session>(sessionProvider, (prev, next) {
+      if (prev?.token != next.token) {
+        if (next.token == null) {
+          fromServer = false;
+          state = const [];
+          return;
+        }
+        load();
+      }
+    });
+    Future.microtask(load);
+    // A visitor (not signed in) has nothing yet.
+    return <Order>[];
+  }
+
+  /// Turns the cart into an order and empties the cart. Online, the server
+  /// prices it, applies the coupon and takes the stock; returns the order,
+  /// or an error code ('out_of_stock', 'bad_coupon', 'network'...).
+  Future<(Order?, String?)> placeOrder({
     String customerName = 'Elena Haddad',
     required List<CartLine> lines,
     required Address address,
     required PaymentMethod payment,
     Coupon? coupon,
-  }) {
+  }) async {
+    final store = ref.read(storeControllerProvider.notifier);
+    if (_online) {
+      try {
+        final s = await OrdersApi.place(
+          _token!,
+          items: {for (final l in lines) l.key: l.quantity},
+          address: address,
+          payment: payment,
+        );
+        _put(s);
+        store.clearCart();
+        await store.load(); // stock changed on the server
+        return (_fromServer(s), null);
+      } on ApiException catch (e) {
+        return (null, e.code);
+      }
+    }
+
+    // Offline demo: the order lives on this device only.
     final subtotal = lines.fold(0.0, (double s, l) => s + l.total);
     final discount = coupon?.discountOn(subtotal) ?? 0;
     final order = Order(
@@ -304,9 +294,13 @@ class OrdersController extends Notifier<List<Order>> {
           OrderItem(
             productId: l.product.id,
             name: l.product.name,
+            nameEn: l.product.nameEn,
+            nameAr: l.product.nameAr,
             imageAsset: l.product.imageAsset,
-            price: l.product.price,
+            price: l.price,
             quantity: l.quantity,
+            variantId: l.variant?.id,
+            variantLabel: l.variant?.label,
           ),
       ],
       address: address,
@@ -316,18 +310,18 @@ class OrdersController extends Notifier<List<Order>> {
       customerName: customerName,
       discount: discount,
       couponCode: discount > 0 ? coupon!.code : null,
+      offerTitle: discount > 0 ? coupon!.title : null,
     );
     state = [order, ...state];
-    // Sold items leave the warehouse stock.
-    final store = ref.read(storeControllerProvider.notifier);
     for (final l in lines) {
       store.updateProduct(
         l.product.id,
         (p) => p.copyWith(stock: (p.stock - l.quantity).clamp(0, 1 << 30)),
+        sync: false,
       );
     }
     store.clearCart();
-    return order;
+    return (order, null);
   }
 
   void _update(String id, Order Function(Order) change) => state = [
@@ -336,47 +330,99 @@ class OrdersController extends Notifier<List<Order>> {
       ];
 
   /// Admin: move an order along (or cancel it).
-  void setStatus(String id, OrderStatus status) => _update(id, (o) {
-        final now = DateTime.now();
-        return o.copyWith(
-          status: status,
-          pickedUpAt: status == OrderStatus.shipped ? now : null,
-          deliveredAt: status == OrderStatus.delivered ? now : null,
-        );
-      });
+  Future<String?> setStatus(String id, OrderStatus status) async {
+    if (_online) {
+      return _remote((t) => OrdersApi.setStatus(t, id, status));
+    }
+    _update(id, (o) {
+      final now = DateTime.now();
+      return o.copyWith(
+        status: status,
+        pickedUpAt: status == OrderStatus.shipped ? now : null,
+        deliveredAt: status == OrderStatus.delivered ? now : null,
+      );
+    });
+    return null;
+  }
 
   /// Admin: give the order to a courier (or take it back with null).
-  void assignCourier(String id, String? courierId) => _update(
-        id,
-        (o) => courierId == null
-            ? o.copyWith(clearCourier: true)
-            : o.copyWith(courierId: courierId),
-      );
+  Future<String?> assignCourier(String id, String? courierId) async {
+    if (_online) {
+      final email = courierId == null
+          ? null
+          : ref.read(couriersProvider.notifier).byId(courierId)?.email;
+      return _remote((t) => OrdersApi.assign(t, id, email));
+    }
+    _update(
+      id,
+      (o) => courierId == null
+          ? o.copyWith(clearCourier: true)
+          : o.copyWith(courierId: courierId),
+    );
+    return null;
+  }
+
+  /// Company: its part of the order is packed and ready (or not after all).
+  Future<String?> markReady(String id, bool ready) async {
+    if (!_online) return 'offline';
+    return _remote((t) => OrdersApi.ready(t, id, ready));
+  }
+
+  /// Company: it doesn't have this line; it leaves the bill and the
+  /// customer and the admin are told.
+  Future<String?> markUnavailable(
+      String id, OrderItem item, String note) async {
+    if (!_online || item.id == null) return 'offline';
+    final error = await _remote(
+        (t) => OrdersApi.unavailable(t, id, item.id!, note.trim()));
+    if (error == null) ref.read(storeControllerProvider.notifier).load();
+    return error;
+  }
 
   /// Courier: collected the parcel at the warehouse.
-  void pickUp(String id) => _update(
-        id,
-        (o) => o.copyWith(
-          status: OrderStatus.shipped,
-          pickedUpAt: DateTime.now(),
-        ),
-      );
+  Future<String?> pickUp(String id) async {
+    if (_online) return _remote((t) => OrdersApi.pickUp(t, id));
+    _update(
+      id,
+      (o) => o.copyWith(
+        status: OrderStatus.shipped,
+        pickedUpAt: DateTime.now(),
+      ),
+    );
+    return null;
+  }
 
   /// Courier: handed the parcel to the customer.
-  void markDelivered(String id) => _update(
-        id,
-        (o) => o.copyWith(
-          status: OrderStatus.delivered,
-          deliveredAt: DateTime.now(),
-        ),
-      );
+  Future<String?> markDelivered(String id) async {
+    if (_online) return _remote((t) => OrdersApi.deliver(t, id));
+    _update(
+      id,
+      (o) => o.copyWith(
+        status: OrderStatus.delivered,
+        deliveredAt: DateTime.now(),
+      ),
+    );
+    return null;
+  }
 
-  void cancel(String id) => _update(
-        id,
-        (o) => o.status == OrderStatus.processing
-            ? o.copyWith(status: OrderStatus.cancelled, clearCourier: true)
-            : o,
-      );
+  /// Customer (or admin): cancel while the order is still being prepared.
+  /// Online, the server puts the stock back.
+  Future<String?> cancel(String id) async {
+    if (_online) {
+      final error = await _remote((t) => OrdersApi.cancel(t, id));
+      if (error == null) {
+        await ref.read(storeControllerProvider.notifier).load();
+      }
+      return error;
+    }
+    _update(
+      id,
+      (o) => o.status == OrderStatus.processing
+          ? o.copyWith(status: OrderStatus.cancelled, clearCourier: true)
+          : o,
+    );
+    return null;
+  }
 }
 
 final ordersProvider =
@@ -409,9 +455,4 @@ final myDeliveriesProvider = Provider<List<Order>>((ref) {
     return r != 0 ? r : b.createdAt.compareTo(a.createdAt);
   });
   return mine;
-});
-
-/// Ticks every second while something is on the road, so maps and ETAs move.
-final trackingClockProvider = StreamProvider<DateTime>((ref) {
-  return Stream.periodic(const Duration(seconds: 1), (_) => DateTime.now());
 });
