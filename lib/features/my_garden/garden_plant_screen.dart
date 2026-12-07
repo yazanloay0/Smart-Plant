@@ -11,6 +11,8 @@ import '../../l10n/generated/app_localizations.dart';
 import '../shell/application/shell_tab_provider.dart';
 import 'my_garden_controller.dart';
 import 'weekly_plan.dart';
+import '../../core/widgets/sp_image.dart';
+import 'checkups.dart';
 
 /// "Today", "Tomorrow", "In 3 days" or "2 days late".
 String waterDueLabel(AppLocalizations l10n, int? days) {
@@ -69,7 +71,8 @@ class GardenPlantScreen extends ConsumerWidget {
           .read(gardenProvider.notifier)
           .addEvent(plantId, GardenEventKind.note, text.text.trim());
     }
-    text.dispose();
+    // The dialog is still closing and its field still listens; dispose after.
+    Future<void>.delayed(const Duration(milliseconds: 500), text.dispose);
   }
 
   @override
@@ -148,7 +151,7 @@ class GardenPlantScreen extends ConsumerWidget {
                   ClipPath(
                     clipper: SpArchClipper(),
                     child: p.imageAsset != null
-                        ? Image.asset(p.imageAsset!, fit: BoxFit.cover)
+                        ? spImage(p.imageAsset!, fit: BoxFit.cover)
                         : ColoredBox(
                             color: p.color,
                             child: Padding(
@@ -229,6 +232,8 @@ class GardenPlantScreen extends ConsumerWidget {
         const SizedBox(height: 10),
         WeeklyPlanCard(plant: p),
         const SizedBox(height: 22),
+        CheckupTimeline(plantId: p.id),
+        const SizedBox(height: 24),
         SpSectionTitle(
           title: l10n.plantHistory,
           icon: Icons.list_alt,

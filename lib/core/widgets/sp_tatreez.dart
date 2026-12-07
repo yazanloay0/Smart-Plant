@@ -15,6 +15,9 @@ class SpPal {
   static const green = Color(0xFF2F6B3F);
   static const muted = Color(0xFF6B6254);
   static const amber = Color(0xFFB7791F);
+
+  /// Indigo thread, used for the engineer pages.
+  static const indigo = Color(0xFF2E4A7D);
 }
 
 /// Traditional motifs, each a 9 x 9 cross-stitch grid.
@@ -86,6 +89,7 @@ class SpTatreezBand extends StatelessWidget {
     super.key,
     this.cell = 3,
     this.pattern = SpTatreezPattern.star,
+    this.tint,
   }) : subtle = false;
 
   /// Thin, pale stitch line for the inside of the app; the full band is
@@ -94,6 +98,7 @@ class SpTatreezBand extends StatelessWidget {
     super.key,
     double cell = 0,
     this.pattern = SpTatreezPattern.star,
+    this.tint,
   })  : cell = 1.3,
         subtle = true;
 
@@ -101,13 +106,17 @@ class SpTatreezBand extends StatelessWidget {
   final SpTatreezPattern pattern;
   final bool subtle;
 
+  /// One thread colour for every stitch (for bands on coloured headers).
+  final Color? tint;
+
   @override
   Widget build(BuildContext context) {
     final band = SizedBox(
       height: cell * 11,
       width: double.infinity,
       child: CustomPaint(
-        painter: _TatreezPainter(cell, _kPatterns[pattern]!, rails: !subtle),
+        painter: _TatreezPainter(cell, _kPatterns[pattern]!,
+            rails: !subtle, tint: tint),
       ),
     );
     return subtle ? Opacity(opacity: 0.55, child: band) : band;
@@ -115,11 +124,12 @@ class SpTatreezBand extends StatelessWidget {
 }
 
 class _TatreezPainter extends CustomPainter {
-  _TatreezPainter(this.cell, this.grid, {this.rails = true});
+  _TatreezPainter(this.cell, this.grid, {this.rails = true, this.tint});
 
   final double cell;
   final List<String> grid;
   final bool rails;
+  final Color? tint;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -158,7 +168,7 @@ class _TatreezPainter extends CustomPainter {
 
     for (var k = 0; k < count; k++) {
       final x0 = startX + k * unit;
-      final color = k.isEven ? SpPal.red : SpPal.ink;
+      final color = tint ?? (k.isEven ? SpPal.red : SpPal.ink);
       for (var r = 0; r < n; r++) {
         for (var c = 0; c < n; c++) {
           if (grid[r][c] == '#') {
@@ -167,14 +177,69 @@ class _TatreezPainter extends CustomPainter {
         }
       }
       if (k < count - 1) {
-        stitch(x0 + (n + 1) * cell, top + 4 * cell, SpPal.green);
+        stitch(x0 + (n + 1) * cell, top + 4 * cell, tint ?? SpPal.green);
       }
     }
   }
 
   @override
   bool shouldRepaint(_TatreezPainter old) =>
-      old.cell != cell || old.grid != grid;
+      old.cell != cell || old.grid != grid || old.tint != tint;
+}
+
+/// A single motif, drawn large as an emblem (page headers).
+class SpTatreezMotif extends StatelessWidget {
+  const SpTatreezMotif({
+    super.key,
+    this.pattern = SpTatreezPattern.star,
+    this.cell = 6,
+    this.color = SpPal.red,
+  });
+
+  final SpTatreezPattern pattern;
+  final double cell;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox.square(
+      dimension: cell * 9,
+      child: CustomPaint(
+        painter: _MotifPainter(cell, _kPatterns[pattern]!, color),
+      ),
+    );
+  }
+}
+
+class _MotifPainter extends CustomPainter {
+  _MotifPainter(this.cell, this.grid, this.color);
+
+  final double cell;
+  final List<String> grid;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..color = color
+      ..strokeWidth = cell * 0.28
+      ..strokeCap = StrokeCap.round;
+    final i = cell * 0.14;
+    for (var r = 0; r < grid.length; r++) {
+      for (var c = 0; c < grid[r].length; c++) {
+        if (grid[r][c] != '#') continue;
+        final x = c * cell, y = r * cell;
+        canvas.drawLine(
+            Offset(x + i, y + i), Offset(x + cell - i, y + cell - i), p);
+        canvas.drawLine(
+            Offset(x + cell - i, y + i), Offset(x + i, y + cell - i), p);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_MotifPainter old) =>
+      old.cell != cell || old.grid != grid || old.color != color;
 }
 
 /// Arched top, like the windows and doorways of old Palestinian stone houses.

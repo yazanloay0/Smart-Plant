@@ -1,4 +1,6 @@
+import '../feedback/feedback.dart';
 import 'package:flutter/material.dart';
+import '../notifications/notifications_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -6,30 +8,35 @@ import '../../core/geo/places.dart';
 import '../../core/router/app_router.dart';
 import '../../core/session/session_provider.dart';
 import '../../core/theme/app_typography.dart';
-import '../../core/widgets/sp_brand_mark.dart';
-import '../../core/widgets/sp_language_button.dart';
+import '../../core/widgets/staff_shell.dart';
 import '../../core/widgets/sp_sub_page.dart';
 import '../../core/widgets/sp_tatreez.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../orders/application/orders_controller.dart';
 import '../orders/orders_screen.dart';
-import '../profile/edit_profile_screen.dart';
 import '../store/application/store_controller.dart';
 import 'application/couriers_controller.dart';
 import 'delivery_map.dart';
+import '../vendors/vendor_orders.dart';
+import '../orders/application/order_errors.dart';
+import '../../core/widgets/sp_motion.dart';
 
 /// Label for an order's delivery stage, including "ready for pickup".
 String deliveryStageLabel(AppLocalizations l10n, Order o) =>
     o.isAssigned ? l10n.statusAssigned : orderStatusLabel(l10n, o.status);
 
-/// The courier's app: shift switch, today's numbers, a map of the active
-/// trip and the list of deliveries with pick-up / delivered buttons.
+/// The courier's app. The job has two taps per order and nothing moves by
+/// itself:
+///  1. at the warehouse, load the order → "Loaded, on my way" (on the way);
+///  2. at the customer's door → "Delivered".
 class CourierDashboardScreen extends ConsumerWidget {
   const CourierDashboardScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    String t(String en, String arText) => ar ? arText : en;
     final session = ref.watch(sessionProvider);
     final courier =
         ref.watch(couriersProvider.notifier).byId(session.courierId);
@@ -42,226 +49,240 @@ class CourierDashboardScreen extends ConsumerWidget {
       return const Scaffold(backgroundColor: SpPal.paper);
     }
 
-    // Rebuild every second so the courier marker and ETA move.
-    final now = ref.watch(trackingClockProvider).value ?? DateTime.now();
     final deliveries = ref.watch(myDeliveriesProvider);
-    final active = [
+    final toLoad = [
       for (final o in deliveries)
-        if (o.status == OrderStatus.processing ||
-            o.status == OrderStatus.shipped)
-          o,
+        if (o.isAssigned) o,
+    ];
+    final onRoad = [
+      for (final o in deliveries)
+        if (o.status == OrderStatus.shipped) o,
     ];
     final done = [
       for (final o in deliveries)
         if (o.status == OrderStatus.delivered) o,
     ];
-    final onRoad = active.where((o) => o.status == OrderStatus.shipped);
+    final cash = done
+        .where((o) => o.payment == PaymentMethod.cashOnDelivery)
+        .fold(0.0, (s, o) => s + o.total);
+    final cashToCollect = onRoad
+        .where((o) => o.payment == PaymentMethod.cashOnDelivery)
+        .fold(0.0, (s, o) => s + o.total);
 
-    return Scaffold(
-      backgroundColor: SpPal.paper,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.only(bottom: 32),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 860),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Padding(
-                      padding: EdgeInsets.only(top: 8),
-                      child: SpTatreezBand.subtle(cell: 2.5),
+    Widget muted(String text) => Text(
+          text,
+          style: SpTypography.bodyMd.copyWith(color: SpPal.muted),
+        );
+
+    Widget step(String n, String title, String hint, List<Order> orders) =>
+        StaffPanel(
+          title: '$n. $title',
+          trailing: SpInkChip(label: '${orders.length}'),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              muted(hint),
+              const SizedBox(height: 12),
+              for (final o in orders)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: _DeliveryCard(order: o),
+                ),
+            ],
+          ),
+        );
+
+    return StaffShell(
+      roleLabel: t('Delivery', 'توصيل'),
+      userName: courier.name.of(context),
+      subtitle: courier.zoneName.of(context),
+      topActions: [notificationsTopAction(context, ref)],
+      onLogout: () {
+        ref.read(sessionProvider.notifier).signOut();
+        context.go(AppRoutes.welcome);
+      },
+      sections: [
+        StaffSection(
+          icon: Icons.local_shipping_outlined,
+          label: t('Today', 'مهامي اليوم'),
+          keyName: 'today',
+          badge: toLoad.length,
+          builder: (context) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              StaffToggle(
+                key: const Key('courier-shift'),
+                value: courier.onShift,
+                onLabel: t('On shift', 'على الدوام'),
+                offLabel: t('Off shift', 'خارج الدوام'),
+                onChanged: (v) => ref
+                    .read(couriersProvider.notifier)
+                    .setOnShift(courier.id, v),
+              ),
+              const SizedBox(height: 6),
+              muted(
+                '${courier.vehicle.of(context)} · '
+                '${l10n.courierZone(courier.zoneName.of(context))}',
+              ),
+              const SizedBox(height: 16),
+              StaffStatGrid(
+                children: [
+                  StaffStat(
+                    icon: Icons.warehouse_outlined,
+                    color: SpPal.amber,
+                    value: '${toLoad.length}',
+                    label:
+                        t('To load at the warehouse', 'للاستلام من المستودع'),
+                  ),
+                  StaffStat(
+                    icon: Icons.two_wheeler,
+                    color: SpPal.green,
+                    value: '${onRoad.length}',
+                    label: t('On the way', 'قيد التوصيل'),
+                  ),
+                  StaffStat(
+                    icon: Icons.payments_outlined,
+                    color: SpPal.indigo,
+                    value: formatPrice(cashToCollect),
+                    label: t('Cash to collect', 'مبالغ نقدية للتحصيل'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              if (toLoad.isEmpty && onRoad.isEmpty)
+                StaffPanel(
+                  title: l10n.courierMyDeliveries,
+                  icon: Icons.local_shipping_outlined,
+                  child: muted(l10n.courierNoDeliveries),
+                )
+              else ...[
+                if (toLoad.isNotEmpty)
+                  step(
+                    '1',
+                    t('Load at the warehouse', 'الاستلام من المستودع'),
+                    t(
+                      'Go to the warehouse, load these orders, then tap '
+                          '"Loaded, on my way" on each one.',
+                      'توجّه إلى المستودع واستلم هذه الطلبات، ثم اضغط '
+                          '«تم الاستلام» على كل طلب.',
                     ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      child: Row(
-                        children: [
-                          const SpBrandMark(height: 34),
-                          const Spacer(),
-                          const SpLanguageButton(),
-                          IconButton(
-                            key: const Key('courier-logout'),
-                            tooltip: l10n.logout,
-                            onPressed: () {
-                              ref.read(sessionProvider.notifier).signOut();
-                              context.go(AppRoutes.welcome);
-                            },
-                            icon: const Icon(Icons.logout, color: SpPal.red),
-                          ),
-                        ],
-                      ),
+                    toLoad,
+                  ),
+                if (onRoad.isNotEmpty)
+                  step(
+                    toLoad.isEmpty ? '1' : '2',
+                    t('Deliver to the customer', 'التوصيل إلى العميل'),
+                    t(
+                      'Hand each order over, collect the cash if it is cash '
+                          'on delivery, then tap "Delivered".',
+                      'سلّم كل طلب لصاحبه، وحصّل المبلغ نقداً إذا كان الدفع عند '
+                          'الاستلام، ثم اضغط «تم التسليم».',
                     ),
-                    SpPageHeading(
-                      eyebrow: l10n.courierTitle.toUpperCase(),
-                      title: l10n.courierHello(courier.name.of(context)),
-                      subtitle:
-                          '${courier.vehicle.of(context)} · ${l10n.courierZone(courier.zoneName.of(context))}',
-                    ),
-                    const SizedBox(height: 18),
-                    SpEmbroideredPanel(
-                      child: Row(
-                        children: [
-                          SpAvatarArch(
-                            initials: courier.name
-                                .of(context)
-                                .split(' ')
-                                .take(2)
-                                .map((p) => p.substring(0, 1))
-                                .join(),
-                            size: 60,
-                          ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  l10n.courierOnShift,
-                                  style: SpTypography.labelLg.copyWith(
-                                    color: SpPal.ink,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                                Text(
-                                  l10n.courierOnShiftSub,
-                                  style: SpTypography.labelMd.copyWith(
-                                    color: SpPal.muted,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Switch(
-                            key: const Key('courier-shift'),
-                            value: courier.onShift,
-                            onChanged: (v) => ref
-                                .read(couriersProvider.notifier)
-                                .setOnShift(courier.id, v),
-                            activeThumbColor: Colors.white,
-                            activeTrackColor: SpPal.green,
-                            inactiveThumbColor: SpPal.ink,
-                            inactiveTrackColor: SpPal.stone,
-                            trackOutlineColor:
-                                const WidgetStatePropertyAll(SpPal.ink),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _Stat(
-                            icon: Icons.inventory_2_outlined,
-                            color: SpPal.amber,
-                            value:
-                                '${active.where((o) => o.isAssigned).length}',
-                            label: l10n.courierToPickUp,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: _Stat(
-                            icon: Icons.two_wheeler,
-                            color: SpPal.red,
-                            value: '${onRoad.length}',
-                            label: l10n.courierOnRoad,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: _Stat(
-                            icon: Icons.check_circle_outline,
-                            color: SpPal.green,
-                            value: '${done.length}',
-                            label: l10n.courierDeliveredToday,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    DeliveryMap(
-                      height: 280,
+                    onRoad,
+                  ),
+                StaffPanel(
+                  title: t('Where to', 'وجهة التوصيل'),
+                  icon: Icons.map_outlined,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: DeliveryMap(
+                      height: 240,
                       pins: [
-                        for (final o in active)
+                        for (final o in [...toLoad, ...onRoad])
                           MapPin(
                             point: o.destination,
                             kind: MapPinKind.customer,
                             label: o.customerName,
                           ),
-                        for (final o in onRoad)
-                          MapPin(
-                            point: o.courierPosition(now),
-                            kind: MapPinKind.courier,
-                          ),
                       ],
-                      routes: [for (final o in active) o.destination],
                     ),
-                    const SizedBox(height: 22),
-                    SpSectionTitle(
-                      title: l10n.courierMyDeliveries,
-                      icon: Icons.local_shipping_outlined,
-                    ),
-                    const SizedBox(height: 10),
-                    if (active.isEmpty)
-                      Text(
-                        l10n.courierNoDeliveries,
-                        style: SpTypography.bodyMd.copyWith(color: SpPal.muted),
-                      )
-                    else
-                      for (final o in active)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: _DeliveryCard(order: o, now: now),
-                        ),
-                    if (done.isNotEmpty) ...[
-                      const SizedBox(height: 18),
-                      SpSectionTitle(
-                        title: l10n.courierHistory,
-                        icon: Icons.history,
-                      ),
-                      const SizedBox(height: 10),
-                      for (final o in done)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: _DoneRow(order: o),
-                        ),
-                    ],
-                  ],
+                  ),
                 ),
-              ),
-            ),
+              ],
+            ],
           ),
         ),
-      ),
+        StaffSection(
+          icon: Icons.history,
+          label: t('History', 'السجل'),
+          keyName: 'history',
+          builder: (context) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              StaffStatGrid(
+                children: [
+                  StaffStat(
+                    icon: Icons.check_circle_outline,
+                    color: SpPal.green,
+                    value: '${done.length}',
+                    label: t('Delivered', 'الطلبات المسلّمة'),
+                  ),
+                  StaffStat(
+                    icon: Icons.payments_outlined,
+                    color: SpPal.amber,
+                    value: formatPrice(cash),
+                    label: t('Cash collected', 'المبالغ المحصّلة'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              if (done.isEmpty)
+                muted(t('No deliveries yet.', 'لم تُسلّم أي طلب بعد.'))
+              else
+                for (final o in done)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: _DoneRow(order: o),
+                  ),
+            ],
+          ),
+        ),
+        StaffSection(
+          icon: Icons.support_agent_outlined,
+          label: t('Complaints & feedback', 'الشكاوى والملاحظات'),
+          keyName: 'feedback',
+          builder: (context) => const FeedbackPanel(),
+        ),
+      ],
     );
   }
 }
 
 class _DeliveryCard extends ConsumerWidget {
-  const _DeliveryCard({required this.order, required this.now});
+  const _DeliveryCard({required this.order});
 
   final Order order;
-  final DateTime now;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    String t(String en, String arText) => ar ? arText : en;
     final o = order;
     final km = roadKm(kWarehouse, o.destination).toStringAsFixed(1);
     final onRoad = o.status == OrderStatus.shipped;
-    final arrived = onRoad && o.tripProgress(now) >= 1;
     final orders = ref.read(ordersProvider.notifier);
 
-    return Container(
+    Widget line(IconData icon, Color color, String text) => Padding(
+          padding: const EdgeInsets.only(bottom: 4),
+          child: Row(
+            children: [
+              Icon(icon, size: 16, color: color),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  text,
+                  style: SpTypography.bodyMd.copyWith(color: SpPal.ink),
+                ),
+              ),
+            ],
+          ),
+        );
+
+    return SpPress(
+        child: Container(
       padding: const EdgeInsets.all(14),
-      decoration: spInkCard(
-        color: onRoad ? SpPal.card : SpPal.paper,
-        shadow: spHardShadow(context, 3),
-      ),
+      decoration: spInkCard(color: SpPal.paper),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -278,49 +299,32 @@ class _DeliveryCard extends ConsumerWidget {
               ),
               SpInkChip(
                 icon: Icons.circle,
-                iconColor: onRoad ? SpPal.red : SpPal.amber,
+                iconColor: onRoad ? SpPal.green : SpPal.amber,
                 label: deliveryStageLabel(l10n, o),
               ),
             ],
           ),
+          OrderReadyLine(order: o),
           const SizedBox(height: 8),
-          Row(
-            children: [
-              const Icon(Icons.location_on_outlined,
-                  size: 16, color: SpPal.red),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  '${o.address.street}, ${o.address.city}',
-                  style: SpTypography.bodyMd.copyWith(color: SpPal.ink),
-                ),
-              ),
-            ],
+          line(
+            Icons.location_on_outlined,
+            SpPal.red,
+            '${o.address.street}, ${cityName(o.address.city, arabic: ar)} · '
+            '${l10n.distanceKm(km)}',
           ),
-          const SizedBox(height: 4),
-          Row(
-            children: [
-              const Icon(Icons.phone_outlined, size: 16, color: SpPal.green),
-              const SizedBox(width: 6),
-              Text(
-                ltr(o.address.phone),
-                style: SpTypography.bodyMd.copyWith(color: SpPal.ink),
-              ),
-              const Spacer(),
-              Text(
-                '${l10n.distanceKm(km)} · '
-                '${l10n.etaMinutes(onRoad ? o.minutesLeft(now) : o.etaMinutesTotal)}',
-                style: SpTypography.labelMd.copyWith(
-                  color: SpPal.muted,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
+          line(Icons.phone_outlined, SpPal.green, ltr(o.address.phone)),
+          line(
+            Icons.inventory_2_outlined,
+            SpPal.muted,
+            [
+              for (final i in o.items)
+                if (!i.unavailable) '${i.fullName} ×${i.quantity}',
+            ].join('، '),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Container(
             padding: const EdgeInsets.all(8),
-            decoration: spInkCard(color: SpPal.stone, radius: 8, width: 1.1),
+            decoration: spInkCard(color: SpPal.stone, radius: 8),
             child: Row(
               children: [
                 Icon(
@@ -342,54 +346,48 @@ class _DeliveryCard extends ConsumerWidget {
                     ),
                   ),
                 ),
-                Text(
-                  l10n.orderItemsCount(o.itemCount),
-                  style: SpTypography.labelSm.copyWith(color: SpPal.muted),
-                ),
               ],
             ),
           ),
-          if (onRoad) ...[
-            const SizedBox(height: 10),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                value: o.tripProgress(now),
-                minHeight: 6,
-                color: SpPal.red,
-                backgroundColor: SpPal.stone,
-              ),
-            ),
-          ],
           const SizedBox(height: 12),
           if (o.isAssigned)
             SpInkButton(
               key: Key('pickup-${o.id}'),
-              label: l10n.courierPickUp,
+              label: t('Loaded, on my way', 'تم الاستلام'),
               icon: Icons.inventory_2_outlined,
               color: SpPal.amber,
               expand: true,
-              onPressed: () {
-                orders.pickUp(o.id);
-                spSnack(context, l10n.courierPickedUp(o.id));
+              onPressed: () async {
+                final error = await orders.pickUp(o.id);
+                if (!context.mounted) return;
+                spSnack(
+                  context,
+                  error != null
+                      ? orderErrorText(context, error)
+                      : l10n.courierPickedUp(o.id),
+                );
               },
             )
           else if (onRoad)
             SpInkButton(
               key: Key('deliver-${o.id}'),
-              label: l10n.courierDeliver,
+              label: t('Delivered', 'تم التسليم'),
               icon: Icons.check_circle_outline,
-              color:
-                  arrived ? SpPal.green : SpPal.green.withValues(alpha: 0.85),
               expand: true,
-              onPressed: () {
-                orders.markDelivered(o.id);
-                spSnack(context, l10n.courierDone(o.id));
+              onPressed: () async {
+                final error = await orders.markDelivered(o.id);
+                if (!context.mounted) return;
+                spSnack(
+                  context,
+                  error != null
+                      ? orderErrorText(context, error)
+                      : l10n.courierDone(o.id),
+                );
               },
             ),
         ],
       ),
-    );
+    ));
   }
 }
 
@@ -406,62 +404,36 @@ class _DoneRow extends StatelessWidget {
         : MaterialLocalizations.of(context)
             .formatMediumDate(order.deliveredAt!);
     return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: spInkCard(radius: 10, width: 1.1),
+      padding: const EdgeInsets.all(12),
+      decoration: spInkCard(),
       child: Row(
         children: [
           const Icon(Icons.check_circle, color: SpPal.green, size: 20),
-          const SizedBox(width: 8),
+          const SizedBox(width: 10),
           Expanded(
-            child: Text(
-              '${ltr(order.id)} · ${order.customerName} · ${order.address.city}',
-              style: SpTypography.labelMd.copyWith(color: SpPal.ink),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${ltr(order.id)} · ${order.customerName}',
+                  style: SpTypography.labelLg.copyWith(
+                    color: SpPal.ink,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                Text(
+                  l10n.trackDelivered(date),
+                  style: SpTypography.labelSm.copyWith(color: SpPal.muted),
+                ),
+              ],
             ),
           ),
           Text(
-            l10n.trackDelivered(date),
-            style: SpTypography.labelSm.copyWith(color: SpPal.muted),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Stat extends StatelessWidget {
-  const _Stat({
-    required this.icon,
-    required this.color,
-    required this.value,
-    required this.label,
-  });
-
-  final IconData icon;
-  final Color color;
-  final String value;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
-      decoration: spInkCard(shadow: spHardShadow(context, 3)),
-      child: Column(
-        children: [
-          SpIconBadge(icon: icon, color: color, size: 34),
-          const SizedBox(height: 8),
-          Text(
-            value,
-            style: SpTypography.headlineMd.copyWith(
+            formatPrice(order.total),
+            style: SpTypography.labelLg.copyWith(
               color: SpPal.ink,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w800,
             ),
-          ),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: SpTypography.labelSm.copyWith(color: SpPal.muted),
           ),
         ],
       ),

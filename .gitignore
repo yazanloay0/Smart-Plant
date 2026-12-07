@@ -100,3 +100,8 @@ venv/
 # ----- Workspace internal artifacts -----
 tool-results/
 probe_response.json
+# Photos uploaded to the local backend
+backend/uploads/
+
+# Database backups made by db/load-catalog.js (contain account data)
+backend/db/backups/

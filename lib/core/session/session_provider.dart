@@ -1,37 +1,192 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../api/api_client.dart';
+import '../api/auth_api.dart';
+import '../router/app_router.dart';
+import 'tab_store.dart';
 
 enum SessionRole { customer, admin, expert, courier, vendor }
 
-/// Who is signed in. Set by the sign-in screen.
+SessionRole roleFromApi(String role) => SessionRole.values.firstWhere(
+      (r) => r.name == role,
+      orElse: () => SessionRole.customer,
+    );
+
+/// The page each role lands on after signing in.
+String homeRouteFor(SessionRole role) => switch (role) {
+      SessionRole.admin => AppRoutes.admin,
+      SessionRole.expert => AppRoutes.expertHome,
+      SessionRole.courier => AppRoutes.courierHome,
+      SessionRole.vendor => AppRoutes.vendorHome,
+      SessionRole.customer => AppRoutes.home,
+    };
+
+/// Who is signed in. Set by the sign-in and sign-up screens, and restored
+/// from the device when the app starts.
 class Session {
-  const Session({required this.role, required this.name, this.id});
+  const Session({
+    required this.role,
+    required this.name,
+    this.id,
+    this.userId,
+    this.email,
+    this.token,
+  });
 
   final SessionRole role;
   final String name;
 
-  /// Account id for staff roles (admin, expert, courier, vendor).
+  /// The app's id for staff roles ('e1', 'c1', 'v1'...), used by the parts of
+  /// the app that still keep their data in memory.
   final String? id;
+
+  /// Database id (users.id) and login token from the backend.
+  final int? userId;
+  final String? email;
+  final String? token;
+
+  bool get signedIn => token != null;
 
   String? get expertId => role == SessionRole.expert ? id : null;
   String? get courierId => role == SessionRole.courier ? id : null;
   String? get vendorId => role == SessionRole.vendor ? id : null;
 }
 
-const Session _guest =
-    Session(role: SessionRole.customer, name: 'Elena Haddad');
+/// Nobody signed in yet: a visitor can look around the app as a customer.
+const Session _guest = Session(role: SessionRole.customer, name: '');
+
+// Keys on the device ("Remember me").
+const _kToken = 'session.token';
+const _kRole = 'session.role';
+const _kName = 'session.name';
+const _kAppId = 'session.appId';
+const _kUserId = 'session.userId';
+const _kEmail = 'session.email';
+
+// This browser tab's own account (see tab_store.dart).
+const _kTab = 'session.tab';
 
 class SessionController extends Notifier<Session> {
-  // TODO(data layer): restore the session from the stored auth token.
   @override
   Session build() => _guest;
+
+  /// After the server accepted the email and password. With [remember] the
+  /// session is kept on the device, so the next start skips signing in.
+  Future<void> signInWith(
+    AuthResult r, {
+    String? appId,
+    bool remember = true,
+  }) async {
+    state = Session(
+      role: roleFromApi(r.user.role),
+      name: r.user.name,
+      id: appId,
+      userId: r.user.id,
+      email: r.user.email,
+      token: r.token,
+    );
+    tabWrite(
+      _kTab,
+      jsonEncode({
+        'token': r.token,
+        'role': r.user.role,
+        'name': r.user.name,
+        'userId': r.user.id,
+        'email': r.user.email,
+        'appId': appId,
+      }),
+    );
+    final prefs = await SharedPreferences.getInstance();
+    if (!remember) {
+      await _forget(prefs);
+      return;
+    }
+    await prefs.setString(_kToken, r.token);
+    await prefs.setString(_kRole, r.user.role);
+    await prefs.setString(_kName, r.user.name);
+    await prefs.setInt(_kUserId, r.user.id);
+    await prefs.setString(_kEmail, r.user.email);
+    if (appId == null) {
+      await prefs.remove(_kAppId);
+    } else {
+      await prefs.setString(_kAppId, appId);
+    }
+  }
+
+  /// Loads a remembered session and checks the token with the server.
+  /// Returns true when someone is signed in afterwards.
+  Future<bool> restore() async {
+    final prefs = await SharedPreferences.getInstance();
+    // This tab's own account first: another tab may have signed in since
+    // with a different one.
+    Map<String, dynamic>? tab;
+    try {
+      final raw = tabRead(_kTab);
+      if (raw != null) tab = jsonDecode(raw) as Map<String, dynamic>;
+    } catch (_) {
+      tab = null;
+    }
+    final token = tab?['token'] as String? ?? prefs.getString(_kToken);
+    if (token == null) return false;
+
+    var role = tab?['role'] as String? ?? prefs.getString(_kRole) ?? 'customer';
+    var name = tab?['name'] as String? ?? prefs.getString(_kName) ?? '';
+    var email = tab?['email'] as String? ?? prefs.getString(_kEmail);
+    var userId = tab?['userId'] as int? ?? prefs.getInt(_kUserId);
+    final appId =
+        tab != null ? tab['appId'] as String? : prefs.getString(_kAppId);
+    try {
+      final user = await AuthApi.me(token);
+      role = user.role;
+      name = user.name;
+      email = user.email;
+      userId = user.id;
+    } on ApiException catch (e) {
+      // Server down: keep the remembered session for now. Anything else
+      // (expired or broken token) means signing in again.
+      if (e.code != 'network') {
+        tabRemove(_kTab);
+        // The shared one only when it is the same broken token.
+        if (prefs.getString(_kToken) == token) await _forget(prefs);
+        return false;
+      }
+    }
+    state = Session(
+      role: roleFromApi(role),
+      name: name,
+      id: appId,
+      userId: userId,
+      email: email,
+      token: token,
+    );
+    return true;
+  }
 
   void signIn(SessionRole role, String name, [String? id]) =>
       state = Session(role: role, name: name, id: id);
 
   void signInCustomer(String name) => signIn(SessionRole.customer, name);
 
-  void signOut() => state = _guest;
+  void signOut() {
+    state = _guest;
+    tabRemove(_kTab);
+    SharedPreferences.getInstance().then(_forget);
+  }
+
+  Future<void> _forget(SharedPreferences prefs) async {
+    for (final k in [_kToken, _kRole, _kName, _kAppId, _kUserId, _kEmail]) {
+      await prefs.remove(k);
+    }
+  }
 }
 
 final sessionProvider =
     NotifierProvider<SessionController, Session>(SessionController.new);
+
+/// Runs once at start: true when a remembered session was restored.
+final sessionRestoreProvider = FutureProvider<bool>(
+  (ref) => ref.read(sessionProvider.notifier).restore(),
+);

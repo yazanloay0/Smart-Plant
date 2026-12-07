@@ -397,20 +397,20 @@ class AppLocalizationsAr extends AppLocalizations {
   String get storeLimitedOffer => 'موسم الزيتون';
 
   @override
-  String get storeEndsSunday => 'لآخر كانون الأول';
+  String get storeEndsSunday => 'حتى نهاية كانون الأول';
 
   @override
   String get storeSpringSale => 'خصم 10% على كل الطلبات';
 
   @override
   String get storeSpringSaleBody =>
-      'استخدم الكود OLIVE10 عند الدفع. بيشمل النباتات والأصص ومواد العناية.';
+      'استخدم الرمز OLIVE10 عند الدفع. يشمل النباتات والأصص ومستلزمات العناية.';
 
   @override
-  String get storeOffPlanters => 'كود OLIVE10';
+  String get storeOffPlanters => 'الرمز OLIVE10';
 
   @override
-  String get storeShopCurated => 'شوف كل العروض';
+  String get storeShopCurated => 'عرض جميع العروض';
 
   @override
   String get storeFeatured => 'كل المنتجات';
@@ -575,7 +575,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get profileLogoutSub => 'الخروج من حسابك';
 
   @override
-  String get helpHeroTitle => 'كيف نقدر نساعدك؟';
+  String get helpHeroTitle => 'كيف يمكننا مساعدتك؟';
 
   @override
   String get helpHeroBody =>
@@ -589,58 +589,58 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get helpA1 =>
-      'افتح طبيب النباتات، اختر صورة واضحة لنبتتك واضغط تحليل النبتة. رح يعرض لك التطبيق الحالات المحتملة ونصائح العناية.';
+      'افتح طبيب النباتات، واختر صورة واضحة لنبتتك، ثم اضغط «تحليل النبتة». سيعرض لك التطبيق الحالات المحتملة ونصائح العناية.';
 
   @override
-  String get helpQ2 => 'قديش دقيق تشخيص الذكاء الاصطناعي؟';
+  String get helpQ2 => 'ما مدى دقة تشخيص الذكاء الاصطناعي؟';
 
   @override
   String get helpA2 =>
-      'نتائج الذكاء الاصطناعي تقديرات مبنية على الصورة المرسلة، وممكن ما تكون دائماً صحيحة. افحص نبتتك منيح واستشر مختص إذا استمرت المشكلة.';
+      'نتائج الذكاء الاصطناعي تقديرات مبنية على الصورة المرسلة، وقد لا تكون صحيحة دائماً. افحص نبتتك جيداً واستشر مختصاً إذا استمرت المشكلة.';
 
   @override
-  String get helpQ3 => 'كيف ألاقي منتج؟';
+  String get helpQ3 => 'كيف أجد منتجاً؟';
 
   @override
   String get helpA3 =>
-      'افتح المتجر وتصفّح الفئات، أو استخدم البحث لتلاقي النباتات ومستلزمات الزراعة.';
+      'افتح المتجر وتصفّح الفئات، أو استخدم البحث للعثور على النباتات ومستلزمات الزراعة.';
 
   @override
-  String get helpQ4 => 'كيف أعمل طلب؟';
+  String get helpQ4 => 'كيف أقدّم طلباً؟';
 
   @override
   String get helpA4 =>
-      'أضف المنتجات اللي بدك إياها للسلة واتبع خطوات الدفع لما يصير الطلب متاح.';
+      'أضف المنتجات التي تريدها إلى السلة، ثم اتبع خطوات إتمام الطلب.';
 
   @override
   String get helpQ5 => 'كيف أصوّر نبتتي بشكل أفضل؟';
 
   @override
   String get helpA5 =>
-      'استخدم إضاءة جيدة، خلّي الأوراق المصابة واضحة، وتجنّب الصور المهزوزة أو المعتمة.';
+      'استخدم إضاءة جيدة، واحرص على ظهور الأوراق المصابة بوضوح، وتجنّب الصور المهتزة أو المعتمة.';
 
   @override
-  String get helpMore => 'بدك مساعدة أكثر؟';
+  String get helpMore => 'هل تحتاج إلى مساعدة إضافية؟';
 
   @override
   String get helpOrders => 'الطلبات والتوصيل';
 
   @override
-  String get helpOrdersSub => 'مساعدة بالشراء والتوصيل';
+  String get helpOrdersSub => 'المساعدة في الشراء والتوصيل';
 
   @override
   String get helpOrdersBody =>
-      'لأسئلة الطلبات والتوصيل تواصل مع فريق دعم سمارت بلانت لما تتوفر بيانات التواصل.';
+      'للاستفسار عن الطلبات والتوصيل، تواصل مع فريق دعم سمارت بلانت.';
 
   @override
   String get helpDoctor => 'طبيب النباتات الذكي';
 
   @override
-  String get helpDoctorSub => 'مساعدة بتحليل النبتة';
+  String get helpDoctorSub => 'المساعدة في تحليل النبتة';
 
   @override
   String get helpDoctorBody =>
-      'اختر صورة واضحة للنبتة واستنى لحد ما يخلص التحليل. نتائج الذكاء الاصطناعي اقتراحات وليست تشخيصاً مؤكداً.';
+      'اختر صورة واضحة للنبتة وانتظر حتى يكتمل التحليل. نتائج الذكاء الاصطناعي اقتراحات وليست تشخيصاً مؤكداً.';
 
   @override
   String get helpReport => 'الإبلاغ عن مشكلة';
@@ -650,13 +650,13 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get helpReportBody =>
-      'إذا في ميزة مش شغالة، جرّب مرة ثانية مع اتصال إنترنت ثابت. تحليل الذكاء الاصطناعي بحتاج كمان إنه خدمة الباك إند تكون شغالة.';
+      'إذا لم تعمل إحدى الميزات، أعد المحاولة مع اتصال إنترنت مستقر. يتطلب تحليل الذكاء الاصطناعي أيضاً أن يكون الخادم متاحاً.';
 
   @override
-  String get helpTagline => 'معك لتعتني بنباتاتك.';
+  String get helpTagline => 'معك للعناية بنباتاتك.';
 
   @override
-  String get gotIt => 'تمام';
+  String get gotIt => 'حسناً';
 
   @override
   String get gardenEyebrow => 'حديقتي';
@@ -665,27 +665,27 @@ class AppLocalizationsAr extends AppLocalizations {
   String get gardenTitle => 'حديقتي';
 
   @override
-  String get gardenSubtitle => 'مواعيد السقاية وسجل كل نبتة.';
+  String get gardenSubtitle => 'مواعيد الري وسجل كل نبتة.';
 
   @override
-  String get gardenHeroTitle => 'عم تزرع إشي حلو؟';
+  String get gardenHeroTitle => 'حديقتك في مكان واحد';
 
   @override
   String gardenHeroCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'عندك $count نبتة في حديقتك.',
-      few: 'عندك $count نباتات في حديقتك.',
-      two: 'عندك نبتتين في حديقتك.',
-      one: 'عندك نبتة وحدة في حديقتك.',
-      zero: 'حديقتك فاضية حالياً.',
+      other: 'لديك $count نبتة في حديقتك.',
+      few: 'لديك $count نباتات في حديقتك.',
+      two: 'لديك نبتتان في حديقتك.',
+      one: 'لديك نبتة واحدة في حديقتك.',
+      zero: 'حديقتك فارغة حالياً.',
     );
     return '$_temp0';
   }
 
   @override
-  String get gardenHeroTip => 'شوية اهتمام بتفرق كثير.';
+  String get gardenHeroTip => 'القليل من الاهتمام يصنع فرقاً كبيراً.';
 
   @override
   String get gardenAddPlant => 'أضف نبتة';
@@ -701,20 +701,20 @@ class AppLocalizationsAr extends AppLocalizations {
       other: '$count نبتة',
       few: '$count نباتات',
       two: 'نبتتان',
-      one: 'نبتة وحدة',
-      zero: 'لا نباتات',
+      one: 'نبتة واحدة',
+      zero: 'لا توجد نباتات',
     );
     return '$_temp0';
   }
 
   @override
-  String get gardenEmptyTitle => 'حديقتك بتستناك!';
+  String get gardenEmptyTitle => 'حديقتك بانتظارك';
 
   @override
-  String get gardenEmptyBody => 'أضف أول نبتة وابدأ الزراعة.';
+  String get gardenEmptyBody => 'أضف نبتتك الأولى وابدأ.';
 
   @override
-  String get gardenAddFirst => 'أضف أول نبتة';
+  String get gardenAddFirst => 'أضف نبتتك الأولى';
 
   @override
   String get gardenAddDialogTitle => 'إضافة نبتة جديدة';
@@ -723,13 +723,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get gardenPlantName => 'اسم النبتة';
 
   @override
-  String get gardenPlantNameHint => 'مثلاً: وردتي';
+  String get gardenPlantNameHint => 'مثال: وردتي';
 
   @override
   String get gardenPlantType => 'نوع النبتة';
 
   @override
-  String get gardenPlantTypeHint => 'مثلاً: ورد';
+  String get gardenPlantTypeHint => 'مثال: ورد';
 
   @override
   String get gardenAdded => 'تمت إضافة النبتة';
@@ -739,7 +739,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String gardenRemoveBody(String name) {
-    return 'بدك تحذف $name من حديقتك؟';
+    return 'هل تريد حذف $name من حديقتك؟';
   }
 
   @override
@@ -764,23 +764,23 @@ class AppLocalizationsAr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       days,
       locale: localeName,
-      other: 'اسقِها بعد $days يوم',
-      few: 'اسقِها بعد $days أيام',
-      two: 'اسقِها بعد يومين',
-      one: 'اسقِها بكرة',
-      zero: 'اسقِها اليوم',
+      other: 'يجب ريّها بعد $days يوماً',
+      few: 'يجب ريّها بعد $days أيام',
+      two: 'يجب ريّها بعد يومين',
+      one: 'يجب ريّها غداً',
+      zero: 'يجب ريّها اليوم',
     );
     return '$_temp0';
   }
 
   @override
-  String get gardenWaterUnset => 'حدد موعد السقاية';
+  String get gardenWaterUnset => 'حدّد موعد الري';
 
   @override
   String get gardenLightIndirect => 'ضوء غير مباشر';
 
   @override
-  String get gardenLightLowBright => 'من ضوء خفيف لقوي';
+  String get gardenLightLowBright => 'من ضوء خافت إلى قوي';
 
   @override
   String get gardenLightMedium => 'ضوء متوسط';
@@ -816,16 +816,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get doctorEyebrow => 'طبيب النباتات';
 
   @override
-  String get doctorHeroTitle => 'صوّر الورقة وبنقلك شو فيها.';
+  String get doctorHeroTitle => 'صوّر الورقة وسنخبرك بحالتها.';
 
   @override
-  String get doctorHeroBody => 'أو اسأل عن السقاية والضوء والتربة.';
+  String get doctorHeroBody => 'أو اسأل عن الري والضوء والتربة.';
 
   @override
   String get doctorAnalyzePhoto => 'حلّل صورة نبتة';
 
   @override
-  String get doctorHowHelp => 'كيف بقدر أساعدك؟';
+  String get doctorHowHelp => 'كيف يمكنني مساعدتك؟';
 
   @override
   String get doctorChooseTopic => 'اختر موضوعاً للبدء';
@@ -837,13 +837,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get doctorCheckProblemSub => 'تعرّف على أمراض الأوراق المحتملة';
 
   @override
-  String get doctorWatering => 'نصائح السقاية';
+  String get doctorWatering => 'نصائح الري';
 
   @override
-  String get doctorWateringSub => 'اسأل كل قديش تسقي نباتاتك';
+  String get doctorWateringSub => 'اسأل عن عدد مرات ري نباتاتك';
 
   @override
-  String get doctorWateringQ => 'كل قديش لازم أسقي نباتاتي؟';
+  String get doctorWateringQ => 'كم مرة يجب أن أروي نباتاتي؟';
 
   @override
   String get doctorLight => 'الضوء والمكان';
@@ -859,10 +859,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'اقتراحات الذكاء الاصطناعي تقديرية. تأكد من القرارات المهمة بمصادر زراعية موثوقة.';
 
   @override
-  String get doctorChecking => 'عم نفحص نبتتك...';
+  String get doctorChecking => 'جارٍ فحص نبتتك...';
 
   @override
-  String get doctorSending => 'عم نبعث رسالتك...';
+  String get doctorSending => 'جارٍ إرسال رسالتك...';
 
   @override
   String get doctorPhotoAttached => 'تم إرفاق الصورة';
@@ -894,7 +894,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get lightLow => 'ضوء خفيف';
+  String get lightLow => 'ضوء خافت';
 
   @override
   String get lightBright => 'ضوء قوي';
@@ -906,7 +906,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get difficultyModerate => 'متوسطة';
 
   @override
-  String get difficultyExpert => 'بدها خبرة';
+  String get difficultyExpert => 'تحتاج إلى خبرة';
 
   @override
   String get badgeBrightLight => 'ضوء قوي';
@@ -915,19 +915,19 @@ class AppLocalizationsAr extends AppLocalizations {
   String get badgePetFriendly => 'آمنة للحيوانات';
 
   @override
-  String get badgePatioReady => 'للبلكونة';
+  String get badgePatioReady => 'مناسبة للشرفة';
 
   @override
-  String get cartTitle => 'سلتك';
+  String get cartTitle => 'سلة التسوق';
 
   @override
   String get cartEyebrow => 'سلة المشتريات';
 
   @override
-  String get cartEmptyTitle => 'سلتك فاضية';
+  String get cartEmptyTitle => 'سلة التسوق فارغة';
 
   @override
-  String get cartEmptyBody => 'تصفّح المتجر وأضف النباتات اللي بتحبها.';
+  String get cartEmptyBody => 'تصفّح المتجر وأضف النباتات التي تعجبك.';
 
   @override
   String get cartBrowse => 'تصفّح المتجر';
@@ -946,11 +946,11 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String cartFreeDeliveryHint(String amount) {
-    return 'أضف $amount كمان وبصير التوصيل مجاني';
+    return 'أضف $amount أخرى للحصول على توصيل مجاني';
   }
 
   @override
-  String get cartFreeDeliveryReached => 'التوصيل عليك مجاني!';
+  String get cartFreeDeliveryReached => 'حصلت على توصيل مجاني';
 
   @override
   String get cartCheckout => 'إتمام الطلب';
@@ -988,13 +988,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get payCash => 'الدفع نقداً عند الاستلام';
 
   @override
-  String get payCashSub => 'ادفع للمندوب لما توصلك النباتات';
+  String get payCashSub => 'ادفع لمندوب التوصيل عند الاستلام';
 
   @override
   String get payCard => 'بطاقة عند الاستلام';
 
   @override
-  String get payCardSub => 'المندوب بجيب معه جهاز بطاقات';
+  String get payCardSub => 'يحمل مندوب التوصيل جهاز دفع بالبطاقة';
 
   @override
   String get checkoutItems => 'المنتجات';
@@ -1003,21 +1003,21 @@ class AppLocalizationsAr extends AppLocalizations {
   String get checkoutPlace => 'تأكيد الطلب';
 
   @override
-  String get checkoutNeedAddress => 'أضف عنوان توصيل أول';
+  String get checkoutNeedAddress => 'أضف عنوان توصيل أولاً';
 
   @override
-  String get orderPlacedTitle => 'تم الطلب!';
+  String get orderPlacedTitle => 'تم تقديم الطلب';
 
   @override
   String orderPlacedBody(String id) {
-    return 'طلبك $id قيد التجهيز. رح نخبرك لما ينشحن.';
+    return 'طلبك $id قيد التجهيز. سنُعلمك عند شحنه.';
   }
 
   @override
   String get orderPlacedView => 'عرض طلباتي';
 
   @override
-  String get orderPlacedContinue => 'كمّل تسوّق';
+  String get orderPlacedContinue => 'متابعة التسوق';
 
   @override
   String get productCare => 'دليل العناية';
@@ -1026,14 +1026,14 @@ class AppLocalizationsAr extends AppLocalizations {
   String get productLight => 'الضوء';
 
   @override
-  String get productWater => 'السقاية';
+  String get productWater => 'الري';
 
   @override
   String productWaterEvery(int days) {
     String _temp0 = intl.Intl.pluralLogic(
       days,
       locale: localeName,
-      other: 'كل $days يوم',
+      other: 'كل $days يوماً',
       few: 'كل $days أيام',
       two: 'كل يومين',
       one: 'كل يوم',
@@ -1051,17 +1051,17 @@ class AppLocalizationsAr extends AppLocalizations {
   String get productPetSafe => 'آمنة';
 
   @override
-  String get productPetToxic => 'بعّدها عنهم';
+  String get productPetToxic => 'أبعدها عن الحيوانات';
 
   @override
   String get productAbout => 'عن المنتج';
 
   @override
-  String get productAddToCart => 'أضف للسلة';
+  String get productAddToCart => 'أضف إلى السلة';
 
   @override
   String productAdded(String name) {
-    return 'تمت إضافة $name للسلة';
+    return 'تمت إضافة $name إلى السلة';
   }
 
   @override
@@ -1076,11 +1076,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get productNotFound => 'هذا المنتج لم يعد متوفراً.';
 
   @override
-  String get productYouMayLike => 'ممكن يعجبك كمان';
+  String get productYouMayLike => 'قد يعجبك أيضاً';
 
   @override
   String productInCart(int count) {
-    return '$count بالسلة';
+    return '$count في السلة';
   }
 
   @override
@@ -1090,10 +1090,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get ordersEyebrow => 'سجل الطلبات';
 
   @override
-  String get ordersEmptyTitle => 'ما في طلبات لسا';
+  String get ordersEmptyTitle => 'لا توجد طلبات بعد';
 
   @override
-  String get ordersEmptyBody => 'طلباتك رح تظهر هون.';
+  String get ordersEmptyBody => 'ستظهر طلباتك هنا.';
 
   @override
   String orderNumber(String id) {
@@ -1117,7 +1117,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get statusProcessing => 'قيد التجهيز';
 
   @override
-  String get statusShipped => 'بالطريق';
+  String get statusShipped => 'قيد التوصيل';
 
   @override
   String get statusDelivered => 'تم التوصيل';
@@ -1134,10 +1134,10 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get orderReorder => 'اطلب مرة ثانية';
+  String get orderReorder => 'إعادة الطلب';
 
   @override
-  String get orderReordered => 'تمت إضافة المنتجات للسلة';
+  String get orderReordered => 'تمت إضافة المنتجات إلى السلة';
 
   @override
   String orderPlacedOn(String date) {
@@ -1151,13 +1151,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get favoritesTitle => 'المفضلة';
 
   @override
-  String get favoritesEyebrow => 'محفوظة لبعدين';
+  String get favoritesEyebrow => 'محفوظة لوقت لاحق';
 
   @override
-  String get favoritesEmptyTitle => 'ما في مفضلة لسا';
+  String get favoritesEmptyTitle => 'لا توجد عناصر في المفضلة';
 
   @override
-  String get favoritesEmptyBody => 'اضغط على القلب بأي نبتة لتحفظها هون.';
+  String get favoritesEmptyBody => 'اضغط على رمز القلب في أي منتج لحفظه هنا.';
 
   @override
   String get favoritesRemove => 'إزالة من المفضلة';
@@ -1169,10 +1169,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get addressesEyebrow => 'التوصيل';
 
   @override
-  String get addressesEmptyTitle => 'ما في عناوين لسا';
+  String get addressesEmptyTitle => 'لا توجد عناوين بعد';
 
   @override
-  String get addressesEmptyBody => 'أضف وين نوصلك نباتاتك.';
+  String get addressesEmptyBody => 'أضف العنوان الذي نوصل إليه طلباتك.';
 
   @override
   String get addressAdd => 'إضافة عنوان';
@@ -1190,19 +1190,19 @@ class AppLocalizationsAr extends AppLocalizations {
   String get addressLabel => 'الاسم';
 
   @override
-  String get addressLabelHint => 'البيت، الشغل...';
+  String get addressLabelHint => 'المنزل، العمل...';
 
   @override
   String get addressCity => 'المدينة';
 
   @override
-  String get addressCityHint => 'مثلاً: نابلس';
+  String get addressCityHint => 'مثال: نابلس';
 
   @override
   String get addressStreet => 'الشارع والبناية';
 
   @override
-  String get addressStreetHint => 'مثلاً: شارع رفيديا 14';
+  String get addressStreetHint => 'مثال: شارع رفيديا 14';
 
   @override
   String get addressPhone => 'رقم الجوال';
@@ -1214,7 +1214,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get addressSaved => 'تم حفظ العنوان';
 
   @override
-  String get addressFillAll => 'عبّي كل الحقول لو سمحت';
+  String get addressFillAll => 'يرجى تعبئة جميع الحقول';
 
   @override
   String get settingsTitle => 'الإعدادات';
@@ -1226,16 +1226,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get settingsNotifications => 'الإشعارات';
 
   @override
-  String get settingsWatering => 'تذكير السقاية';
+  String get settingsWatering => 'تذكير الري';
 
   @override
-  String get settingsWateringSub => 'ذكّرني لما نبتة تحتاج مي';
+  String get settingsWateringSub => 'ذكّرني عندما تحتاج نبتة إلى الري';
 
   @override
   String get settingsOrders => 'تحديثات الطلبات';
 
   @override
-  String get settingsOrdersSub => 'لما ينشحن الطلب أو يوصل';
+  String get settingsOrdersSub => 'عند شحن الطلب أو توصيله';
 
   @override
   String get settingsOffers => 'العروض والأخبار';
@@ -1279,24 +1279,24 @@ class AppLocalizationsAr extends AppLocalizations {
   String get editProfileSaved => 'تم تحديث الملف';
 
   @override
-  String get editProfileNameRequired => 'الاسم ما بصير يكون فاضي';
+  String get editProfileNameRequired => 'لا يمكن ترك الاسم فارغاً';
 
   @override
   String get notificationsTitle => 'الإشعارات';
 
   @override
-  String get notificationsEyebrow => 'شو الجديد';
+  String get notificationsEyebrow => 'المستجدات';
 
   @override
-  String get notificationsEmptyTitle => 'ما في إشي جديد';
+  String get notificationsEmptyTitle => 'لا توجد إشعارات جديدة';
 
   @override
   String get notificationsEmptyBody =>
-      'تذكيرات السقاية وتحديثات الطلبات رح تظهر هون.';
+      'ستظهر هنا تذكيرات الري وتحديثات الطلبات.';
 
   @override
   String notifWaterTitle(String name) {
-    return '$name عطشانة';
+    return '$name بحاجة إلى الري';
   }
 
   @override
@@ -1304,22 +1304,22 @@ class AppLocalizationsAr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       days,
       locale: localeName,
-      other: 'كان موعدها قبل $days يوم.',
-      few: 'كان موعدها قبل $days أيام.',
-      two: 'كان موعدها قبل يومين.',
-      one: 'كان موعدها مبارح.',
-      zero: 'اسقيها اليوم.',
+      other: 'كان موعد ريّها قبل $days يوماً.',
+      few: 'كان موعد ريّها قبل $days أيام.',
+      two: 'كان موعد ريّها قبل يومين.',
+      one: 'كان موعد ريّها أمس.',
+      zero: 'موعد ريّها اليوم.',
     );
     return '$_temp0';
   }
 
   @override
   String notifWaterSoonTitle(String name) {
-    return 'اسقِ $name بكرة';
+    return 'موعد ري $name غداً';
   }
 
   @override
-  String get notifWaterSoonBody => 'جهّز إبريق السقاية.';
+  String get notifWaterSoonBody => 'جهّز أداة الري.';
 
   @override
   String notifOrderTitle(String id) {
@@ -1327,43 +1327,43 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get notifTipTitle => 'هالشهر بالحديقة';
+  String get notifTipTitle => 'الحديقة هذا الشهر';
 
   @override
   String get notifMarkRead => 'تعليم الكل كمقروء';
 
   @override
-  String get notifWaterNow => 'سقيتها';
+  String get notifWaterNow => 'تم الري';
 
   @override
-  String get plantWaterNow => 'سقيتها';
+  String get plantWaterNow => 'تم الري';
 
   @override
   String plantWatered(String name, int days) {
-    return 'تم سقي $name. المرة الجاية بعد $days أيام.';
+    return 'تم ري $name. الموعد القادم بعد $days أيام.';
   }
 
   @override
-  String get plantSchedule => 'جدول السقاية';
+  String get plantSchedule => 'جدول الري';
 
   @override
-  String get plantLastWatered => 'آخر سقاية';
+  String get plantLastWatered => 'آخر ري';
 
   @override
-  String get plantNever => 'لسا';
+  String get plantNever => 'لم تُروَ بعد';
 
   @override
-  String get plantNext => 'السقاية الجاية';
+  String get plantNext => 'الري القادم';
 
   @override
   String plantOverdue(int days) {
     String _temp0 = intl.Intl.pluralLogic(
       days,
       locale: localeName,
-      other: 'متأخرة $days يوم',
-      few: 'متأخرة $days أيام',
-      two: 'متأخرة يومين',
-      one: 'متأخرة يوم',
+      other: 'متأخر $days يوماً',
+      few: 'متأخر $days أيام',
+      two: 'متأخر يومين',
+      one: 'متأخر يوماً واحداً',
     );
     return '$_temp0';
   }
@@ -1372,7 +1372,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get plantToday => 'اليوم';
 
   @override
-  String get plantTomorrow => 'بكرة';
+  String get plantTomorrow => 'غداً';
 
   @override
   String plantInDays(int days) {
@@ -1380,7 +1380,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get plantEvery => 'اسقيها كل';
+  String get plantEvery => 'الري كل';
 
   @override
   String get plantDays => 'أيام';
@@ -1389,10 +1389,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get plantHistory => 'السجل';
 
   @override
-  String get plantHistoryEmpty => 'ما في إشي مسجل لسا.';
+  String get plantHistoryEmpty => 'لا يوجد شيء مسجّل بعد.';
 
   @override
-  String get plantEventWatered => 'سقاية';
+  String get plantEventWatered => 'ري';
 
   @override
   String get plantEventDiagnosis => 'فحص ذكي';
@@ -1404,13 +1404,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get plantAddNote => 'أضف ملاحظة';
 
   @override
-  String get plantNoteHint => 'ورقة جديدة، غيّرت الأصيص، نقلتها للشباك...';
+  String get plantNoteHint => 'ورقة جديدة، تغيير الأصيص، نقلها إلى النافذة...';
 
   @override
-  String get plantCheckWithDoctor => 'افحصها بطبيب النباتات';
+  String get plantCheckWithDoctor => 'افحصها لدى طبيب النباتات';
 
   @override
-  String get plantNotFound => 'هالنبتة مش موجودة بحديقتك.';
+  String get plantNotFound => 'هذه النبتة غير موجودة في حديقتك.';
 
   @override
   String get plantDetails => 'التفاصيل';
@@ -1420,19 +1420,19 @@ class AppLocalizationsAr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count نبتة بدها مي اليوم',
-      few: '$count نباتات بدها مي اليوم',
-      two: 'نبتتين بدهن مي اليوم',
-      one: 'نبتة وحدة بدها مي اليوم',
+      other: '$count نبتة تحتاج إلى الري اليوم',
+      few: '$count نباتات تحتاج إلى الري اليوم',
+      two: 'نبتتان تحتاجان إلى الري اليوم',
+      one: 'نبتة واحدة تحتاج إلى الري اليوم',
     );
     return '$_temp0';
   }
 
   @override
-  String get gardenAllWatered => 'كل النباتات مسقية';
+  String get gardenAllWatered => 'جميع النباتات مرويّة';
 
   @override
-  String get gardenWaterEvery => 'اسقيها كل (أيام)';
+  String get gardenWaterEvery => 'الري كل (أيام)';
 
   @override
   String get localTitle => 'نباتات من بلادنا';
@@ -1442,7 +1442,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get localSubtitle =>
-      'نباتات بتنمو بجبالنا وحواكيرنا ومطابخنا، وكيف تزرعها بالبيت.';
+      'نباتات تنمو في جبالنا وحقولنا ومطابخنا، وطريقة زراعتها في المنزل.';
 
   @override
   String get localSeeAll => 'عرض الكل';
@@ -1451,37 +1451,37 @@ class AppLocalizationsAr extends AppLocalizations {
   String get localUses => 'الاستخدامات';
 
   @override
-  String get localHowToGrow => 'كيف تزرعها';
+  String get localHowToGrow => 'طريقة الزراعة';
 
   @override
   String get localPlantSeason => 'أفضل وقت للزراعة';
 
   @override
-  String get localAddToGarden => 'أضف لحديقتي';
+  String get localAddToGarden => 'أضف إلى حديقتي';
 
   @override
   String localAdded(String name) {
-    return 'تمت إضافة $name لحديقتك';
+    return 'تمت إضافة $name إلى حديقتك';
   }
 
   @override
-  String get localBuy => 'اشتريها من المتجر';
+  String get localBuy => 'اشترها من المتجر';
 
   @override
   String get seasonTitle => 'التقويم الزراعي';
 
   @override
-  String get seasonEyebrow => 'شهر بشهر';
+  String get seasonEyebrow => 'شهراً بشهر';
 
   @override
   String get seasonSubtitle =>
-      'شو تزرع وكيف تعتني بحديقتك على مدار السنة، حسب مناخنا المحلي.';
+      'ماذا تزرع وكيف تعتني بحديقتك على مدار العام، بحسب مناخنا المحلي.';
 
   @override
-  String get seasonThisMonth => 'هالشهر';
+  String get seasonThisMonth => 'هذا الشهر';
 
   @override
-  String get seasonPlant => 'ازرع هلأ';
+  String get seasonPlant => 'ازرع الآن';
 
   @override
   String get seasonCare => 'نصيحة عناية';
@@ -1493,20 +1493,20 @@ class AppLocalizationsAr extends AppLocalizations {
   String get homeNotifications => 'الإشعارات';
 
   @override
-  String get doctorAnalyzeRequest => 'حلّل هالنبتة وافحص صحتها لو سمحت.';
+  String get doctorAnalyzeRequest => 'يرجى تحليل هذه النبتة وفحص صحتها.';
 
   @override
   String get doctorReportTitle => 'فحص صحة النبتة';
 
   @override
   String get doctorNotPlant =>
-      'ما قدرت أتعرف على نبتة بالصورة بشكل أكيد. ارفع صورة واضحة للنبتة أو أوراقها.';
+      'تعذّر التعرف على نبتة في الصورة بشكل مؤكد. ارفع صورة واضحة للنبتة أو لأوراقها.';
 
   @override
-  String get doctorHealthy => 'النبتة شكلها بصحة جيدة.';
+  String get doctorHealthy => 'تبدو النبتة بصحة جيدة.';
 
   @override
-  String get doctorUnhealthy => 'ممكن النبتة يكون فيها مشكلة صحية.';
+  String get doctorUnhealthy => 'قد تعاني النبتة من مشكلة صحية.';
 
   @override
   String doctorConfidence(String value) {
@@ -1517,11 +1517,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get doctorPossible => 'مشاكل محتملة';
 
   @override
-  String get doctorNoDisease => 'ما تم تحديد مرض معين.';
+  String get doctorNoDisease => 'لم يتم تحديد مرض معيّن.';
 
   @override
   String get doctorNoDetails =>
-      'تم تحليل الصورة بس ما كان في تفاصيل كافية لتقييم محدد.';
+      'تم تحليل الصورة، لكن التفاصيل لم تكن كافية لتقييم محدد.';
 
   @override
   String get doctorBiological => 'علاج طبيعي';
@@ -1537,14 +1537,14 @@ class AppLocalizationsAr extends AppLocalizations {
       'هذا تقدير من الذكاء الاصطناعي وليس تشخيصاً نهائياً. افحص النبتة وظروفها قبل العلاج.';
 
   @override
-  String get doctorSaveToPlant => 'احفظ بنبتتي';
+  String get doctorSaveToPlant => 'احفظ في سجل نبتتي';
 
   @override
-  String get doctorChoosePlant => 'أي نبتة هاي؟';
+  String get doctorChoosePlant => 'ما هي هذه النبتة؟';
 
   @override
   String doctorSaved(String name) {
-    return 'تم الحفظ بسجل $name';
+    return 'تم الحفظ في سجل $name';
   }
 
   @override
@@ -1554,33 +1554,34 @@ class AppLocalizationsAr extends AppLocalizations {
   String get doctorView => 'عرض';
 
   @override
-  String get doctorErrPick => 'ما قدرنا نفتح الصورة. جرّب مرة ثانية.';
+  String get doctorErrPick => 'تعذّر فتح الصورة. يرجى المحاولة مرة أخرى.';
 
   @override
-  String get doctorErrNoImage => 'اختر صورة أول.';
+  String get doctorErrNoImage => 'اختر صورة أولاً.';
 
   @override
   String get doctorErrFormat =>
-      'نوع الصورة مش مدعوم. استخدم JPG أو PNG أو WEBP.';
+      'نوع الصورة غير مدعوم. استخدم JPG أو PNG أو WEBP.';
 
   @override
   String get doctorErrConnect =>
-      'ما قدرنا نوصل لخدمة طبيب النباتات. تأكد إن السيرفر شغال.';
+      'تعذّر الاتصال بخدمة طبيب النباتات. يرجى المحاولة لاحقاً.';
 
   @override
-  String get doctorErrTimeout => 'الطلب أخذ وقت طويل. جرّب مرة ثانية.';
+  String get doctorErrTimeout =>
+      'استغرق الطلب وقتاً طويلاً. يرجى المحاولة مرة أخرى.';
 
   @override
-  String get doctorErrUnexpected => 'الخدمة رجّعت رد غير متوقع.';
+  String get doctorErrUnexpected => 'أعادت الخدمة رداً غير متوقع.';
 
   @override
-  String get doctorErrEmpty => 'المساعد ما رد. جرّب مرة ثانية.';
+  String get doctorErrEmpty => 'لم يصل رد من المساعد. يرجى المحاولة مرة أخرى.';
 
   @override
-  String get doctorErrServer => 'الخدمة رجّعت خطأ.';
+  String get doctorErrServer => 'حدث خطأ في الخدمة.';
 
   @override
-  String get doctorErrUnknown => 'عذراً، صار خطأ.';
+  String get doctorErrUnknown => 'عذراً، حدث خطأ.';
 
   @override
   String get specAgronomist => 'مهندس زراعي';
@@ -1595,22 +1596,22 @@ class AppLocalizationsAr extends AppLocalizations {
   String get specIrrigation => 'فني ري';
 
   @override
-  String get specGardener => 'جنايني وفني أشجار';
+  String get specGardener => 'بستاني وفني أشجار';
 
   @override
-  String get expertsTitle => 'المهندسين';
+  String get expertsTitle => 'المهندسون';
 
   @override
   String get expertsEyebrow => 'استشر المهندس';
 
   @override
-  String get expertsSubtitle => 'احكِ مع مهندس زراعي أو احجز زيارة.';
+  String get expertsSubtitle => 'تحدّث مع مهندس زراعي أو احجز زيارة.';
 
   @override
   String get expertsAll => 'الكل';
 
   @override
-  String get expertsEmpty => 'ما في مهندسين لسا.';
+  String get expertsEmpty => 'لا يوجد مهندسون بعد.';
 
   @override
   String expertYears(int count) {
@@ -1633,7 +1634,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get expertChat => 'ابدأ محادثة';
 
   @override
-  String get expertContinueChat => 'كمّل المحادثة';
+  String get expertContinueChat => 'متابعة المحادثة';
 
   @override
   String expertReviews(int count) {
@@ -1641,16 +1642,17 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get expertsHomeTitle => 'بدك مهندس؟';
+  String get expertsHomeTitle => 'هل تحتاج إلى مهندس؟';
 
   @override
-  String get expertsHomeBody => 'احكِ مع مهندسنا الزراعي عن أي مشكلة بنباتاتك.';
+  String get expertsHomeBody =>
+      'تحدّث مع مهندسنا الزراعي عن أي مشكلة في نباتاتك.';
 
   @override
   String get expertsSeeAll => 'تواصل مع المهندس';
 
   @override
-  String get expertSuggested => 'المهندس بقدر يساعدك بهاد';
+  String get expertSuggested => 'يمكن للمهندس مساعدتك في ذلك';
 
   @override
   String get chatsTitle => 'الرسائل';
@@ -1659,7 +1661,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get chatsEyebrow => 'المحادثات';
 
   @override
-  String get chatsEmptyTitle => 'ما في محادثات لسا';
+  String get chatsEmptyTitle => 'لا توجد محادثات بعد';
 
   @override
   String get chatsEmptyBody => 'ابدأ محادثة من صفحة المهندس.';
@@ -1677,16 +1679,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get chatYou => 'أنت';
 
   @override
-  String get chatStart => 'سلّم واحكِ شو مشكلة نبتتك.';
+  String get chatStart => 'ابدأ بوصف مشكلة نبتتك.';
 
   @override
-  String get chatAskAi => 'اطلب مسودة من الذكاء';
+  String get chatAskAi => 'اقترح رداً بالذكاء الاصطناعي';
 
   @override
-  String get chatDrafting => 'عم نكتب مسودة...';
+  String get chatDrafting => 'جارٍ كتابة المسودة...';
 
   @override
-  String get chatNoThread => 'هالمحادثة مش موجودة.';
+  String get chatNoThread => 'هذه المحادثة غير موجودة.';
 
   @override
   String get expertDashTitle => 'لوحة المهندس';
@@ -1701,7 +1703,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get expertDashAvailableSub =>
-      'طفّيها لما تكون مشغول، واليوزرز رح يشوفوك مشغول.';
+      'أوقفها عندما تكون مشغولاً، وسيظهر للمستخدمين أنك مشغول.';
 
   @override
   String get expertDashUnread => 'غير مقروءة';
@@ -1740,10 +1742,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get adminOrders => 'الطلبات';
 
   @override
-  String get adminCustomers => 'الزبائن';
+  String get adminCustomers => 'العملاء';
 
   @override
-  String get adminExperts => 'المهندسين';
+  String get adminExperts => 'المهندسون';
 
   @override
   String get adminMessages => 'الرسائل';
@@ -1777,7 +1779,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String adminLowStockItem(String name, int count) {
-    return '$name: باقي $count بس';
+    return '$name: متبقٍ $count فقط';
   }
 
   @override
@@ -1791,7 +1793,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String adminDeleteConfirm(String name) {
-    return 'حذف $name؟ ما بتقدر ترجعه.';
+    return 'هل تريد حذف $name؟ لا يمكن التراجع عن ذلك.';
   }
 
   @override
@@ -1801,7 +1803,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get adminProductNursery => 'المشتل / الماركة';
 
   @override
-  String get adminProductPrice => 'السعر (\$)';
+  String get adminProductPrice => 'السعر (₪)';
 
   @override
   String get adminProductStock => 'المخزون';
@@ -1822,7 +1824,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get adminDeleted => 'تم الحذف';
 
   @override
-  String get adminInvalidProduct => 'أدخل اسم وسعر وعدد بالمخزون';
+  String get adminInvalidProduct => 'أدخل الاسم والسعر والكمية المتوفرة';
 
   @override
   String adminStockLabel(int count) {
@@ -1830,10 +1832,10 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get adminSearchProducts => 'ابحث بالمنتجات';
+  String get adminSearchProducts => 'ابحث في المنتجات';
 
   @override
-  String get adminOrderCustomer => 'الزبون';
+  String get adminOrderCustomer => 'العميل';
 
   @override
   String get adminSetStatus => 'تغيير الحالة';
@@ -1851,11 +1853,11 @@ class AppLocalizationsAr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count طلب',
+      other: '$count طلباً',
       few: '$count طلبات',
-      two: 'طلبين',
+      two: 'طلبان',
       one: 'طلب واحد',
-      zero: 'ما في طلبات',
+      zero: 'لا توجد طلبات',
     );
     return '$_temp0';
   }
@@ -1864,13 +1866,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get adminActive => 'فعّال';
 
   @override
-  String get adminBlocked => 'موقوف';
+  String get adminBlocked => 'محظور';
 
   @override
-  String get adminBlock => 'إيقاف';
+  String get adminBlock => 'حظر';
 
   @override
-  String get adminUnblock => 'تفعيل';
+  String get adminUnblock => 'إلغاء الحظر';
 
   @override
   String get adminApprove => 'موافقة';
@@ -1885,11 +1887,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get adminPending => 'بانتظار الموافقة';
 
   @override
-  String get adminMessageExpert => 'راسل';
+  String get adminMessageExpert => 'مراسلة';
 
   @override
   String adminLoginAs(String password) {
-    return 'المهندس بيدخل بكلمة السر $password';
+    return 'كلمة مرور المهندس: $password';
   }
 
   @override
@@ -1909,7 +1911,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get adminOpenStore => 'افتح تطبيق الزبون';
+  String get adminOpenStore => 'فتح تطبيق العميل';
 
   @override
   String get aiAskTitle => 'أسئلة عن نباتاتك';
@@ -1919,7 +1921,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get aiAskIntro =>
-      'اسأل عن نباتاتك. الجواب بياخذ بعين الاعتبار حديقتك وسلتك والصفحة اللي إنت فيها.';
+      'اسأل عن نباتاتك. تأخذ الإجابة بعين الاعتبار حديقتك وسلتك والصفحة التي تتصفحها.';
 
   @override
   String get aiAskHint => 'اسأل عن نباتاتك...';
@@ -1928,27 +1930,27 @@ class AppLocalizationsAr extends AppLocalizations {
   String get aiAskButton => 'اسأل';
 
   @override
-  String get aiThinking => 'عم نكتب الجواب...';
+  String get aiThinking => 'جارٍ كتابة الإجابة...';
 
   @override
-  String get aiQuickToday => 'شو لازم أعمل اليوم؟';
+  String get aiQuickToday => 'ماذا عليّ أن أفعل اليوم؟';
 
   @override
-  String get aiQuickWhich => 'أي نبتة بتناسب بيتي؟';
+  String get aiQuickWhich => 'أي نبتة تناسب منزلي؟';
 
   @override
-  String get aiQuickYellow => 'ليش أوراق نبتتي عم تصفر؟';
+  String get aiQuickYellow => 'لماذا تصفرّ أوراق نبتتي؟';
 
   @override
-  String get aiQuickGift => 'اقترحلي نبتة هدية';
+  String get aiQuickGift => 'اقترح عليّ نبتة كهدية';
 
   @override
   String get aiErrorOffline =>
-      'المساعد مش متصل هلأ. تأكد إن سيرفر سمارت بلانت شغال، أو احكِ مع المهندس.';
+      'المساعد غير متاح حالياً. يرجى المحاولة لاحقاً أو التواصل مع المهندس.';
 
   @override
   String aiTalkToExpert(String name) {
-    return 'احكِ مع $name';
+    return 'تحدّث مع $name';
   }
 
   @override
@@ -1958,10 +1960,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get expertNewChat => 'رسالة جديدة';
 
   @override
-  String get expertChooseRecipient => 'لمين بدك تبعت رسالة؟';
+  String get expertChooseRecipient => 'إلى من تريد إرسال الرسالة؟';
 
   @override
-  String get expertCustomers => 'الزبائن';
+  String get expertCustomers => 'العملاء';
 
   @override
   String get chatStartExpert => 'اكتب أول رسالة.';
@@ -1970,10 +1972,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get mapWarehouse => 'مستودع سمارت بلانت';
 
   @override
-  String get mapCustomer => 'الزبون';
+  String get mapCustomer => 'العميل';
 
   @override
-  String get mapCourier => 'المندوب';
+  String get mapCourier => 'مندوب التوصيل';
 
   @override
   String get mapAttribution => '© OpenStreetMap';
@@ -1983,11 +1985,11 @@ class AppLocalizationsAr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count دقيقة وبيوصل',
-      few: '$count دقائق وبيوصل',
-      two: 'دقيقتين وبيوصل',
-      one: 'دقيقة وبيوصل',
-      zero: 'واصل هلأ',
+      other: 'يصل خلال $count دقيقة',
+      few: 'يصل خلال $count دقائق',
+      two: 'يصل خلال دقيقتين',
+      one: 'يصل خلال دقيقة',
+      zero: 'يصل الآن',
     );
     return '$_temp0';
   }
@@ -2007,21 +2009,21 @@ class AppLocalizationsAr extends AppLocalizations {
   String get trackCourier => 'مندوب التوصيل';
 
   @override
-  String get trackWaiting => 'عم نجهّز طلبك، ورح نحدد مندوب توصيل قريباً.';
+  String get trackWaiting => 'جارٍ تجهيز طلبك، وسيتم تعيين مندوب توصيل قريباً.';
 
   @override
   String trackAssigned(String name) {
-    return '$name رح يستلم طلبك من المستودع.';
+    return 'سيستلم $name طلبك من المستودع.';
   }
 
   @override
   String trackOnTheWay(String name) {
-    return '$name بالطريق لعندك.';
+    return '$name في الطريق إليك.';
   }
 
   @override
   String trackArrived(String name) {
-    return '$name وصل.';
+    return 'وصل $name.';
   }
 
   @override
@@ -2048,13 +2050,13 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get courierOnShiftSub =>
-      'طفّيها لما تخلّص، والإدارة ما رح تعطيك طلبات جديدة.';
+      'أوقفها عند انتهاء دوامك، ولن تُسند إليك الإدارة طلبات جديدة.';
 
   @override
   String get courierToPickUp => 'للاستلام';
 
   @override
-  String get courierOnRoad => 'بالطريق';
+  String get courierOnRoad => 'قيد التوصيل';
 
   @override
   String get courierDeliveredToday => 'تم توصيلها';
@@ -2064,17 +2066,17 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get courierNoDeliveries =>
-      'ما في توصيلات هلأ. الطلبات الجديدة من الإدارة رح تظهر هون.';
+      'لا توجد توصيلات حالياً. ستظهر هنا الطلبات الجديدة من الإدارة.';
 
   @override
-  String get courierPickUp => 'استلمت من المستودع';
+  String get courierPickUp => 'تم الاستلام من المستودع';
 
   @override
-  String get courierDeliver => 'سلّمت للزبون';
+  String get courierDeliver => 'تم التسليم للعميل';
 
   @override
   String courierPickedUp(String id) {
-    return 'الطلب $id صار بالطريق';
+    return 'الطلب $id قيد التوصيل';
   }
 
   @override
@@ -2084,7 +2086,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String courierCollect(String amount) {
-    return 'حصّل $amount كاش';
+    return 'تحصيل $amount نقداً';
   }
 
   @override
@@ -2098,7 +2100,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get courierHistory => 'المسلّمة';
+  String get courierHistory => 'المسلَّمة';
 
   @override
   String get courierRoute => 'المسار';
@@ -2120,7 +2122,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String adminAssignTo(String name) {
-    return 'إعطاء لـ $name';
+    return 'إسناد إلى $name';
   }
 
   @override
@@ -2133,7 +2135,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String adminAssigned(String id, String name) {
-    return 'الطلب $id صار مع $name';
+    return 'تم إسناد الطلب $id إلى $name';
   }
 
   @override
@@ -2149,30 +2151,30 @@ class AppLocalizationsAr extends AppLocalizations {
       locale: localeName,
       other: '$count توصيلة حالياً',
       few: '$count توصيلات حالياً',
-      two: 'توصيلتين حالياً',
-      one: 'توصيلة وحدة حالياً',
-      zero: 'ما في توصيلات حالياً',
+      two: 'توصيلتان حالياً',
+      one: 'توصيلة واحدة حالياً',
+      zero: 'لا توجد توصيلات حالياً',
     );
     return '$_temp0';
   }
 
   @override
   String adminCourierPassword(String password) {
-    return 'المندوبين بيدخلوا بكلمة السر $password';
+    return 'كلمة مرور مندوبي التوصيل: $password';
   }
 
   @override
   String get adminPendingProducts => 'منتجات بانتظار الموافقة';
 
   @override
-  String get adminNoPendingProducts => 'ما في منتجات بانتظار الموافقة.';
+  String get adminNoPendingProducts => 'لا توجد منتجات بانتظار الموافقة.';
 
   @override
   String get adminReject => 'رفض';
 
   @override
   String adminCompanyPassword(String password) {
-    return 'الشركات بتدخل بكلمة السر $password';
+    return 'كلمة مرور الشركات: $password';
   }
 
   @override
@@ -2180,11 +2182,11 @@ class AppLocalizationsAr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count منتج',
+      other: '$count منتجاً',
       few: '$count منتجات',
-      two: 'منتجين',
+      two: 'منتجان',
       one: 'منتج واحد',
-      zero: 'ما في منتجات',
+      zero: 'لا توجد منتجات',
     );
     return '$_temp0';
   }
@@ -2196,7 +2198,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String adminSignedInAs(String name) {
-    return 'داخل باسم $name';
+    return 'مسجّل الدخول باسم $name';
   }
 
   @override
@@ -2209,7 +2211,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get vendorPending =>
-      'شركتك بانتظار موافقة سمارت بلانت. بتقدر تضيف منتجات بعد ما يوافق الأدمن.';
+      'شركتك بانتظار موافقة سمارت بلانت. يمكنك إضافة المنتجات بعد موافقة الإدارة.';
 
   @override
   String get vendorProducts => 'منتجاتنا';
@@ -2233,20 +2235,20 @@ class AppLocalizationsAr extends AppLocalizations {
   String get vendorOrders => 'طلبات فيها منتجاتنا';
 
   @override
-  String get vendorNoOrders => 'ما في طلبات لسا.';
+  String get vendorNoOrders => 'لا توجد طلبات بعد.';
 
   @override
-  String get vendorNoProducts => 'أضف أول منتج، وبيصير معروض بعد الموافقة.';
+  String get vendorNoProducts => 'أضف منتجك الأول، وسيُعرض بعد الموافقة.';
 
   @override
-  String get vendorAdded => 'انبعت لسمارت بلانت للموافقة';
+  String get vendorAdded => 'تم الإرسال إلى سمارت بلانت للموافقة';
 
   @override
-  String get vendorSellTitle => 'بيع على سمارت بلانت';
+  String get vendorSellTitle => 'البيع على سمارت بلانت';
 
   @override
   String get vendorSellBody =>
-      'مشاتل ومصانع فخار وموردين: اعرضوا منتجاتكم بمتجر سمارت بلانت.';
+      'المشاتل ومصانع الفخار والموردون: اعرضوا منتجاتكم في متجر سمارت بلانت.';
 
   @override
   String get vendorRegister => 'سجّل شركتك';
@@ -2258,7 +2260,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get vendorContact => 'الشخص المسؤول';
 
   @override
-  String get vendorEmail => 'إيميل الشركة';
+  String get vendorEmail => 'البريد الإلكتروني للشركة';
 
   @override
   String get vendorCity => 'المدينة';
@@ -2271,20 +2273,20 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String vendorRequestSent(String email, String password) {
-    return 'انبعت الطلب. ادخل بـ $email وكلمة السر $password لتتابع.';
+    return 'تم إرسال الطلب. سجّل الدخول بـ $email وكلمة المرور $password للمتابعة.';
   }
 
   @override
-  String get vendorEmailTaken => 'هالإيميل مسجّل من قبل';
+  String get vendorEmailTaken => 'هذا البريد الإلكتروني مسجّل مسبقاً';
 
   @override
-  String get vendorFillAll => 'عبّي كل الحقول بإيميل صحيح';
+  String get vendorFillAll => 'يرجى تعبئة جميع الحقول ببريد إلكتروني صحيح';
 
   @override
-  String get vendorJoinLink => 'إنت شركة؟ بيع على سمارت بلانت';
+  String get vendorJoinLink => 'هل أنت شركة؟ بِع على سمارت بلانت';
 
   @override
-  String get addressPickOnMap => 'اضغط عالخريطة لتحدد الموقع بالضبط';
+  String get addressPickOnMap => 'اضغط على الخريطة لتحديد الموقع بدقة';
 
   @override
   String get addressPinSet => 'تم تحديد الموقع';
@@ -2296,16 +2298,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get reviewComment => 'رأيك';
 
   @override
-  String get reviewCommentHint => 'شو عجبك وشو ما عجبك...';
+  String get reviewCommentHint => 'ما الذي أعجبك وما الذي لم يعجبك...';
 
   @override
   String get reviewSubmit => 'نشر التقييم';
 
   @override
-  String get reviewNeedText => 'اكتب كم كلمة أول';
+  String get reviewNeedText => 'اكتب بضع كلمات أولاً';
 
   @override
-  String get reviewThanks => 'شكراً، تقييمك انضاف';
+  String get reviewThanks => 'شكراً لك، تمت إضافة تقييمك';
 
   @override
   String get reviewWrite => 'اكتب تقييم';
@@ -2316,10 +2318,10 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get reviewsNone => 'ما في تقييمات لسا.';
+  String get reviewsNone => 'لا توجد تقييمات بعد.';
 
   @override
-  String get reviewOnlyBuyers => 'بس اللي استلم المنتج بقدر يقيّمه.';
+  String get reviewOnlyBuyers => 'يمكن تقييم المنتج بعد استلامه فقط.';
 
   @override
   String get rateExpert => 'قيّم';
@@ -2330,7 +2332,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get briefButton => 'ملخص الزبون';
+  String get briefButton => 'ملخص العميل';
 
   @override
   String briefTitle(String name) {
@@ -2338,14 +2340,14 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get briefLoading => 'عم نقرأ المحادثة وسجل النباتات...';
+  String get briefLoading => 'جارٍ قراءة المحادثة وسجل النباتات...';
 
   @override
   String get aiServerDown =>
-      'ما قدرنا نوصل لسيرفر سمارت بلانت. تأكد إنه شغال وجرّب مرة ثانية.';
+      'تعذّر الاتصال بخادم سمارت بلانت. يرجى المحاولة مرة أخرى.';
 
   @override
-  String get chatSendPhoto => 'ابعت صورة';
+  String get chatSendPhoto => 'إرسال صورة';
 
   @override
   String get chatPhoto => 'صورة';
@@ -2358,7 +2360,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String visitSubtitle(String name) {
-    return '$name رح يجي يشوف نباتاتك بالمكان.';
+    return 'سيزور $name موقعك لمعاينة نباتاتك.';
   }
 
   @override
@@ -2368,31 +2370,31 @@ class AppLocalizationsAr extends AppLocalizations {
   String get visitTime => 'الوقت';
 
   @override
-  String get visitWhere => 'وين';
+  String get visitWhere => 'العنوان';
 
   @override
-  String get visitNote => 'شو بدك يشوف؟';
+  String get visitNote => 'ما الذي تريد أن يعاينه؟';
 
   @override
-  String get visitNoteHint => 'مثلاً: أوراق الليمونة عم تتلفلف';
+  String get visitNoteHint => 'مثال: أوراق الليمون تلتف';
 
   @override
   String get visitSubmit => 'إرسال طلب الحجز';
 
   @override
-  String get visitPickAll => 'اختار وقت وعنوان';
+  String get visitPickAll => 'اختر الوقت والعنوان';
 
   @override
-  String get visitSent => 'انبعت الطلب. رح تشوف الرد بزياراتي.';
+  String get visitSent => 'تم إرسال الطلب. ستجد الرد في «زياراتي».';
 
   @override
   String get visitsTitle => 'زياراتي';
 
   @override
-  String get visitsSub => 'زيارات المهندس اللي حجزتها';
+  String get visitsSub => 'زيارات المهندس التي حجزتها';
 
   @override
-  String get visitsEmpty => 'ما في زيارات لسا.';
+  String get visitsEmpty => 'لا توجد زيارات بعد.';
 
   @override
   String get visitRequests => 'طلبات الزيارة';
@@ -2425,10 +2427,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get vendorDescription => 'الوصف';
 
   @override
-  String get vendorDraft => 'اكتبلي إياه';
+  String get vendorDraft => 'اكتب الوصف تلقائياً';
 
   @override
-  String get vendorNameFirst => 'اكتب اسم المنتج أول';
+  String get vendorNameFirst => 'اكتب اسم المنتج أولاً';
 
   @override
   String get statementTitle => 'كشف الحساب';
@@ -2448,11 +2450,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get statementNet => 'صافي الشركة';
 
   @override
-  String get statementEmpty => 'ما في مبيعات مسلّمة لسا.';
+  String get statementEmpty => 'لا توجد مبيعات مسلّمة بعد.';
 
   @override
   String statementPending(String amount) {
-    return '$amount بطلبات لسا ما انسلّمت';
+    return '$amount في طلبات لم تُسلَّم بعد';
   }
 
   @override
@@ -2461,20 +2463,20 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get couponHint => 'كود الخصم';
+  String get couponHint => 'رمز الخصم';
 
   @override
   String get couponApply => 'تطبيق';
 
   @override
-  String get couponRemove => 'إزالة الكود';
+  String get couponRemove => 'إزالة الرمز';
 
   @override
-  String get couponInvalid => 'الكود مش صحيح';
+  String get couponInvalid => 'الرمز غير صحيح';
 
   @override
   String couponMin(String amount) {
-    return 'هالكود بحتاج طلب فوق $amount';
+    return 'يتطلب هذا الرمز طلباً بقيمة تزيد على $amount';
   }
 
   @override
@@ -2484,7 +2486,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String couponApplied(String code) {
-    return 'انضاف الكود $code لسلتك';
+    return 'تمت إضافة الرمز $code إلى سلتك';
   }
 
   @override
@@ -2494,11 +2496,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get offersTitle => 'العروض';
 
   @override
-  String get offersSubtitle => 'أكواد الخصم الحالية. أضفها لسلتك قبل الدفع.';
+  String get offersSubtitle => 'رموز الخصم الحالية. أضفها إلى سلتك قبل الدفع.';
 
   @override
   String offerUntil(String date) {
-    return 'لغاية $date';
+    return 'حتى $date';
   }
 
   @override
@@ -2510,18 +2512,18 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get planTitle => 'خطة هالأسبوع';
+  String get planTitle => 'خطة هذا الأسبوع';
 
   @override
   String get planEmpty =>
-      'خذ خطة يوم بيوم لهالنبتة حسب موعد سقايتها وضوئها وملاحظاتك.';
+      'احصل على خطة يومية لهذه النبتة بحسب موعد ريّها وضوئها وملاحظاتك.';
 
   @override
-  String get planMake => 'جهّز خطة الأسبوع';
+  String get planMake => 'إعداد خطة الأسبوع';
 
   @override
-  String get planRefresh => 'جهّزها من جديد';
+  String get planRefresh => 'إعادة الإعداد';
 
   @override
-  String get planLoading => 'عم نجهّز الخطة...';
+  String get planLoading => 'جارٍ إعداد الخطة...';
 }

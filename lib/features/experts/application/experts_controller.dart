@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/models/localized_text.dart';
+import '../../../core/api/api_client.dart';
+import '../../../core/session/session_provider.dart';
 
 /// What kind of help an expert gives.
 enum ExpertSpecialty {
@@ -115,7 +117,26 @@ class Expert {
     required this.services,
     this.available = true,
     this.approved = true,
+    this.photo,
+    this.workDays = const [1, 2, 3, 4, 6, 7],
+    this.workSlots = const [
+      '09:00 – 11:00',
+      '11:00 – 13:00',
+      '13:00 – 15:00',
+      '15:00 – 17:00',
+    ],
   });
+
+  /// Weekdays the engineer works ([DateTime.weekday]: 1 Monday ... 7 Sunday).
+  final List<int> workDays;
+
+  /// Two-hour windows the engineer takes visits in, earliest first.
+  final List<String> workSlots;
+
+  bool worksOn(DateTime day) => workDays.contains(day.weekday);
+
+  /// Profile photo ('/uploads/...'), set by the engineer.
+  final String? photo;
 
   final String id;
   final LocalizedText name;
@@ -143,7 +164,14 @@ class Expert {
     return parts.take(2).map((p) => p.substring(0, 1)).join();
   }
 
-  Expert copyWith({bool? available, bool? approved}) => Expert(
+  Expert copyWith({
+    bool? available,
+    bool? approved,
+    List<int>? workDays,
+    List<String>? workSlots,
+  }) =>
+      Expert(
+        photo: photo,
         id: id,
         name: name,
         email: email,
@@ -156,6 +184,8 @@ class Expert {
         services: services,
         available: available ?? this.available,
         approved: approved ?? this.approved,
+        workDays: workDays ?? this.workDays,
+        workSlots: workSlots ?? this.workSlots,
       );
 }
 
@@ -163,9 +193,94 @@ class Expert {
 const String kExpertDemoPassword = 'Engineer@123';
 
 class ExpertsController extends Notifier<List<Expert>> {
-  // TODO(data layer): GET /experts.
+  /// True once the engineers came from the server (/experts).
+  bool fromServer = false;
+
+  /// The app's id ('e1') -> users.id on the server.
+  final Map<String, String> _serverIds = {};
+
+  String? serverIdOf(String appId) => _serverIds[appId];
+
+  /// App id for a server engineer: the built-in id when the email matches
+  /// (so signing in as the engineer keeps working), else 'e<server id>'.
+  String appIdFor(String serverId) {
+    for (final e in _serverIds.entries) {
+      if (e.value == serverId) return e.key;
+    }
+    return 'e$serverId';
+  }
+
   @override
-  List<Expert> build() => kSeedExperts;
+  List<Expert> build() {
+    ref.listen<Session>(sessionProvider, (prev, next) {
+      if (prev?.token != next.token) load();
+    });
+    Future.microtask(load);
+    return kSeedExperts;
+  }
+
+  Future<void>? _loading;
+
+  /// Waits for the engineer list, so chats, visits and reviews can match
+  /// server ids to the app's ids. Loads it once if it isn't there yet.
+  Future<void> ready() => fromServer ? Future.value() : (_loading ??= load());
+
+  Future<void> load() async {
+    try {
+      final rows = await apiSend('GET', '/experts',
+          token: ref.read(sessionProvider).token) as List;
+      final list = <Expert>[];
+      for (final j in rows.cast<Map<String, dynamic>>()) {
+        final email = j['email'] as String;
+        final seeded = kSeedExperts.where((e) => e.email == email);
+        final appId = seeded.isEmpty ? 'e${j['id']}' : seeded.first.id;
+        _serverIds[appId] = j['id'] as String;
+        LocalizedText text(Object? m) => LocalizedText(
+              en: (m as Map)['en'] as String,
+              ar: m['ar'] as String,
+            );
+        list.add(Expert(
+          id: appId,
+          name: text(j['name']),
+          email: email,
+          specialty: ExpertSpecialty.values
+                  .where((s) => s.name == j['specialty'])
+                  .firstOrNull ??
+              ExpertSpecialty.agronomist,
+          city: text(j['city']),
+          yearsExperience: (j['yearsExperience'] as num).toInt(),
+          rating: (j['rating'] as num).toDouble(),
+          reviewCount: (j['reviewCount'] as num).toInt(),
+          bio: text(j['bio']),
+          services: [for (final s in j['services'] as List) text(s)],
+          available: j['available'] as bool,
+          approved: j['approved'] as bool,
+          photo: j['photo'] as String?,
+          workDays: [
+            for (final d in (j['workDays'] as List? ?? const []))
+              (d as num).toInt(),
+          ],
+          workSlots: (j['workSlots'] as List? ?? const []).cast<String>(),
+        ));
+      }
+      fromServer = true;
+      state = list;
+    } on ApiException catch (e) {
+      debugPrint('Engineers: using built-in list (${e.code}).');
+    }
+  }
+
+  Future<void> _patch(String id, Map<String, dynamic> body) async {
+    final sid = _serverIds[id];
+    final token = ref.read(sessionProvider).token;
+    if (!fromServer || sid == null || token == null) return;
+    try {
+      await apiSend('PATCH', '/experts/$sid', token: token, body: body);
+    } on ApiException catch (e) {
+      debugPrint('Engineers: not saved (${e.code}), reloading.');
+      await load();
+    }
+  }
 
   Expert? byId(String id) {
     for (final e in state) {
@@ -187,11 +302,68 @@ class ExpertsController extends Notifier<List<Expert>> {
           if (e.id == id) change(e) else e,
       ];
 
-  void setAvailable(String id, bool value) =>
-      _update(id, (e) => e.copyWith(available: value));
+  void setAvailable(String id, bool value) {
+    _update(id, (e) => e.copyWith(available: value));
+    _patch(id, {'available': value});
+  }
 
-  void setApproved(String id, bool value) =>
-      _update(id, (e) => e.copyWith(approved: value));
+  /// The signed-in engineer saves their working hours (PUT /experts/me/hours).
+  /// Returns the server's error code, or null when saved.
+  Future<String?> saveMyHours(
+      String id, List<int> days, List<String> slots) async {
+    final token = ref.read(sessionProvider).token;
+    if (token == null) return 'unauthorized';
+    try {
+      final r = await apiSend('PUT', '/experts/me/hours',
+          token: token, body: {'days': days, 'slots': slots}) as Map;
+      _update(
+        id,
+        (e) => e.copyWith(
+          workDays: [for (final d in r['workDays'] as List) (d as num).toInt()],
+          workSlots: (r['workSlots'] as List).cast<String>(),
+        ),
+      );
+      return null;
+    } on ApiException catch (e) {
+      return e.code;
+    }
+  }
+
+  void setApproved(String id, bool value) {
+    _update(id, (e) => e.copyWith(approved: value));
+    _patch(id, {'approved': value});
+  }
+
+  /// The signed-in engineer saves their page (PATCH /experts/me). Returns
+  /// the server's error code, or null when saved.
+  Future<String?> saveMyProfile({
+    required String name,
+    required ExpertSpecialty specialty,
+    required String city,
+    required int yearsExperience,
+    required String bio,
+    required List<String> services,
+    String? photoUrl,
+    bool photoChanged = false,
+  }) async {
+    final token = ref.read(sessionProvider).token;
+    if (token == null) return 'unauthorized';
+    try {
+      await apiSend('PATCH', '/experts/me', token: token, body: {
+        'name': name,
+        'specialty': specialty.name,
+        'city': city,
+        'yearsExperience': yearsExperience,
+        'bio': bio,
+        'services': services,
+        if (photoChanged) 'photoUrl': photoUrl,
+      });
+      await load();
+      return null;
+    } on ApiException catch (e) {
+      return e.code;
+    }
+  }
 
   void add(Expert expert) => state = [...state, expert];
 

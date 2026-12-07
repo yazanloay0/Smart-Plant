@@ -68,10 +68,13 @@ Future<void> showReviewSheet(
   BuildContext context, {
   required String title,
   required void Function(int stars, String text) onSubmit,
+  int initialStars = 5,
+  String initialText = '',
+  String? submitLabel,
 }) async {
   final l10n = AppLocalizations.of(context)!;
-  final text = TextEditingController();
-  var stars = 5;
+  final text = TextEditingController(text: initialText);
+  var stars = initialStars;
 
   final ok = await showModalBottomSheet<bool>(
     context: context,
@@ -120,7 +123,7 @@ Future<void> showReviewSheet(
             const SizedBox(height: 16),
             SpInkButton(
               key: const Key('review-submit'),
-              label: l10n.reviewSubmit,
+              label: submitLabel ?? l10n.reviewSubmit,
               expand: true,
               onPressed: () {
                 if (text.text.trim().isEmpty) {
@@ -136,7 +139,9 @@ Future<void> showReviewSheet(
     ),
   );
   if (ok == true) onSubmit(stars, text.text.trim());
-  text.dispose();
+  // The sheet is still animating closed and its field still listens to
+  // the controller, so dispose it once the animation is over.
+  Future<void>.delayed(const Duration(milliseconds: 500), text.dispose);
 }
 
 /// Customer rates the engineer from the chat.

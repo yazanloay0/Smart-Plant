@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/sp_bottom_nav_bar.dart';
-import '../../../../core/widgets/sp_brand_mark.dart';
 import '../../../../core/widgets/sp_tatreez.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 
@@ -14,12 +12,13 @@ import '../../../profile/profile_screen.dart';
 import '../../../store/presentation/screens/store_screen.dart';
 import '../../../ai_assistant/ai_assistant.dart';
 import '../../application/shell_tab_provider.dart';
+import '../shell_frame.dart';
+import '../top_actions.dart';
 
 class HomeShellScreen extends ConsumerWidget {
   const HomeShellScreen({super.key});
 
-  static const double _webBreakpoint = 800;
-  static const double _sidebarWidth = 264;
+  static const double _webBreakpoint = kShellWideBreakpoint;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -46,9 +45,11 @@ class HomeShellScreen extends ConsumerWidget {
         onOpenAiDoctor: () => tabs.go(ShellTab.doctor),
         onOpenProfile: () => tabs.go(ShellTab.profile),
       ),
-      const AiDoctorScreen(),
-      const MyGardenScreen(),
-      const ProfileScreen(),
+      // These tabs have no header buttons of their own, so they get the
+      // top bar (notifications, orders, cart, profile).
+      const _WithTopBar(child: AiDoctorScreen()),
+      const _WithTopBar(child: MyGardenScreen()),
+      const _WithTopBar(child: ProfileScreen()),
     ];
 
     // The AI assistant is on every tab except the AI doctor (which is a
@@ -87,46 +88,9 @@ class HomeShellScreen extends ConsumerWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SizedBox(
-                  key: const Key('shell-sidebar'),
-                  width: _sidebarWidth,
-                  child: Material(
-                    color: SpPal.card,
-                    child: DecoratedBox(
-                      decoration: const BoxDecoration(
-                        border: BorderDirectional(
-                          end: BorderSide(color: kSpLine),
-                        ),
-                      ),
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.fromLTRB(14, 24, 14, 18),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            const Padding(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: 8,
-                              ),
-                              child: Align(
-                                alignment: AlignmentDirectional.centerStart,
-                                child: SpBrandMark(height: 44),
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-                            const SpTatreezBand.subtle(cell: 2),
-                            const SizedBox(height: 18),
-                            for (var i = 0; i < destinations.length; i++)
-                              _SidebarDestinationTile(
-                                icon: destinations[i].icon,
-                                title: destinations[i].title,
-                                selected: currentIndex == i,
-                                onTap: () => onDestinationTap(i),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
+                ShellSidebar(
+                  selected: currentIndex,
+                  onTap: onDestinationTap,
                 ),
                 Expanded(
                   child: ColoredBox(
@@ -146,79 +110,21 @@ class HomeShellScreen extends ConsumerWidget {
   }
 }
 
-class _SidebarDestinationTile extends StatelessWidget {
-  const _SidebarDestinationTile({
-    required this.icon,
-    required this.title,
-    required this.selected,
-    required this.onTap,
-  });
+class _WithTopBar extends StatelessWidget {
+  const _WithTopBar({required this.child});
 
-  final IconData icon;
-  final String title;
-  final bool selected;
-  final VoidCallback onTap;
+  final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(14),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(14),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            curve: Curves.easeOut,
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            decoration: BoxDecoration(
-              color: selected ? SpPal.green : Colors.transparent,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: selected ? SpPal.ink : Colors.transparent,
-                width: 1.3,
-              ),
-              boxShadow: selected ? spHardShadow(context, 3) : null,
-            ),
-            child: Row(
-              children: [
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  curve: Curves.easeOut,
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    color: selected ? SpPal.card : SpPal.stone,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: kSpLine),
-                  ),
-                  child: Icon(
-                    icon,
-                    size: 18,
-                    color: selected ? SpPal.green : SpPal.ink,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: SpTypography.bodyMd.copyWith(
-                      color: selected ? Colors.white : SpPal.ink,
-                      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+  Widget build(BuildContext context) => Column(
+        children: [
+          const SafeArea(
+            bottom: false,
+            child: SpTopActionsBar(showLanguage: false),
           ),
-        ),
-      ),
-    );
-  }
+          Expanded(child: child),
+        ],
+      );
 }
 
 /// End-aligned floating button, raised by [lift] (to clear the cart bar).

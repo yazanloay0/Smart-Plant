@@ -1,31 +1,39 @@
 import 'dart:math' as math;
-import 'dart:ui' show PointerDeviceKind;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/router/app_router.dart';
+import '../../../../core/session/session_provider.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/sp_language_button.dart';
-import '../../../../l10n/generated/app_localizations.dart';
-import '../../application/onboarding_controller.dart';
-import '../widgets/onboarding_stepper.dart';
 import '../../../../core/widgets/sp_tatreez.dart';
+import '../../../../l10n/generated/app_localizations.dart';
 
 const String _kLogoAsset = 'assets/images/logo_smart_planet.png';
 
 /// Existing photo, used as a fallback if a slide photo is missing.
 const String _kMontyAsset = 'assets/images/monty_deliciosa.jpg';
 
-/// One photo per slide. Put your 3 photos in assets/images/ with these names
-/// (or change the names here). A missing file falls back to the photo above,
-/// so the screen never breaks while you add them one by one.
+/// One photo per slide: the old olive tree, a farmer planting an olive tree
+/// in Beit Ummar, and the olive harvest in Qaffin. A missing file falls
+/// back to the photo above.
 const List<String> _kSlideImages = [
   'assets/images/olive_1.jpg',
-  'assets/images/olive_2.jpg',
-  'assets/images/olive_3.jpg',
+  'assets/images/welcome_2.jpg',
+  'assets/images/welcome_1.jpg',
 ];
+
+/// How long each slide stays before the next one comes in.
+const Duration _kSlideTime = Duration(seconds: 6);
+
+/// Deep olive night used for the shade over the photos.
+const Color _kShade = Color(0xFF0D2416);
+
+/// Warm gold for the highlighted word, readable on the dark photo.
+const Color _kGold = Color(0xFFF2C46D);
 
 class _SlideData {
   const _SlideData({
@@ -57,8 +65,14 @@ List<_SlideData> _buildSlides(AppLocalizations l10n) => [
       ),
     ];
 
+String _t(BuildContext context, String en, String ar) =>
+    Localizations.localeOf(context).languageCode == 'ar' ? ar : en;
+
 // ───────────────────────────── Screen ─────────────────────────────
 
+/// The first page: a full-screen photo that slowly zooms, a frosted card
+/// with the headline, story-style bars that move to the next slide on
+/// their own, and floating cards for what the app does.
 class WelcomeScreen extends ConsumerStatefulWidget {
   const WelcomeScreen({super.key});
 
@@ -66,9 +80,30 @@ class WelcomeScreen extends ConsumerStatefulWidget {
   ConsumerState<WelcomeScreen> createState() => _WelcomeScreenState();
 }
 
-class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
-  final PageController _pageController = PageController();
+class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
+    with TickerProviderStateMixin {
+  int _page = 0;
   bool _precached = false;
+
+  /// Fills the current story bar; moves on when full.
+  late final AnimationController _progress =
+      AnimationController(vsync: this, duration: _kSlideTime)
+        ..addStatusListener((s) {
+          if (s == AnimationStatus.completed) _go(_page + 1);
+        });
+
+  /// Plays the page in once: photo, card, then the rest one after another.
+  late final AnimationController _intro = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _intro.forward();
+    _progress.forward();
+  }
 
   @override
   void didChangeDependencies() {
@@ -82,88 +117,207 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
 
   @override
   void dispose() {
-    _pageController.dispose();
+    _progress.dispose();
+    _intro.dispose();
     super.dispose();
   }
 
-  void _onDotTap(int index) {
-    ref.read(onboardingControllerProvider.notifier).onPageChanged(index);
+  void _go(int index) {
+    if (!mounted) return;
+    setState(() => _page = index % _kSlideImages.length);
+    _progress.forward(from: 0);
   }
 
-  void _onCtaPressed() {
-    final state = ref.read(onboardingControllerProvider);
-    if (state.isLastPage) {
-      context.push(AppRoutes.signUp);
-    } else {
-      ref.read(onboardingControllerProvider.notifier).nextPage();
-    }
+  void _onSwipe(DragEndDetails d) {
+    final v = d.primaryVelocity ?? 0;
+    if (v.abs() < 150) return;
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final forward = rtl ? v > 0 : v < 0;
+    _go(forward ? _page + 1 : _page + _kSlideImages.length - 1);
   }
+
+  /// Part of the intro, from [start] to [end] (0..1 of its length).
+  Animation<double> _part(double start, double end) => CurvedAnimation(
+        parent: _intro,
+        curve: Interval(start, end, curve: Curves.easeOutCubic),
+      );
 
   @override
   Widget build(BuildContext context) {
-    ref.listen<OnboardingState>(onboardingControllerProvider, (previous, next) {
-      final currentPage =
-          _pageController.hasClients ? _pageController.page?.round() : null;
-      if (currentPage != null && currentPage != next.page) {
-        _pageController.animateToPage(
-          next.page,
-          duration: const Duration(milliseconds: 350),
-          curve: Curves.easeOutCubic,
-        );
-      }
+    // A remembered sign-in ("Remember me") skips straight to the right page.
+    ref.listen<AsyncValue<bool>>(sessionRestoreProvider, (_, next) {
+      if (next.valueOrNull != true || !mounted) return;
+      context.go(homeRouteFor(ref.read(sessionProvider).role));
     });
+    ref.watch(sessionRestoreProvider);
 
-    final page = ref.watch(onboardingControllerProvider).page;
     final l10n = AppLocalizations.of(context)!;
     final slides = _buildSlides(l10n);
+    final slide = slides[_page];
 
     return Scaffold(
-      backgroundColor: SpPal.paper,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            const _TopBar(),
-            Expanded(
-              child: PageView.builder(
-                controller: _pageController,
-                // Flutter Web ignores mouse drags on PageView by default;
-                // allow them so desktop users can swipe slides too.
-                scrollBehavior: const MaterialScrollBehavior().copyWith(
-                  dragDevices: {
-                    PointerDeviceKind.touch,
-                    PointerDeviceKind.mouse,
-                    PointerDeviceKind.trackpad,
-                  },
+      backgroundColor: _kShade,
+      body: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onHorizontalDragEnd: _onSwipe,
+        child: LayoutBuilder(
+          builder: (context, c) {
+            final wide = c.maxWidth >= 900;
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                FadeTransition(
+                  opacity: _part(0, 0.5),
+                  child: _Backdrop(image: slide.image, wide: wide),
                 ),
-                itemCount: slides.length,
-                onPageChanged: (index) => ref
-                    .read(onboardingControllerProvider.notifier)
-                    .onPageChanged(index),
-                itemBuilder: (context, index) => _SlideContent(
-                  slide: slides[index],
-                  page: page,
-                  onDotTap: _onDotTap,
+                SafeArea(
+                  child: Column(
+                    children: [
+                      _Reveal(
+                        animation: _part(0.15, 0.55),
+                        from: const Offset(0, -0.4),
+                        child: const _TopBar(),
+                      ),
+                      Expanded(
+                        child: wide
+                            ? _WideBody(
+                                slide: slide,
+                                page: _page,
+                                progress: _progress,
+                                part: _part,
+                                onBar: _go,
+                              )
+                            : _PhoneBody(
+                                slide: slide,
+                                page: _page,
+                                progress: _progress,
+                                part: _part,
+                                onBar: _go,
+                              ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ),
-            SafeArea(
-              top: false,
-              child: _CtaHub(
-                onGetStarted: _onCtaPressed,
-                onSignIn: () => context.push(AppRoutes.signIn),
-              ),
-            ),
-          ],
+                const Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: IgnorePointer(
+                    child: Opacity(
+                      opacity: 0.85,
+                      child: SpTatreezBand(cell: 2.5),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
   }
 }
 
-/// The logo is always on the LEFT and the language button on the RIGHT,
-/// in both languages, so the bar never changes between English and Arabic.
-/// (Physical alignment, not directional.) On phones the logo is centred.
+// ───────────────────────────── Backdrop ─────────────────────────────
+
+/// The slide photo filling the screen, slowly zooming in, with a soft
+/// cross-fade between slides and a dark shade where the text sits.
+class _Backdrop extends StatelessWidget {
+  const _Backdrop({required this.image, required this.wide});
+
+  final String image;
+  final bool wide;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        RepaintBoundary(
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 900),
+            switchInCurve: Curves.easeOut,
+            switchOutCurve: Curves.easeIn,
+            layoutBuilder: (current, previous) => Stack(
+              fit: StackFit.expand,
+              children: [...previous, if (current != null) current],
+            ),
+            child: _KenBurns(key: ValueKey(image), image: image),
+          ),
+        ),
+        // Shade: from the text side (start) on wide screens, from the
+        // bottom on phones, plus a light veil under the top bar.
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: wide
+                ? LinearGradient(
+                    begin: AlignmentDirectional.centerStart,
+                    end: AlignmentDirectional.centerEnd,
+                    colors: [
+                      _kShade.withValues(alpha: 0.92),
+                      _kShade.withValues(alpha: 0.55),
+                      _kShade.withValues(alpha: 0.15),
+                    ],
+                    stops: const [0, 0.5, 1],
+                  )
+                : LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      _kShade.withValues(alpha: 0.45),
+                      _kShade.withValues(alpha: 0.05),
+                      _kShade.withValues(alpha: 0.75),
+                      _kShade.withValues(alpha: 0.97),
+                    ],
+                    stops: const [0, 0.25, 0.55, 1],
+                  ),
+          ),
+        ),
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.center,
+              colors: [Color(0x66000000), Color(0x00000000)],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A photo that keeps zooming in slowly while it is shown.
+class _KenBurns extends StatelessWidget {
+  const _KenBurns({super.key, required this.image});
+
+  final String image;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 1.0, end: 1.12),
+      duration: _kSlideTime + const Duration(seconds: 2),
+      curve: Curves.easeOut,
+      builder: (context, s, child) => Transform.scale(scale: s, child: child),
+      child: Image.asset(
+        image,
+        fit: BoxFit.cover,
+        gaplessPlayback: true,
+        errorBuilder: (_, __, ___) => Image.asset(
+          _kMontyAsset,
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => const ColoredBox(color: _kShade),
+        ),
+      ),
+    );
+  }
+}
+
+// ───────────────────────────── Top bar ─────────────────────────────
+
+/// The logo on a frosted pill on the left and the language button on the
+/// right, in both languages. On phones the logo is centred.
 class _TopBar extends StatelessWidget {
   const _TopBar();
 
@@ -172,37 +326,46 @@ class _TopBar extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= 900;
-        final logo = Image.asset(
-          _kLogoAsset,
-          height: wide ? 44 : 36,
-          fit: BoxFit.contain,
-          errorBuilder: (_, __, ___) =>
-              const Icon(Icons.eco, size: 28, color: SpPal.green),
+        // The logo grows with the screen: bigger on large monitors, still
+        // clear on small phones.
+        final logoHeight = wide
+            ? (constraints.maxWidth * 0.045).clamp(42.0, 66.0)
+            : (constraints.maxWidth * 0.11).clamp(36.0, 50.0);
+        final vPad = wide ? 10.0 : 8.0;
+        final logo = _Glass(
+          radius: 22,
+          opacity: 0.9,
+          padding: EdgeInsets.symmetric(
+            horizontal: wide ? 20 : 14,
+            vertical: vPad,
+          ),
+          child: Directionality(
+            // The logo artwork is a fixed image: never mirror it.
+            textDirection: TextDirection.ltr,
+            child: Image.asset(
+              _kLogoAsset,
+              height: logoHeight,
+              fit: BoxFit.contain,
+              errorBuilder: (_, __, ___) =>
+                  const Icon(Icons.eco, size: 26, color: SpPal.green),
+            ),
+          ),
         );
 
         return Padding(
           padding: EdgeInsets.fromLTRB(
-              wide ? 40 : 20, wide ? 14 : 8, wide ? 40 : 20, 4),
+              wide ? 40 : 16, wide ? 18 : 10, wide ? 40 : 16, 4),
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1080),
+              constraints: const BoxConstraints(maxWidth: 1180),
               child: SizedBox(
-                height: 52,
+                height: logoHeight + vPad * 2,
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
                     Align(
                       alignment: wide ? Alignment.centerLeft : Alignment.center,
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: wide ? 0 : 72,
-                        ),
-                        child: Directionality(
-                          // The logo artwork is a fixed image: never mirror it.
-                          textDirection: TextDirection.ltr,
-                          child: logo,
-                        ),
-                      ),
+                      child: logo,
                     ),
                     Align(
                       alignment: wide
@@ -221,206 +384,290 @@ class _TopBar extends StatelessWidget {
   }
 }
 
-class _SlideContent extends StatelessWidget {
-  const _SlideContent({
+// ───────────────────────────── Layouts ─────────────────────────────
+
+typedef _Part = Animation<double> Function(double start, double end);
+
+class _WideBody extends StatelessWidget {
+  const _WideBody({
     required this.slide,
     required this.page,
-    required this.onDotTap,
+    required this.progress,
+    required this.part,
+    required this.onBar,
   });
 
   final _SlideData slide;
   final int page;
-  final ValueChanged<int> onDotTap;
+  final Animation<double> progress;
+  final _Part part;
+  final ValueChanged<int> onBar;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-
-    return LayoutBuilder(
-      builder: (context, c) {
-        // ── Phone ───────────────────────────────────────────────
-        if (c.maxWidth < 840) {
-          final imgH = (c.maxHeight - 260).clamp(200.0, 400.0);
-          return SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-            child: ConstrainedBox(
-              constraints:
-                  BoxConstraints(minHeight: math.max(0, c.maxHeight - 24)),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  _HeroCard(image: slide.image, imageHeight: imgH),
-                  const SizedBox(height: 22),
-                  OnboardingStepper(page: page, count: 3, onDotTap: onDotTap),
-                  const SizedBox(height: 18),
-                  _Headline(slide: slide),
-                ],
-              ),
-            ),
-          );
-        }
-
-        // ── Web / tablet: photo card + text side by side ────────
-        final imgH = (c.maxHeight - 215).clamp(240.0, 430.0);
-        return SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 16),
-          child: ConstrainedBox(
-            constraints:
-                BoxConstraints(minHeight: math.max(0, c.maxHeight - 32)),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1080),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Expanded(
-                      flex: 11,
-                      child: _HeroCard(
-                        image: slide.image,
-                        imageHeight: imgH,
-                        wide: true,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(40, 8, 40, 40),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1180),
+          child: Row(
+            children: [
+              Expanded(
+                flex: 11,
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 560),
+                    child: _Reveal(
+                      animation: part(0.25, 0.75),
+                      from: const Offset(0, 0.12),
+                      child: _Glass(
+                        radius: 28,
+                        dark: true,
+                        padding: const EdgeInsets.fromLTRB(36, 32, 36, 30),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _Reveal(
+                              animation: part(0.4, 0.8),
+                              child: _AppChip(label: l10n.appName),
+                            ),
+                            const SizedBox(height: 20),
+                            _Headline(slide: slide, fontSize: 46),
+                            const SizedBox(height: 14),
+                            _Reveal(
+                              animation: part(0.5, 0.9),
+                              child: Text(
+                                l10n.welcomeSubtitle,
+                                style: SpTypography.bodyLg.copyWith(
+                                  color: Colors.white.withValues(alpha: 0.78),
+                                  height: 1.55,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 26),
+                            _Reveal(
+                              animation: part(0.55, 0.95),
+                              child: _StoryBars(
+                                page: page,
+                                progress: progress,
+                                onTap: onBar,
+                              ),
+                            ),
+                            const SizedBox(height: 26),
+                            _Reveal(
+                              animation: part(0.6, 1),
+                              child: const _Actions(row: true),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 64),
-                    Expanded(
-                      flex: 10,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const SizedBox(
-                            width: 260,
-                            child: SpTatreezBand(cell: 2.5),
-                          ),
-                          const SizedBox(height: 18),
-                          Text(
-                            l10n.appName,
-                            style: SpTypography.labelMd.copyWith(
-                              color: SpPal.green,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          _Headline(
-                            slide: slide,
-                            align: TextAlign.start,
-                            fontSize: 44,
-                            reserveTwoLines: false,
-                          ),
-                          const SizedBox(height: 14),
-                          Text(
-                            l10n.welcomeSubtitle,
-                            style: SpTypography.bodyLg.copyWith(
-                              color: SpPal.muted,
-                              height: 1.55,
-                            ),
-                          ),
-                          const SizedBox(height: 28),
-                          OnboardingStepper(
-                            page: page,
-                            count: 3,
-                            onDotTap: onDotTap,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
-            ),
+              const SizedBox(width: 40),
+              Expanded(
+                flex: 7,
+                child: _Reveal(
+                  animation: part(0.5, 1),
+                  from: const Offset(0.15, 0),
+                  child: const _FeatureCloud(),
+                ),
+              ),
+            ],
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 }
 
-class _HeroCard extends StatelessWidget {
-  const _HeroCard({
-    required this.image,
-    required this.imageHeight,
-    this.wide = false,
+class _PhoneBody extends StatelessWidget {
+  const _PhoneBody({
+    required this.slide,
+    required this.page,
+    required this.progress,
+    required this.part,
+    required this.onBar,
   });
 
-  final String image;
-  final double imageHeight;
-  final bool wide;
+  final _SlideData slide;
+  final int page;
+  final Animation<double> progress;
+  final _Part part;
+  final ValueChanged<int> onBar;
 
   @override
   Widget build(BuildContext context) {
-    final pad = wide ? 18.0 : 14.0;
-
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: SpPal.card,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: SpPal.ink, width: 1.5),
-      ),
-      child: Column(
-        children: [
-          const SpTatreezBand(),
-          Padding(
-            padding: EdgeInsets.fromLTRB(pad, 12, pad, pad),
-            child: SizedBox(
-              height: imageHeight,
-              width: double.infinity,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  ClipPath(
-                    clipper: SpArchClipper(),
-                    child: ColoredBox(
-                      color: SpPal.stone,
-                      child: Image.asset(
-                        image,
-                        fit: BoxFit.cover,
-                        gaplessPlayback: true,
-                        frameBuilder: (context, child, frame, sync) =>
-                            AnimatedOpacity(
-                          opacity: (frame == null && !sync) ? 0 : 1,
-                          duration: const Duration(milliseconds: 250),
-                          child: child,
-                        ),
-                        // Missing slide photo -> fall back to the old photo.
-                        errorBuilder: (_, __, ___) => Image.asset(
-                          _kMontyAsset,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) =>
-                              const ColoredBox(color: SpPal.stone),
-                        ),
-                      ),
-                    ),
-                  ),
-                  IgnorePointer(
-                    child: CustomPaint(painter: SpArchBorderPainter()),
-                  ),
-                ],
+    final l10n = AppLocalizations.of(context)!;
+    return LayoutBuilder(
+      builder: (context, c) => SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 26),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: math.max(0, c.maxHeight - 26)),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.end,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _Reveal(
+                animation: part(0.35, 0.8),
+                child: const _FeatureStrip(),
               ),
+              const SizedBox(height: 22),
+              _Reveal(
+                animation: part(0.4, 0.85),
+                child: _AppChip(label: l10n.appName),
+              ),
+              const SizedBox(height: 14),
+              _Headline(slide: slide, fontSize: 32, reserveTwoLines: true),
+              const SizedBox(height: 10),
+              _Reveal(
+                animation: part(0.5, 0.9),
+                child: Text(
+                  l10n.welcomeSubtitle,
+                  style: SpTypography.bodyLg.copyWith(
+                    color: Colors.white.withValues(alpha: 0.8),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+              _Reveal(
+                animation: part(0.55, 0.95),
+                child: _StoryBars(
+                  page: page,
+                  progress: progress,
+                  onTap: onBar,
+                ),
+              ),
+              const SizedBox(height: 22),
+              _Reveal(
+                animation: part(0.6, 1),
+                child: const _Actions(row: false),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ───────────────────────────── Pieces ─────────────────────────────
+
+/// Fades and slides [child] in with [animation].
+class _Reveal extends StatelessWidget {
+  const _Reveal({
+    required this.animation,
+    required this.child,
+    this.from = const Offset(0, 0.25),
+  });
+
+  final Animation<double> animation;
+  final Widget child;
+  final Offset from;
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: animation,
+      child: SlideTransition(
+        position: Tween(begin: from, end: Offset.zero).animate(animation),
+        child: child,
+      ),
+    );
+  }
+}
+
+/// Frosted glass: blurs what is behind it.
+class _Glass extends StatelessWidget {
+  const _Glass({
+    required this.child,
+    this.radius = 20,
+    this.padding = const EdgeInsets.all(16),
+    this.dark = false,
+    this.opacity,
+  });
+
+  final Widget child;
+  final double radius;
+  final EdgeInsets padding;
+  final bool dark;
+  final double? opacity;
+
+  @override
+  Widget build(BuildContext context) {
+    final r = BorderRadius.circular(radius);
+    return ClipRRect(
+      borderRadius: r,
+      child: BackdropFilter(
+        filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        child: Container(
+          padding: padding,
+          decoration: BoxDecoration(
+            borderRadius: r,
+            color: dark
+                ? _kShade.withValues(alpha: opacity ?? 0.38)
+                : Colors.white.withValues(alpha: opacity ?? 0.16),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+          ),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+/// "Smart Planet" with a softly pulsing live dot.
+class _AppChip extends StatelessWidget {
+  const _AppChip({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const _Breathing(child: Icon(Icons.eco, size: 16, color: _kGold)),
+          const SizedBox(width: 8),
+          Text(
+            label,
+            style: SpTypography.labelMd.copyWith(
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.3,
             ),
           ),
-          const SpTatreezBand(),
         ],
       ),
     );
   }
 }
 
+/// The slide title; each new title rises in, word by word feel, with
+/// the highlighted word in gold.
 class _Headline extends StatelessWidget {
   const _Headline({
     required this.slide,
-    this.align = TextAlign.center,
-    this.fontSize,
-    this.reserveTwoLines = true,
+    required this.fontSize,
+    this.reserveTwoLines = false,
   });
 
   final _SlideData slide;
-  final TextAlign align;
-  final double? fontSize;
+  final double fontSize;
 
-  /// On phones the title can wrap, so two lines are reserved to keep the
-  /// dots and button from jumping between slides. On wide screens the title
-  /// fits on one line, so reserving a second line only leaves a gap.
+  /// Keeps two lines of room on phones so the bars and buttons below do
+  /// not jump between slides.
   final bool reserveTwoLines;
 
   @override
@@ -428,202 +675,559 @@ class _Headline extends StatelessWidget {
     final base = SpTypography.headlineMd.copyWith(
       fontWeight: FontWeight.w800,
       fontSize: fontSize,
-      height: fontSize == null ? null : 1.2,
+      height: 1.2,
+      color: Colors.white,
     );
-    final size = fontSize ?? 24;
-
     return ConstrainedBox(
       constraints: BoxConstraints(
-        minHeight: reserveTwoLines ? size * 1.3 * 2 : 0,
+        minHeight: reserveTwoLines ? fontSize * 1.2 * 2 : 0,
       ),
-      child: RichText(
-        textAlign: align,
-        textDirection: Directionality.of(context),
-        text: TextSpan(
-          style: base.copyWith(color: SpPal.ink),
-          children: [
-            TextSpan(text: slide.titleLead),
-            TextSpan(
-              text: slide.titleAccent,
-              style: const TextStyle(
-                fontWeight: FontWeight.w900,
-                color: SpPal.red,
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 650),
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeInCubic,
+        layoutBuilder: (current, previous) => Stack(
+          alignment: AlignmentDirectional.topStart,
+          children: [...previous, if (current != null) current],
+        ),
+        transitionBuilder: (child, a) => FadeTransition(
+          opacity: a,
+          child: SlideTransition(
+            position: Tween(
+              begin: const Offset(0, 0.35),
+              end: Offset.zero,
+            ).animate(a),
+            child: child,
+          ),
+        ),
+        child: RichText(
+          key: ValueKey(slide.titleLead),
+          textDirection: Directionality.of(context),
+          text: TextSpan(
+            style: base,
+            children: [
+              TextSpan(text: slide.titleLead),
+              TextSpan(
+                text: slide.titleAccent,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w900,
+                  color: _kGold,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _SignInRow extends StatelessWidget {
-  const _SignInRow({required this.onSignIn});
+/// One bar per slide, like stories: past ones full, the current one
+/// filling up, the next ones empty. Tap a bar to jump to it.
+class _StoryBars extends StatelessWidget {
+  const _StoryBars({
+    required this.page,
+    required this.progress,
+    required this.onTap,
+  });
 
-  final VoidCallback onSignIn;
+  final int page;
+  final Animation<double> progress;
+  final ValueChanged<int> onTap;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-
     return Row(
-      mainAxisSize: MainAxisSize.min,
       children: [
-        Flexible(
-          child: Text(
-            l10n.alreadyHaveAccount,
-            style: SpTypography.bodyMd.copyWith(color: SpPal.muted),
-          ),
-        ),
-        const SizedBox(width: 4),
-        TextButton(
-          onPressed: onSignIn,
-          style: TextButton.styleFrom(
-            foregroundColor: SpPal.red,
-            minimumSize: const Size(0, 32),
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          ),
-          child: Text(
-            l10n.signIn,
-            style: SpTypography.labelLg.copyWith(
-              fontWeight: FontWeight.w800,
-              color: SpPal.red,
-              decoration: TextDecoration.underline,
-              decorationColor: SpPal.red,
+        for (var i = 0; i < _kSlideImages.length; i++) ...[
+          if (i > 0) const SizedBox(width: 8),
+          Expanded(
+            child: MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => onTap(i),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(99),
+                    child: SizedBox(
+                      height: 4,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          ColoredBox(
+                            color: Colors.white.withValues(alpha: 0.22),
+                          ),
+                          AnimatedBuilder(
+                            animation: progress,
+                            builder: (context, _) => FractionallySizedBox(
+                              alignment: AlignmentDirectional.centerStart,
+                              widthFactor: i < page
+                                  ? 1
+                                  : i == page
+                                      ? progress.value
+                                      : 0,
+                              child: const ColoredBox(color: Colors.white),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
-        ),
+        ],
       ],
     );
   }
 }
 
-class _CtaHub extends StatelessWidget {
-  const _CtaHub({required this.onGetStarted, required this.onSignIn});
+/// "Get started" and "Sign in": side by side on wide screens, stacked on
+/// phones.
+class _Actions extends StatelessWidget {
+  const _Actions({required this.row});
 
-  final VoidCallback onGetStarted;
-  final VoidCallback onSignIn;
+  final bool row;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        // ── Web / tablet: sign-in link on one side, button on the other ──
-        if (constraints.maxWidth >= 900) {
-          return Padding(
-            padding: const EdgeInsets.fromLTRB(40, 10, 44, 24),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1080),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: _SignInRow(onSignIn: onSignIn),
-                      ),
-                    ),
-                    const SizedBox(width: 32),
-                    SizedBox(
-                      width: 340,
-                      child: _GetStartedButton(
-                        onPressed: onGetStarted,
-                        label: l10n.getStarted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        }
-
-        // ── Phone ──
-        return Padding(
-          // Extra space on the end side leaves room for the hard shadow.
-          padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 24, 12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox(
-                width: double.infinity,
-                child: _GetStartedButton(
-                  onPressed: onGetStarted,
-                  label: l10n.getStarted,
-                ),
-              ),
-              const SizedBox(height: 12),
-              _SignInRow(onSignIn: onSignIn),
-            ],
-          ),
-        );
-      },
+    // Straight into the app; an account is asked for only when needed.
+    final start = _ShineButton(
+      label: l10n.getStarted,
+      onTap: () => context.go(AppRoutes.home),
+    );
+    final signIn = _GhostButton(
+      label: l10n.signIn,
+      onTap: () => context.push(AppRoutes.signIn),
+    );
+    if (row) {
+      return Row(
+        children: [
+          Expanded(flex: 3, child: start),
+          const SizedBox(width: 12),
+          Expanded(flex: 2, child: signIn),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [start, const SizedBox(height: 10), signIn],
     );
   }
 }
 
-/// Flat green button with a hard ink-black offset shadow
-/// (no soft blur, which is what makes UIs look generic).
-class _GetStartedButton extends StatelessWidget {
-  const _GetStartedButton({required this.onPressed, required this.label});
+/// Green button with a light sweep passing over it every few seconds;
+/// lifts and pushes its arrow forward under the mouse.
+class _ShineButton extends StatefulWidget {
+  const _ShineButton({required this.label, required this.onTap});
 
-  final VoidCallback onPressed;
   final String label;
+  final VoidCallback onTap;
+
+  @override
+  State<_ShineButton> createState() => _ShineButtonState();
+}
+
+class _ShineButtonState extends State<_ShineButton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _shine = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 3200),
+  )..repeat();
+  bool _hover = false;
+  bool _down = false;
+
+  @override
+  void dispose() {
+    _shine.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final isRtl = Directionality.of(context) == TextDirection.rtl;
-    const radius = BorderRadius.all(Radius.circular(12));
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: radius,
-        boxShadow: [
-          BoxShadow(
-            color: SpPal.ink,
-            offset: Offset(isRtl ? -4 : 4, 4),
-            blurRadius: 0,
-          ),
-        ],
-      ),
-      child: Material(
-        color: SpPal.green,
-        shape: const RoundedRectangleBorder(
-          borderRadius: radius,
-          side: BorderSide(color: SpPal.ink, width: 1.5),
-        ),
-        child: InkWell(
-          borderRadius: radius,
-          onTap: onPressed,
-          child: SizedBox(
+    const r = BorderRadius.all(Radius.circular(16));
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() {
+        _hover = false;
+        _down = false;
+      }),
+      child: GestureDetector(
+        onTapDown: (_) => setState(() => _down = true),
+        onTapCancel: () => setState(() => _down = false),
+        onTapUp: (_) => setState(() => _down = false),
+        onTap: widget.onTap,
+        child: AnimatedScale(
+          scale: _down ? 0.96 : (_hover ? 1.02 : 1),
+          duration: Duration(milliseconds: _down ? 90 : 380),
+          curve: _down ? Curves.easeOut : Curves.easeOutBack,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 250),
             height: 56,
+            decoration: BoxDecoration(
+              borderRadius: r,
+              gradient: const LinearGradient(
+                colors: [SpPal.green, Color(0xFF3F8A55)],
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: SpPal.green.withValues(alpha: _hover ? 0.6 : 0.4),
+                  blurRadius: _hover ? 26 : 16,
+                  offset: Offset(0, _hover ? 10 : 6),
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: r,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  // The sweep: a soft white band crossing in the first
+                  // third of each cycle, then resting.
+                  AnimatedBuilder(
+                    animation: _shine,
+                    builder: (context, _) {
+                      final t = (_shine.value * 3).clamp(0.0, 1.0);
+                      return FractionallySizedBox(
+                        widthFactor: 0.35,
+                        alignment: Alignment(-1.8 + t * 3.6, 0),
+                        child: Transform(
+                          transform: Matrix4.skewX(-0.35),
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [
+                                  Colors.white.withValues(alpha: 0),
+                                  Colors.white.withValues(alpha: 0.28),
+                                  Colors.white.withValues(alpha: 0),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        widget.label,
+                        style: SpTypography.labelLg.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                        ),
+                      ),
+                      AnimatedPadding(
+                        duration: const Duration(milliseconds: 260),
+                        curve: Curves.easeOutBack,
+                        padding: EdgeInsetsDirectional.only(
+                          start: _hover ? 16 : 10,
+                        ),
+                        // arrow_forward mirrors itself in Arabic.
+                        child: const Icon(
+                          Icons.arrow_forward,
+                          size: 20,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// See-through outlined button that fills in under the mouse.
+class _GhostButton extends StatefulWidget {
+  const _GhostButton({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  State<_GhostButton> createState() => _GhostButtonState();
+}
+
+class _GhostButtonState extends State<_GhostButton> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: GestureDetector(
+        onTap: widget.onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          height: 56,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            color: Colors.white.withValues(alpha: _hover ? 0.95 : 0.1),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: _hover ? 1 : 0.45),
+              width: 1.4,
+            ),
+          ),
+          child: AnimatedDefaultTextStyle(
+            duration: const Duration(milliseconds: 220),
+            style: SpTypography.labelLg.copyWith(
+              fontWeight: FontWeight.w800,
+              color: _hover ? SpPal.green : Colors.white,
+            ),
+            child: Text(widget.label),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Feature {
+  const _Feature(this.icon, this.en, this.ar, this.enSub, this.arSub);
+
+  final IconData icon;
+  final String en;
+  final String ar;
+  final String enSub;
+  final String arSub;
+}
+
+const List<_Feature> _kFeatures = [
+  _Feature(Icons.document_scanner_outlined, 'Plant doctor', 'طبيب النباتات',
+      'Snap a photo, get the cure', 'صوّر نبتتك واعرف علاجها'),
+  _Feature(Icons.water_drop_outlined, 'Watering reminders', 'تذكير بالري',
+      'Never miss a day', 'لن تنسى موعداً بعد اليوم'),
+  _Feature(Icons.local_shipping_outlined, 'Delivered home', 'توصيل للبيت',
+      'From the nursery to your door', 'من المشتل إلى بابك'),
+];
+
+/// Wide screens: three frosted cards floating gently at different paces.
+class _FeatureCloud extends StatelessWidget {
+  const _FeatureCloud();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        for (var i = 0; i < _kFeatures.length; i++)
+          Padding(
+            padding: EdgeInsetsDirectional.only(
+              bottom: 18,
+              end: i.isOdd ? 48 : 0,
+            ),
+            child: _Floating(
+              phase: i * 0.33,
+              child: _FeatureCard(feature: _kFeatures[i]),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _FeatureCard extends StatefulWidget {
+  const _FeatureCard({required this.feature});
+
+  final _Feature feature;
+
+  @override
+  State<_FeatureCard> createState() => _FeatureCardState();
+}
+
+class _FeatureCardState extends State<_FeatureCard> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final f = widget.feature;
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: AnimatedScale(
+        scale: _hover ? 1.05 : 1,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOutBack,
+        child: SizedBox(
+          width: 280,
+          child: _Glass(
+            radius: 20,
+            opacity: _hover ? 0.26 : 0.16,
+            padding: const EdgeInsets.all(14),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(
-                  label,
-                  style: SpTypography.labelLg.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 300),
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(
+                    color: _hover ? _kGold : Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: AnimatedRotation(
+                    turns: _hover ? -0.05 : 0,
+                    duration: const Duration(milliseconds: 300),
+                    child: Icon(f.icon, color: SpPal.green, size: 24),
                   ),
                 ),
-                const SizedBox(width: 10),
-                // arrow_forward already mirrors itself in RTL
-                // (matchTextDirection), so it points "forward" in both
-                // languages. Flipping it by hand would flip it twice.
-                const Icon(
-                  Icons.arrow_forward,
-                  size: 20,
-                  color: Colors.white,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        _t(context, f.en, f.ar),
+                        style: SpTypography.labelLg.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        _t(context, f.enSub, f.arSub),
+                        style: SpTypography.labelSm.copyWith(
+                          color: Colors.white.withValues(alpha: 0.75),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Phones: the same three as small frosted chips.
+class _FeatureStrip extends StatelessWidget {
+  const _FeatureStrip();
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (var i = 0; i < _kFeatures.length; i++)
+          _Floating(
+            phase: i * 0.33,
+            distance: 3,
+            child: _Glass(
+              radius: 999,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(_kFeatures[i].icon, size: 15, color: _kGold),
+                  const SizedBox(width: 6),
+                  Text(
+                    _t(context, _kFeatures[i].en, _kFeatures[i].ar),
+                    style: SpTypography.labelSm.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Bobs [child] up and down forever; [phase] (0..1) staggers neighbours.
+class _Floating extends StatefulWidget {
+  const _Floating({
+    required this.child,
+    this.phase = 0,
+    this.distance = 8,
+  });
+
+  final Widget child;
+  final double phase;
+  final double distance;
+
+  @override
+  State<_Floating> createState() => _FloatingState();
+}
+
+class _FloatingState extends State<_Floating>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 4200),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (context, child) {
+        final y =
+            math.sin((_c.value + widget.phase) * 2 * math.pi) * widget.distance;
+        return Transform.translate(offset: Offset(0, y), child: child);
+      },
+      child: RepaintBoundary(child: widget.child),
+    );
+  }
+}
+
+/// Slowly grows and shrinks, like breathing.
+class _Breathing extends StatefulWidget {
+  const _Breathing({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_Breathing> createState() => _BreathingState();
+}
+
+class _BreathingState extends State<_Breathing>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1800),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ScaleTransition(
+      scale: Tween(begin: 0.85, end: 1.15).animate(
+        CurvedAnimation(parent: _c, curve: Curves.easeInOut),
+      ),
+      child: widget.child,
     );
   }
 }

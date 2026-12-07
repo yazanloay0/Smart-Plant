@@ -1,17 +1,25 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../core/models/plant_care.dart';
-import '../../core/router/app_router.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/sp_language_button.dart';
 import '../../core/widgets/sp_sub_page.dart';
 import '../../core/widgets/sp_tatreez.dart';
 import '../../l10n/generated/app_localizations.dart';
-import '../local_plants/local_plants_data.dart';
-import 'garden_plant_screen.dart';
 import 'my_garden_controller.dart';
+import 'garden_side.dart';
+import '../../core/api/api_client.dart';
+import '../../core/session/session_provider.dart';
+import '../auth/presentation/account_gate.dart';
+
+part 'add_plant_dialog.dart';
 
 /// Space for the floating bottom nav on phones.
 const double _kNavClearance = 130;
@@ -28,65 +36,28 @@ class _MyGardenScreenState extends ConsumerState<MyGardenScreen> {
 
   void _showMessage(String message) => spSnack(context, message);
 
+  void _water(GardenPlant p) {
+    _controller.water(p.id);
+    _showMessage(AppLocalizations.of(context)!
+        .plantWatered(p.name, p.waterEveryDays ?? 7));
+  }
+
   Future<void> _addPlant() async {
     final l10n = AppLocalizations.of(context)!;
-    final nameController = TextEditingController();
-    final typeController = TextEditingController();
-    final everyController = TextEditingController(text: '7');
-
-    final result = await showDialog<bool>(
+    final added = await showDialog<_NewPlant>(
       context: context,
-      builder: (dialogContext) => _InkDialog(
-        icon: Icons.add,
-        title: l10n.gardenAddDialogTitle,
-        body: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _InkField(
-              controller: nameController,
-              autofocus: true,
-              label: l10n.gardenPlantName,
-              hint: l10n.gardenPlantNameHint,
-              icon: Icons.spa_outlined,
-            ),
-            const SizedBox(height: 14),
-            _InkField(
-              controller: typeController,
-              label: l10n.gardenPlantType,
-              hint: l10n.gardenPlantTypeHint,
-              icon: Icons.eco_outlined,
-            ),
-            const SizedBox(height: 14),
-            _InkField(
-              controller: everyController,
-              label: l10n.gardenWaterEvery,
-              hint: '7',
-              icon: Icons.water_drop_outlined,
-              keyboardType: TextInputType.number,
-            ),
-          ],
-        ),
-        cancelLabel: l10n.cancel,
-        confirmLabel: l10n.gardenAddPlant,
-        onConfirm: () {
-          if (nameController.text.trim().isEmpty) return;
-          Navigator.pop(dialogContext, true);
-        },
-      ),
+      builder: (_) => const _AddPlantDialog(),
     );
-
-    if (mounted && result == true) {
-      _controller.addPlant(
-        name: nameController.text,
-        type: typeController.text,
-        waterEveryDays: int.tryParse(everyController.text.trim()),
-      );
-      _showMessage(l10n.gardenAdded);
-    }
-
-    nameController.dispose();
-    typeController.dispose();
-    everyController.dispose();
+    if (!mounted || added == null) return;
+    _controller.addPlant(
+      name: added.name,
+      type: added.type,
+      waterEveryDays: added.waterEveryDays,
+      light: added.light,
+      imageAsset: added.photo,
+      note: added.note,
+    );
+    _showMessage(l10n.gardenAdded);
   }
 
   void _confirmRemovePlant(String id, String name) {
@@ -116,9 +87,20 @@ class _MyGardenScreenState extends ConsumerState<MyGardenScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    if (!ref.watch(sessionProvider).signedIn) {
+      final ar = Localizations.localeOf(context).languageCode == 'ar';
+      return AccountGate(
+        icon: Icons.yard_outlined,
+        title: ar ? 'حديقتك' : 'Your garden',
+        why: ar
+            ? 'أنشئ حساباً مجانياً لإضافة نباتاتك بالصور، وتذكيرك بمواعيد ريّها، وحفظ فحوصاتها.'
+            : 'Create a free account to add your plants from a photo, get watering reminders and keep their check-ups.',
+      );
+    }
 
     return ColoredBox(
-      color: SpPal.paper,
+      // Garden pages sit on a faint green paper.
+      color: const Color(0xFFF0F0E1),
       child: SafeArea(
         bottom: false,
         child: Builder(
@@ -136,7 +118,7 @@ class _MyGardenScreenState extends ConsumerState<MyGardenScreen> {
                 ),
                 child: Center(
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 960),
+                    constraints: const BoxConstraints(maxWidth: 1480),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 20),
                       child: Column(
@@ -145,7 +127,8 @@ class _MyGardenScreenState extends ConsumerState<MyGardenScreen> {
                           const Padding(
                             padding: EdgeInsets.only(top: 8),
                             child: SpTatreezBand.subtle(
-                                cell: 2.5, pattern: SpTatreezPattern.cypress),
+                                pattern: SpTatreezPattern.cypress,
+                                tint: SpPal.green),
                           ),
                           const SizedBox(height: 12),
                           SpPageHeading(
@@ -155,38 +138,38 @@ class _MyGardenScreenState extends ConsumerState<MyGardenScreen> {
                             trailing: const SpLanguageButton(),
                           ),
                           const SizedBox(height: 20),
-                          _GardenHero(
-                            count: plants.length,
-                            dueToday: dueToday,
-                            onAdd: _addPlant,
-                          ),
-                          const SizedBox(height: 28),
-                          SpSectionTitle(
-                            title: l10n.gardenMyPlants,
-                            icon: Icons.yard_outlined,
-                            trailing: SpInkChip(
-                              label: l10n.gardenPlantsCount(plants.length),
+                          _GardenBody(
+                            wide: c.maxWidth >= 1100,
+                            hero: _GardenHero(
+                              count: plants.length,
+                              dueToday: dueToday,
+                              onAdd: _addPlant,
                             ),
+                            plants: [
+                              SpSectionTitle(
+                                title: l10n.gardenMyPlants,
+                                icon: Icons.yard_outlined,
+                                trailing: SpInkChip(
+                                  label: l10n.gardenPlantsCount(plants.length),
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                              if (plants.isEmpty)
+                                _EmptyGarden(onAdd: _addPlant)
+                              else
+                                _PlantGrid(
+                                  plants: plants,
+                                  onRemove: _confirmRemovePlant,
+                                  onWater: _water,
+                                ),
+                            ],
+                            today: GardenTodayCard(onWater: _water),
+                            side: const [
+                              GardenMonthCard(),
+                              SizedBox(height: 16),
+                              GardenProductsCard(),
+                            ],
                           ),
-                          const SizedBox(height: 14),
-                          if (plants.isEmpty)
-                            _EmptyGarden(onAdd: _addPlant)
-                          else
-                            _PlantGrid(
-                              plants: plants,
-                              onRemove: _confirmRemovePlant,
-                              onWater: (p) {
-                                _controller.water(p.id);
-                                _showMessage(
-                                  l10n.plantWatered(
-                                    p.name,
-                                    p.waterEveryDays ?? 7,
-                                  ),
-                                );
-                              },
-                            ),
-                          const SizedBox(height: 28),
-                          const _LocalPlantsTeaser(),
                         ],
                       ),
                     ),
@@ -340,8 +323,15 @@ class _PlantGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, c) {
-        final twoCols = c.maxWidth >= 620;
-        final w = twoCols ? (c.maxWidth - 14) / 2 : c.maxWidth;
+        // As many cards per row as fit: 1 on phones, up to 4 on wide screens.
+        final cols = c.maxWidth >= 1150
+            ? 4
+            : c.maxWidth >= 820
+                ? 3
+                : c.maxWidth >= 500
+                    ? 2
+                    : 1;
+        final w = (c.maxWidth - (cols - 1) * 14) / cols;
         return Wrap(
           spacing: 14,
           runSpacing: 14,
@@ -349,7 +339,7 @@ class _PlantGrid extends StatelessWidget {
             for (var i = 0; i < plants.length; i++)
               SizedBox(
                 width: w,
-                child: _PlantCard(
+                child: GardenPhotoCard(
                   plant: plants[i],
                   onRemove: () => onRemove(plants[i].id, plants[i].name),
                   onWater: () => onWater(plants[i]),
@@ -360,161 +350,6 @@ class _PlantGrid extends StatelessWidget {
       },
     );
   }
-}
-
-class _PlantCard extends StatelessWidget {
-  const _PlantCard({
-    required this.plant,
-    required this.onRemove,
-    required this.onWater,
-  });
-
-  final GardenPlant plant;
-  final VoidCallback onRemove;
-  final VoidCallback onWater;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final water = plant.waterInDays();
-    final urgent = water != null && water <= 0;
-
-    return InkWell(
-      key: Key('garden-plant-${plant.id}'),
-      onTap: () => context.push(AppRoutes.gardenPlant(plant.id)),
-      borderRadius: BorderRadius.circular(12),
-      child: Ink(
-        padding: const EdgeInsets.all(12),
-        decoration: spInkCard(shadow: spHardShadow(context, 3)),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Arched photo frame, same as the home screen care cards.
-            SizedBox(
-              width: 82,
-              height: 104,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  ClipPath(
-                    clipper: SpArchClipper(),
-                    child: plant.imageAsset != null
-                        ? Image.asset(
-                            plant.imageAsset!,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => _iconFill(),
-                          )
-                        : _iconFill(),
-                  ),
-                  CustomPaint(painter: SpArchBorderPainter()),
-                ],
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    plant.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: SpTypography.labelLg.copyWith(
-                      fontSize: 16,
-                      color: SpPal.ink,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    plant.type ?? l10n.gardenMyPlant,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: SpTypography.labelMd.copyWith(
-                      color: SpPal.muted,
-                      fontStyle: FontStyle.italic,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  InkWell(
-                    onTap: water == null ? null : onWater,
-                    borderRadius: BorderRadius.circular(6),
-                    child: SpInkChip(
-                      icon: Icons.water_drop,
-                      iconColor: urgent ? Colors.white : SpPal.green,
-                      color: urgent ? SpPal.red : SpPal.stone,
-                      textColor: urgent ? Colors.white : SpPal.ink,
-                      label: water == null
-                          ? l10n.gardenWaterUnset
-                          : urgent
-                              ? '${waterDueLabel(l10n, water)} · ${l10n.notifWaterNow}'
-                              : l10n.gardenWaterIn(water),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      const Icon(Icons.wb_sunny, size: 15, color: SpPal.amber),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          plant.light.label(context),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style:
-                              SpTypography.labelMd.copyWith(color: SpPal.ink),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            PopupMenuButton<String>(
-              tooltip: l10n.gardenPlantOptions,
-              color: SpPal.card,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-                side: const BorderSide(color: Color(0x4D201B16)),
-              ),
-              icon: const Icon(Icons.more_vert_rounded, color: SpPal.ink),
-              onSelected: (value) {
-                if (value == 'delete') onRemove();
-              },
-              itemBuilder: (context) => [
-                PopupMenuItem(
-                  value: 'delete',
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.delete_outline_rounded,
-                        size: 20,
-                        color: SpPal.red,
-                      ),
-                      const SizedBox(width: 9),
-                      Text(
-                        l10n.gardenRemovePlant,
-                        style: SpTypography.labelLg.copyWith(color: SpPal.red),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _iconFill() => ColoredBox(
-        color: plant.color,
-        child: Padding(
-          padding: const EdgeInsets.only(top: 18),
-          child: Icon(plant.icon, size: 40, color: SpPal.green),
-        ),
-      );
 }
 
 class _EmptyGarden extends StatelessWidget {
@@ -648,7 +483,6 @@ class _InkField extends StatelessWidget {
     required this.label,
     required this.hint,
     required this.icon,
-    this.autofocus = false,
     this.keyboardType,
   });
 
@@ -656,7 +490,6 @@ class _InkField extends StatelessWidget {
   final String label;
   final String hint;
   final IconData icon;
-  final bool autofocus;
   final TextInputType? keyboardType;
 
   @override
@@ -679,7 +512,6 @@ class _InkField extends StatelessWidget {
         const SizedBox(height: 6),
         TextField(
           controller: controller,
-          autofocus: autofocus,
           keyboardType: keyboardType,
           textCapitalization: TextCapitalization.words,
           style: SpTypography.bodyMd.copyWith(color: SpPal.ink),
@@ -703,118 +535,58 @@ class _InkField extends StatelessWidget {
   }
 }
 
-// ───────────────────────────── Local plants ─────────────────────────────
+// ───────────────────────────── Planting calendar ─────────────────────────────
 
-/// "Plants of our land" strip with a link to the planting calendar.
-class _LocalPlantsTeaser extends StatelessWidget {
-  const _LocalPlantsTeaser();
+/// What to plant this month, with a link to the full calendar.
+
+/// Wide screens: the hero and the plants, with watering, the month and
+/// products in a column beside them. Phones: one column.
+class _GardenBody extends StatelessWidget {
+  const _GardenBody({
+    required this.wide,
+    required this.hero,
+    required this.plants,
+    required this.today,
+    required this.side,
+  });
+
+  final bool wide;
+  final Widget hero;
+  final List<Widget> plants;
+  final Widget today;
+  final List<Widget> side;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final month = DateTime.now().month;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    if (!wide) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          hero,
+          const SizedBox(height: 16),
+          today,
+          const SizedBox(height: 28),
+          ...plants,
+          const SizedBox(height: 28),
+          ...side,
+        ],
+      );
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SpSectionTitle(
-          title: l10n.localTitle,
-          icon: Icons.park_outlined,
-          trailing: TextButton(
-            onPressed: () => context.push(AppRoutes.localPlants),
-            child: Text(
-              l10n.localSeeAll,
-              style: SpTypography.labelLg.copyWith(
-                color: SpPal.red,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [hero, const SizedBox(height: 28), ...plants],
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(width: 20),
         SizedBox(
-          height: 120,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: kLocalPlants.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 10),
-            itemBuilder: (context, i) {
-              final p = kLocalPlants[i];
-              return InkWell(
-                onTap: () => context.push(AppRoutes.localPlant(p.id)),
-                borderRadius: BorderRadius.circular(12),
-                child: Ink(
-                  width: 104,
-                  padding: const EdgeInsets.all(10),
-                  decoration: spInkCard(),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      SpIconBadge(icon: p.icon, size: 46),
-                      const SizedBox(height: 8),
-                      Text(
-                        p.name.of(context),
-                        maxLines: 2,
-                        textAlign: TextAlign.center,
-                        overflow: TextOverflow.ellipsis,
-                        style: SpTypography.labelMd.copyWith(
-                          color: SpPal.ink,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-        const SizedBox(height: 16),
-        InkWell(
-          key: const Key('garden-seasonal'),
-          onTap: () => context.push(AppRoutes.seasonal),
-          borderRadius: BorderRadius.circular(12),
-          child: Ink(
-            padding: const EdgeInsets.all(14),
-            decoration: spInkCard(
-              color: SpPal.stone,
-              shadow: spHardShadow(context, 3),
-            ),
-            child: Row(
-              children: [
-                const SpIconBadge(
-                  icon: Icons.calendar_month,
-                  color: SpPal.amber,
-                  background: SpPal.card,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.seasonTitle,
-                        style: SpTypography.labelLg.copyWith(
-                          color: SpPal.ink,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        kSeasonalCalendar[month - 1].plant.of(context),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: SpTypography.labelMd.copyWith(
-                          color: SpPal.muted,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const Icon(Icons.chevron_right, color: SpPal.ink),
-              ],
-            ),
+          width: 380,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [today, const SizedBox(height: 16), ...side],
           ),
         ),
       ],

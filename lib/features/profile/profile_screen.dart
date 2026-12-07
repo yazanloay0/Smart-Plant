@@ -16,6 +16,10 @@ import '../store/application/store_controller.dart';
 import 'application/account_controllers.dart';
 import 'edit_profile_screen.dart';
 import 'help_support_screen.dart';
+import '../orders/orders_sheet.dart';
+import '../shell/quick_panels.dart';
+import '../auth/presentation/account_gate.dart';
+import '../auth/presentation/change_password.dart';
 
 /// Space for the floating bottom nav on phones.
 const double _kNavClearance = 130;
@@ -27,6 +31,16 @@ class ProfileScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
     final locale = ref.watch(localeProvider);
+    if (!ref.watch(sessionProvider).signedIn) {
+      final ar = locale.languageCode == 'ar';
+      return AccountGate(
+        icon: Icons.person_outline,
+        title: ar ? 'ملفك الشخصي' : 'Your profile',
+        why: ar
+            ? 'سجّل الدخول أو أنشئ حساباً مجانياً لعرض طلباتك وعناوينك ومفضلتك ومحادثاتك.'
+            : 'Sign in or create a free account to see your orders, addresses, favourites and chats.',
+      );
+    }
 
     return ColoredBox(
       color: SpPal.paper,
@@ -39,7 +53,7 @@ class ProfileScreen extends ConsumerWidget {
             ),
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 720),
+                constraints: const BoxConstraints(maxWidth: 1320),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Column(
@@ -54,117 +68,200 @@ class ProfileScreen extends ConsumerWidget {
                         title: l10n.profileTitle,
                         trailing: const SpLanguageButton(),
                       ),
+                      const SizedBox(height: 10),
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Container(
+                          width: 36,
+                          height: 3,
+                          decoration: BoxDecoration(
+                            color: SpPal.red,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                      ),
                       const SizedBox(height: 20),
-                      const _ProfileCard(),
-                      const SizedBox(height: 28),
-                      SpSectionTitle(
-                        title: l10n.profileMyAccount,
-                        icon: Icons.person_outline,
-                      ),
-                      const SizedBox(height: 12),
-                      _TileGroup(
-                        tiles: [
-                          _Tile(
-                            icon: Icons.shopping_bag_outlined,
-                            title: l10n.profileMyOrders,
-                            subtitle: l10n.profileMyOrdersSub,
-                            onTap: () => context.push(AppRoutes.orders),
+                      // Wide screens: me and the settings on one side,
+                      // my account's pages on the other.
+                      LayoutBuilder(builder: (context, box) {
+                        final side = <Widget>[
+                          const _ProfileCard(),
+                          const SizedBox(height: 28),
+                          SpSectionTitle(
+                            title: l10n.profileGeneral,
+                            icon: Icons.tune,
                           ),
-                          _Tile(
-                            icon: Icons.favorite_border,
-                            iconColor: SpPal.red,
-                            title: l10n.profileMyFavorites,
-                            subtitle: l10n.profileMyFavoritesSub,
-                            onTap: () => context.push(AppRoutes.favorites),
+                          const SizedBox(height: 12),
+                          _TileGroup(
+                            tiles: [
+                              _Tile(
+                                icon: Icons.language,
+                                title: l10n.language,
+                                subtitle: locale.languageCode == 'ar'
+                                    ? l10n.arabic
+                                    : l10n.english,
+                                onTap: () => _showLanguageSheet(context, ref),
+                              ),
+                              _Tile(
+                                icon: Icons.settings_outlined,
+                                iconColor: SpPal.amber,
+                                title: l10n.profileSettings,
+                                subtitle: l10n.profileSettingsSub,
+                                onTap: () => showSettings(context),
+                              ),
+                              if (ref.watch(sessionProvider).signedIn)
+                                _Tile(
+                                  key: const Key('profile-password'),
+                                  icon: Icons.lock_reset,
+                                  iconColor: SpPal.green,
+                                  title: Localizations.localeOf(context)
+                                              .languageCode ==
+                                          'ar'
+                                      ? 'تغيير كلمة المرور'
+                                      : 'Change password',
+                                  subtitle: Localizations.localeOf(context)
+                                              .languageCode ==
+                                          'ar'
+                                      ? 'تحديث كلمة مرور حسابك'
+                                      : 'Update your account password',
+                                  onTap: () => showChangePassword(context),
+                                ),
+                              _Tile(
+                                icon: Icons.help_outline,
+                                title: l10n.profileHelp,
+                                subtitle: l10n.profileHelpSub,
+                                onTap: () => Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => const HelpSupportScreen(),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                          _Tile(
-                            icon: Icons.location_on_outlined,
-                            title: l10n.profileMyAddresses,
-                            subtitle: l10n.profileMyAddressesSub,
-                            onTap: () => context.push(AppRoutes.addresses),
+                          const SizedBox(height: 20),
+                          _TileGroup(
+                            tiles: [
+                              _Tile(
+                                key: const Key('profile-logout'),
+                                icon: Icons.logout,
+                                iconColor: SpPal.red,
+                                titleColor: SpPal.red,
+                                title: l10n.profileLogout,
+                                subtitle: l10n.profileLogoutSub,
+                                onTap: () {
+                                  ref.read(sessionProvider.notifier).signOut();
+                                  context.go(AppRoutes.welcome);
+                                },
+                              ),
+                            ],
                           ),
-                          _Tile(
-                            key: const Key('profile-experts'),
-                            icon: Icons.engineering_outlined,
-                            title: l10n.expertsTitle,
-                            subtitle: l10n.expertsSubtitle,
-                            onTap: () => context.push(AppRoutes.experts),
+                        ];
+                        final main = <Widget>[
+                          SpSectionTitle(
+                            title: l10n.profileMyAccount,
+                            icon: Icons.person_outline,
                           ),
-                          _Tile(
-                            key: const Key('profile-visits'),
-                            icon: Icons.event_outlined,
-                            title: l10n.visitsTitle,
-                            subtitle: l10n.visitsSub,
-                            onTap: () => context.push(AppRoutes.visits),
+                          const SizedBox(height: 12),
+                          _TileGroup(
+                            tiles: [
+                              _Tile(
+                                icon: Icons.shopping_bag_outlined,
+                                title: l10n.profileMyOrders,
+                                subtitle: l10n.profileMyOrdersSub,
+                                onTap: () => showMyOrders(context),
+                              ),
+                              _Tile(
+                                icon: Icons.favorite_border,
+                                iconColor: SpPal.red,
+                                title: l10n.profileMyFavorites,
+                                subtitle: l10n.profileMyFavoritesSub,
+                                onTap: () => showFavorites(context),
+                              ),
+                              _Tile(
+                                icon: Icons.location_on_outlined,
+                                title: l10n.profileMyAddresses,
+                                subtitle: l10n.profileMyAddressesSub,
+                                onTap: () => showAddresses(context),
+                              ),
+                              _Tile(
+                                key: const Key('profile-experts'),
+                                icon: Icons.engineering_outlined,
+                                title: l10n.expertsTitle,
+                                subtitle: l10n.expertsSubtitle,
+                                onTap: () => context.push(AppRoutes.experts),
+                              ),
+                              _Tile(
+                                key: const Key('profile-visits'),
+                                icon: Icons.event_outlined,
+                                title: l10n.visitsTitle,
+                                subtitle: l10n.visitsSub,
+                                onTap: () => showMyVisits(context),
+                              ),
+                              _Tile(
+                                key: const Key('profile-chats'),
+                                icon: Icons.forum_outlined,
+                                iconColor: SpPal.red,
+                                title: l10n.chatsTitle,
+                                subtitle: l10n.chatsEmptyBody,
+                                onTap: () => context.push(AppRoutes.chats),
+                              ),
+                              _Tile(
+                                icon: Icons.eco_outlined,
+                                title: l10n.profilePlantCare,
+                                subtitle: l10n.profilePlantCareSub,
+                                onTap: () => showSeasonal(context),
+                              ),
+                              _Tile(
+                                key: const Key('profile-feedback'),
+                                icon: Icons.support_agent_outlined,
+                                iconColor: SpPal.amber,
+                                title: Localizations.localeOf(context)
+                                            .languageCode ==
+                                        'ar'
+                                    ? 'الشكاوى والملاحظات'
+                                    : 'Complaints & feedback',
+                                subtitle: Localizations.localeOf(context)
+                                            .languageCode ==
+                                        'ar'
+                                    ? 'مشكلة أو اقتراح أو شكر للإدارة'
+                                    : 'A problem, an idea or thanks to the team',
+                                onTap: () => context.push(AppRoutes.feedback),
+                              ),
+                            ],
                           ),
-                          _Tile(
-                            key: const Key('profile-chats'),
-                            icon: Icons.forum_outlined,
-                            iconColor: SpPal.red,
-                            title: l10n.chatsTitle,
-                            subtitle: l10n.chatsEmptyBody,
-                            onTap: () => context.push(AppRoutes.chats),
-                          ),
-                          _Tile(
-                            icon: Icons.eco_outlined,
-                            title: l10n.profilePlantCare,
-                            subtitle: l10n.profilePlantCareSub,
-                            onTap: () => context.push(AppRoutes.seasonal),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 28),
-                      SpSectionTitle(
-                        title: l10n.profileGeneral,
-                        icon: Icons.tune,
-                      ),
-                      const SizedBox(height: 12),
-                      _TileGroup(
-                        tiles: [
-                          _Tile(
-                            icon: Icons.language,
-                            title: l10n.language,
-                            subtitle: locale.languageCode == 'ar'
-                                ? l10n.arabic
-                                : l10n.english,
-                            onTap: () => _showLanguageSheet(context, ref),
-                          ),
-                          _Tile(
-                            icon: Icons.settings_outlined,
-                            iconColor: SpPal.amber,
-                            title: l10n.profileSettings,
-                            subtitle: l10n.profileSettingsSub,
-                            onTap: () => context.push(AppRoutes.settings),
-                          ),
-                          _Tile(
-                            icon: Icons.help_outline,
-                            title: l10n.profileHelp,
-                            subtitle: l10n.profileHelpSub,
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => const HelpSupportScreen(),
+                        ];
+                        if (box.maxWidth < 900) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              side.first,
+                              const SizedBox(height: 28),
+                              ...main,
+                              const SizedBox(height: 28),
+                              ...side.skip(2),
+                            ],
+                          );
+                        }
+                        return Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            SizedBox(
+                              width: (box.maxWidth * 0.38).clamp(340.0, 460.0),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: side,
                               ),
                             ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 20),
-                      _TileGroup(
-                        tiles: [
-                          _Tile(
-                            key: const Key('profile-logout'),
-                            icon: Icons.logout,
-                            iconColor: SpPal.red,
-                            titleColor: SpPal.red,
-                            title: l10n.profileLogout,
-                            subtitle: l10n.profileLogoutSub,
-                            onTap: () {
-                              ref.read(sessionProvider.notifier).signOut();
-                              context.go(AppRoutes.welcome);
-                            },
-                          ),
-                        ],
-                      ),
+                            const SizedBox(width: 28),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: main,
+                              ),
+                            ),
+                          ],
+                        );
+                      }),
                       const SizedBox(height: 28),
                       const SpTatreezBand.subtle(cell: 2.5),
                     ],
@@ -308,7 +405,7 @@ class _ProfileCard extends ConsumerWidget {
                 child: _Stat(
                   value: '$orders',
                   label: l10n.profileOrders,
-                  onTap: () => context.push(AppRoutes.orders),
+                  onTap: () => showMyOrders(context),
                 ),
               ),
               const SizedBox(width: 10),
@@ -316,7 +413,7 @@ class _ProfileCard extends ConsumerWidget {
                 child: _Stat(
                   value: '$favorites',
                   label: l10n.profileFavorites,
-                  onTap: () => context.push(AppRoutes.favorites),
+                  onTap: () => showFavorites(context),
                 ),
               ),
             ],
