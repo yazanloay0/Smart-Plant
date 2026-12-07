@@ -38,13 +38,13 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     super.dispose();
   }
 
-  void _save() {
+  Future<void> _save() async {
     final l10n = AppLocalizations.of(context)!;
     if (_name.text.trim().isEmpty) {
       spSnack(context, l10n.editProfileNameRequired);
       return;
     }
-    ref.read(profileProvider.notifier).update(
+    final error = await ref.read(profileProvider.notifier).update(
           UserProfile(
             name: _name.text.trim(),
             email: _email.text.trim(),
@@ -52,6 +52,20 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
             city: _city.text.trim(),
           ),
         );
+    if (!mounted) return;
+    if (error != null) {
+      final ar = Localizations.localeOf(context).languageCode == 'ar';
+      spSnack(
+          context,
+          error == 'network'
+              ? (ar
+                  ? 'تعذّر الاتصال بالخادم. لم يتم حفظ أي تغيير.'
+                  : 'Could not reach the server.')
+              : (ar
+                  ? 'تعذّر الحفظ. تحقق من الاسم.'
+                  : 'Not saved. Check the name.'));
+      return;
+    }
     spSnack(context, l10n.editProfileSaved);
     spPopOrHome(context);
   }

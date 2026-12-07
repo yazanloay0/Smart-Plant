@@ -40,7 +40,8 @@ class FavoritesScreen extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: InkWell(
-                onTap: () => context.push(AppRoutes.product(p.id)),
+                onTap: () =>
+                    spLeavePanel(context).push(AppRoutes.product(p.id)),
                 borderRadius: BorderRadius.circular(12),
                 child: Ink(
                   padding: const EdgeInsets.all(12),

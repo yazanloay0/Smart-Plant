@@ -7,23 +7,71 @@ import '../../core/theme/app_typography.dart';
 import '../../core/widgets/sp_sub_page.dart';
 import '../../core/widgets/sp_tatreez.dart';
 import '../../l10n/generated/app_localizations.dart';
-import '../local_plants/local_plants_data.dart';
+import '../seasonal/seasonal_data.dart';
 import '../orders/application/coupons.dart';
 import '../my_garden/my_garden_controller.dart';
 import '../orders/orders_screen.dart';
+import '../orders/orders_sheet.dart';
+import '../../core/widgets/sp_popover.dart';
 import 'application/notifications_controller.dart';
+import '../shell/quick_panels.dart';
+import '../orders/coupon_box.dart';
+import '../../core/session/session_provider.dart';
+import '../../core/widgets/staff_shell.dart';
+import '../../core/widgets/sp_motion.dart';
 
-class NotificationsScreen extends ConsumerStatefulWidget {
+/// The bell's quick panel over the current screen (same list as the page).
+Future<void> showNotifications(BuildContext context) {
+  final l10n = AppLocalizations.of(context)!;
+  return showSpPopover<void>(
+    context,
+    title: l10n.notificationsTitle,
+    icon: Icons.notifications_outlined,
+    builder: (_) => const NotificationsList(inPanel: true),
+  );
+}
+
+/// The bell in a staff top bar, with the unread count.
+StaffTopAction notificationsTopAction(BuildContext context, WidgetRef ref) {
+  final ar = Localizations.localeOf(context).languageCode == 'ar';
+  return StaffTopAction(
+    keyName: 'notifications',
+    icon: Icons.notifications_outlined,
+    label: ar ? 'الإشعارات' : 'Notifications',
+    badge: ref.watch(unreadNotificationCountProvider),
+    onTap: () => showNotifications(context),
+  );
+}
+
+class NotificationsScreen extends StatelessWidget {
   const NotificationsScreen({super.key});
 
   @override
-  ConsumerState<NotificationsScreen> createState() =>
-      _NotificationsScreenState();
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return SpSubPage(
+      eyebrow: l10n.notificationsEyebrow,
+      title: l10n.notificationsTitle,
+      pattern: SpTatreezPattern.flower,
+      children: const [NotificationsList()],
+    );
+  }
 }
 
-class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
-  /// Ids that were unread when the page opened, so they stay highlighted
-  /// while the user looks at them.
+/// The notifications, newest first. Showing them counts as reading them;
+/// the ones that were new stay highlighted while they're on screen.
+class NotificationsList extends ConsumerStatefulWidget {
+  const NotificationsList({super.key, this.inPanel = false});
+
+  /// In the bell's panel: opening one closes the panel first.
+  final bool inPanel;
+
+  @override
+  ConsumerState<NotificationsList> createState() => _NotificationsListState();
+}
+
+class _NotificationsListState extends ConsumerState<NotificationsList> {
+  /// Ids that were unread when the list opened.
   late final Set<String> _unreadOnOpen;
 
   @override
@@ -33,9 +81,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     final all = ref.read(notificationsProvider);
     _unreadOnOpen = {
       for (final n in all)
-        if (!read.contains(n.id)) n.id,
+        if (n.server != null ? !n.server!.read : !read.contains(n.id)) n.id,
     };
-    // Opening the page counts as reading everything.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       ref
@@ -48,37 +95,47 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final items = ref.watch(notificationsProvider);
-
-    return SpSubPage(
-      eyebrow: l10n.notificationsEyebrow,
-      title: l10n.notificationsTitle,
-      pattern: SpTatreezPattern.flower,
+    if (items.isEmpty) {
+      return SpEmptyState(
+        icon: Icons.notifications_none,
+        title: l10n.notificationsEmptyTitle,
+        body: l10n.notificationsEmptyBody,
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (items.isEmpty)
-          SpEmptyState(
-            icon: Icons.notifications_none,
-            title: l10n.notificationsEmptyTitle,
-            body: l10n.notificationsEmptyBody,
-          )
-        else
-          for (final n in items)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: _NotificationCard(
-                n: n,
-                unread: _unreadOnOpen.contains(n.id),
-              ),
+        for (final n in items)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: _NotificationCard(
+              n: n,
+              unread: _unreadOnOpen.contains(n.id),
+              inPanel: widget.inPanel,
             ),
+          ),
       ],
     );
   }
 }
 
+Coupon? _offerOf(WidgetRef ref, String code) {
+  for (final c in ref.watch(couponsProvider)) {
+    if (c.code == code) return c;
+  }
+  return null;
+}
+
 class _NotificationCard extends ConsumerWidget {
-  const _NotificationCard({required this.n, required this.unread});
+  const _NotificationCard({
+    required this.n,
+    required this.unread,
+    required this.inPanel,
+  });
 
   final AppNotification n;
   final bool unread;
+  final bool inPanel;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -111,29 +168,82 @@ class _NotificationCard extends ConsumerWidget {
           l10n.notifTipTitle,
           kSeasonalCalendar[month - 1].care.of(context),
         ),
+      NotificationKind.weather => (
+          switch (n.weather!.kind) {
+            'frost' => Icons.ac_unit,
+            'heat' => Icons.local_fire_department_outlined,
+            'rain' => Icons.umbrella_outlined,
+            'wind' => Icons.air,
+            _ => Icons.cloud_outlined,
+          },
+          switch (n.weather!.kind) {
+            'frost' => SpPal.indigo,
+            'heat' => SpPal.red,
+            _ => SpPal.amber,
+          },
+          n.weather!.title.of(context),
+          n.weather!.body.of(context),
+        ),
+      NotificationKind.server => (
+          switch (n.server!.kind) {
+            'order' => Icons.shopping_bag_outlined,
+            'delivery' => Icons.two_wheeler,
+            'unavailable' => Icons.remove_shopping_cart_outlined,
+            'question' => Icons.help_outline,
+            'review' => Icons.star_outline_rounded,
+            'offer' => Icons.local_offer_outlined,
+            _ => Icons.notifications_outlined,
+          },
+          switch (n.server!.kind) {
+            'unavailable' => SpPal.red,
+            'review' || 'offer' => SpPal.amber,
+            'question' => SpPal.indigo,
+            _ => SpPal.green,
+          },
+          n.server!.title.of(context),
+          n.server!.body,
+        ),
       NotificationKind.offer => (
           Icons.local_offer_outlined,
           SpPal.red,
-          l10n.notifOfferTitle(n.couponCode!),
-          couponByCode(n.couponCode!)?.title.of(context) ?? '',
+          _offerOf(ref, n.couponCode!)?.title.of(context) ?? l10n.offersTitle,
+          _offerOf(ref, n.couponCode!) == null
+              ? ''
+              : '${offerCondition(context, _offerOf(ref, n.couponCode!)!)} · '
+                  '${Localizations.localeOf(context).languageCode == 'ar' ? 'بينطبق لحاله بالسلة' : 'applies on its own in the cart'}',
         ),
     };
 
     void open() {
+      // In the bell's panel: close it first; the page underneath opens it.
+      final host = inPanel ? Navigator.of(context).overlay!.context : context;
+      if (inPanel) Navigator.of(context).pop();
       switch (n.kind) {
         case NotificationKind.water:
         case NotificationKind.waterSoon:
-          context.push(AppRoutes.gardenPlant(n.plantId!));
+          host.push(AppRoutes.gardenPlant(n.plantId!));
         case NotificationKind.order:
-          context.push(AppRoutes.orders);
+          showMyOrders(host);
         case NotificationKind.tip:
-          context.push(AppRoutes.seasonal);
+          showSeasonal(host);
         case NotificationKind.offer:
-          context.push(AppRoutes.offers);
+          showOffers(host);
+        case NotificationKind.weather:
+          host.go(AppRoutes.home);
+        case NotificationKind.server:
+          final link = n.server!.link ?? '';
+          final customer =
+              ref.read(sessionProvider).role == SessionRole.customer;
+          if (link.startsWith('order:')) {
+            customer ? showMyOrders(host) : StaffShell.goTo(host, 'orders');
+          } else if (link.isNotEmpty) {
+            StaffShell.goTo(host, link);
+          }
       }
     }
 
-    return InkWell(
+    return SpPress(
+        child: InkWell(
       onTap: open,
       borderRadius: BorderRadius.circular(12),
       child: Ink(
@@ -208,6 +318,6 @@ class _NotificationCard extends ConsumerWidget {
           ],
         ),
       ),
-    );
+    ));
   }
 }

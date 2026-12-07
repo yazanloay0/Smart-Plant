@@ -1,5 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/models/plant_care.dart';
+import '../../my_garden/my_garden_controller.dart';
+import '../../store/application/reviews_controller.dart';
+import '../../store/application/store_controller.dart';
+
+// The home page is built from the user's real data, nothing typed in here:
+//   - care tasks come from "My garden": plants due for water today, overdue,
+//     or watered today (shown as done);
+//   - recommended plants come from the store: best rated plants in stock,
+//     with the rating worked out from the reviews.
+
 enum CareTaskKind { water, fertilize }
 
 class CareTask {
@@ -9,32 +20,29 @@ class CareTask {
     required this.imageAsset,
     required this.kind,
     required this.detailLabel,
+    required this.detailAr,
     required this.scheduledLabel,
+    required this.scheduledAr,
     this.isDone = false,
   });
 
+  /// The garden plant's id.
   final String id;
   final String plantName;
   final String imageAsset;
   final CareTaskKind kind;
 
+  /// "Every 7 days" / "كل 7 أيام".
   final String detailLabel;
+  final String detailAr;
 
+  /// "Today", "2 days late" / "اليوم"، "متأخرة يومين".
   final String scheduledLabel;
+  final String scheduledAr;
 
   final bool isDone;
 
   bool get isPending => !isDone;
-
-  CareTask copyWith({bool? isDone}) => CareTask(
-        id: id,
-        plantName: plantName,
-        imageAsset: imageAsset,
-        kind: kind,
-        detailLabel: detailLabel,
-        scheduledLabel: scheduledLabel,
-        isDone: isDone ?? this.isDone,
-      );
 }
 
 enum PlantBadge { brightLight, petFriendly, patioReady }
@@ -53,6 +61,8 @@ class RecommendedPlant {
 
   final String id;
   final String name;
+
+  /// Shown under the name; the company that sells it.
   final String botanicalName;
   final String imageAsset;
   final String priceLabel;
@@ -62,81 +72,12 @@ class RecommendedPlant {
 }
 
 class HomeState {
-  const HomeState({
-    required this.tasks,
-    required this.plants,
-    required this.wishlistedIds,
-    required this.cartItemCount,
-    required this.plantCount,
-  });
-
-  static const HomeState seeded = HomeState(
-    tasks: <CareTask>[
-      CareTask(
-        id: 'monstera-water',
-        plantName: 'Monstera Deliciosa',
-        imageAsset: 'assets/images/monty_deliciosa.jpg',
-        kind: CareTaskKind.water,
-        detailLabel: 'Water (350ml)',
-        scheduledLabel: '10:00 AM',
-      ),
-      CareTask(
-        id: 'snake-fertilize',
-        plantName: 'Snake Plant Laurentii',
-        imageAsset: 'assets/images/snake_plant_laurentii.jpg',
-        kind: CareTaskKind.fertilize,
-        detailLabel: 'Organic Fertilizer',
-        scheduledLabel: '2:00 PM',
-      ),
-    ],
-    plants: <RecommendedPlant>[
-      RecommendedPlant(
-        id: 'fiddle-leaf-fig',
-        name: 'Fiddle Leaf Fig',
-        botanicalName: 'Ficus Lyrata',
-        imageAsset: 'assets/images/fiddle_leaf_fig.jpg',
-        priceLabel: r'$45.00',
-        rating: 4.9,
-        reviewCount: 128,
-        badge: PlantBadge.brightLight,
-      ),
-      RecommendedPlant(
-        id: 'calathea-orbifolia',
-        name: 'Calathea Orbifolia',
-        botanicalName: 'Calathea prayer plant',
-        imageAsset: 'assets/images/calathea_orbifolia.jpg',
-        priceLabel: r'$32.00',
-        rating: 4.8,
-        reviewCount: 85,
-        badge: PlantBadge.petFriendly,
-      ),
-      RecommendedPlant(
-        id: 'olive-tree',
-        name: 'Olive Tree',
-        botanicalName: 'Olea Europaea',
-        imageAsset: 'assets/images/olive_tree.jpg',
-        priceLabel: r'$68.00',
-        rating: 5.0,
-        reviewCount: 42,
-        badge: PlantBadge.patioReady,
-      ),
-    ],
-    wishlistedIds: <String>{},
-    cartItemCount: 2,
-    plantCount: 6,
-  );
+  const HomeState({required this.tasks, required this.plants});
 
   final List<CareTask> tasks;
   final List<RecommendedPlant> plants;
 
-  final Set<String> wishlistedIds;
-
-  final int cartItemCount;
-
-  final int plantCount;
-
-  int get pendingTaskCount =>
-      tasks.where((CareTask task) => task.isPending).length;
+  int get pendingTaskCount => tasks.where((t) => t.isPending).length;
 
   String get tasksDueLabel {
     final int count = pendingTaskCount;
@@ -147,45 +88,103 @@ class HomeState {
 
   String get remainingLabel =>
       pendingTaskCount == 0 ? 'All Done' : '$pendingTaskCount Remaining';
-
-  bool isWishlisted(String plantId) => wishlistedIds.contains(plantId);
-
-  HomeState copyWith({
-    List<CareTask>? tasks,
-    Set<String>? wishlistedIds,
-    int? cartItemCount,
-  }) {
-    return HomeState(
-      tasks: tasks ?? this.tasks,
-      plants: plants,
-      wishlistedIds: wishlistedIds ?? this.wishlistedIds,
-      cartItemCount: cartItemCount ?? this.cartItemCount,
-      plantCount: plantCount,
-    );
-  }
 }
 
+String _arDays(int n) => switch (n) {
+      1 => 'يوم',
+      2 => 'يومين',
+      _ when n <= 10 => '$n أيام',
+      _ => '$n يوم',
+    };
+
 class HomeController extends Notifier<HomeState> {
+  /// When each plant was last watered before a tap on this page, so the
+  /// tick can be taken back.
+  final Map<String, DateTime?> _beforeTap = {};
+
   @override
-  HomeState build() => HomeState.seeded;
+  HomeState build() {
+    final now = DateTime.now();
+    final tasks = <(CareTask, int)>[]; // with days until due, for sorting
+    for (final p in ref.watch(gardenProvider)) {
+      final every = p.waterEveryDays;
+      final due = p.waterInDays(now);
+      if (every == null || due == null) continue;
+      final last = p.lastWatered;
+      final wateredToday = last != null && daysBetween(last, now) == 0;
+      if (!wateredToday && due > 0) continue; // not due yet
 
-  void toggleTaskDone(String taskId) {
-    state = state.copyWith(
-      tasks: <CareTask>[
-        for (final CareTask task in state.tasks)
-          if (task.id == taskId) task.copyWith(isDone: !task.isDone) else task,
-      ],
-    );
+      final (String en, String ar) = wateredToday
+          ? ('Watered today', 'تم ريّها اليوم')
+          : due == 0
+              ? ('Today', 'اليوم')
+              : (
+                  '${-due} day${due == -1 ? '' : 's'} late',
+                  'متأخرة ${_arDays(-due)}'
+                );
+      tasks.add((
+        CareTask(
+          id: p.id,
+          plantName: p.name,
+          imageAsset: p.imageAsset ?? '',
+          kind: CareTaskKind.water,
+          detailLabel: 'Every $every day${every == 1 ? '' : 's'}',
+          detailAr: every == 1 ? 'كل يوم' : 'كل ${_arDays(every)}',
+          scheduledLabel: en,
+          scheduledAr: ar,
+          isDone: wateredToday,
+        ),
+        wateredToday ? 1 << 20 : due
+      ));
+    }
+    // Most overdue first, done ones last.
+    tasks.sort((a, b) => a.$2.compareTo(b.$2));
+
+    // Best rated plants that are in stock.
+    final store = ref.watch(storeControllerProvider);
+    final candidates = [
+      for (final p in store.products)
+        if (p.approved && p.stock > 0 && p.isPlant)
+          (product: p, rating: ref.watch(productRatingProvider(p.id))),
+    ]..sort((a, b) {
+        final r = b.rating.average.compareTo(a.rating.average);
+        return r != 0 ? r : b.rating.count.compareTo(a.rating.count);
+      });
+    final plants = [
+      for (final c in candidates.take(3))
+        RecommendedPlant(
+          id: c.product.id,
+          name: c.product.name,
+          botanicalName: c.product.nursery,
+          imageAsset: c.product.imageAsset,
+          priceLabel: c.product.priceLabel,
+          rating: c.rating.average,
+          reviewCount: c.rating.count,
+          badge: c.product.categoryTags.contains(StoreCategory.petFriendly)
+              ? PlantBadge.petFriendly
+              : c.product.categoryTags.contains(StoreCategory.outdoor)
+                  ? PlantBadge.patioReady
+                  : PlantBadge.brightLight,
+        ),
+    ];
+
+    return HomeState(tasks: [for (final t in tasks) t.$1], plants: plants);
   }
 
-  void toggleWishlist(String plantId) {
-    final Set<String> next = Set<String>.of(state.wishlistedIds);
-    if (!next.add(plantId)) next.remove(plantId);
-    state = state.copyWith(wishlistedIds: next);
-  }
-
-  void addToCart(String plantId) {
-    state = state.copyWith(cartItemCount: state.cartItemCount + 1);
+  /// Tick: the plant is watered now (saved in My garden). Tick again on the
+  /// same day to take it back.
+  void toggleTaskDone(String plantId) {
+    final garden = ref.read(gardenProvider.notifier);
+    final task = state.tasks.where((t) => t.id == plantId).firstOrNull;
+    if (task == null) return;
+    if (task.isDone) {
+      if (!_beforeTap.containsKey(plantId)) return; // watered elsewhere
+      garden.undoWater(plantId, _beforeTap.remove(plantId));
+    } else {
+      final plant = ref.read(gardenProvider).where((p) => p.id == plantId);
+      _beforeTap[plantId] = plant.firstOrNull?.lastWatered;
+      garden.water(plantId);
+    }
   }
 }
 

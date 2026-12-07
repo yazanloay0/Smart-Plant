@@ -31,6 +31,7 @@ dependencies:
   path_provider: ^2.1.6
   flutter_map: ^8.3.2
   latlong2: ^0.10.1
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:
@@ -44,4 +45,6 @@ flutter:
   # Bundled screen assets
   assets:
     - assets/images/
+    - assets/images/catalog/
+    - assets/images/logos/
     - assets/models/

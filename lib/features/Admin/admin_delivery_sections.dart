@@ -12,6 +12,11 @@ import '../orders/application/orders_controller.dart';
 import '../profile/edit_profile_screen.dart';
 import '../store/application/store_controller.dart';
 import '../vendors/application/vendors_controller.dart';
+import '../store/application/product_errors.dart';
+import '../orders/application/order_errors.dart';
+import 'package:image_picker/image_picker.dart';
+import '../vendors/vendor_orders.dart';
+import '../../core/widgets/sp_image.dart';
 
 /// Chip on an order: who delivers it, or a menu to pick a courier.
 class CourierAssignButton extends ConsumerWidget {
@@ -47,13 +52,16 @@ class CourierAssignButton extends ConsumerWidget {
         borderRadius: BorderRadius.circular(10),
         side: const BorderSide(color: Color(0x4D201B16)),
       ),
-      onSelected: (id) {
+      onSelected: (id) async {
         final orders = ref.read(ordersProvider.notifier);
-        if (id == '-') {
-          orders.assignCourier(order.id, null);
+        final error =
+            await orders.assignCourier(order.id, id == '-' ? null : id);
+        if (!context.mounted) return;
+        if (error != null) {
+          spSnack(context, orderErrorText(context, error));
           return;
         }
-        orders.assignCourier(order.id, id);
+        if (id == '-') return;
         spSnack(
           context,
           l10n.adminAssigned(order.id, controller.byId(id)!.name.of(context)),
@@ -117,7 +125,6 @@ class AdminDeliverySection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final now = ref.watch(trackingClockProvider).value ?? DateTime.now();
     final orders = ref.watch(ordersProvider);
     final couriers = ref.watch(couriersProvider);
     final active = [
@@ -145,44 +152,12 @@ class AdminDeliverySection extends ConsumerWidget {
                 kind: MapPinKind.customer,
                 label: '${o.id} · ${o.address.city}',
               ),
-            for (final o in active)
-              if (o.status == OrderStatus.shipped)
-                MapPin(
-                  point: o.courierPosition(now),
-                  kind: MapPinKind.courier,
-                  label: ref
-                      .read(couriersProvider.notifier)
-                      .byId(o.courierId)
-                      ?.name
-                      .of(context),
-                ),
-          ],
-          routes: [
-            for (final o in active)
-              if (o.courierId != null) o.destination,
           ],
         ),
         const SizedBox(height: 24),
         SpSectionTitle(
           title: l10n.adminCouriers,
           icon: Icons.groups_outlined,
-        ),
-        const SizedBox(height: 10),
-        Container(
-          padding: const EdgeInsets.all(10),
-          decoration: spInkCard(color: SpPal.stone, radius: 10, width: 1.2),
-          child: Row(
-            children: [
-              const Icon(Icons.key_outlined, color: SpPal.amber),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  l10n.adminCourierPassword(kCourierDemoPassword),
-                  style: SpTypography.labelMd.copyWith(color: SpPal.ink),
-                ),
-              ),
-            ],
-          ),
         ),
         const SizedBox(height: 10),
         for (final c in couriers)
@@ -235,6 +210,7 @@ class AdminDeliverySection extends ConsumerWidget {
                               color: SpPal.muted,
                             ),
                           ),
+                          OrderReadyLine(order: o),
                         ],
                       ),
                     ),
@@ -431,14 +407,24 @@ class AdminCompaniesSection extends ConsumerWidget {
                           label: l10n.adminReject,
                           color: SpPal.card,
                           textColor: SpPal.red,
-                          onPressed: () => store.removeProduct(p.id),
+                          onPressed: () async {
+                            final e = await store.removeProduct(p.id);
+                            if (e != null && context.mounted) {
+                              spSnack(context, productErrorText(context, e));
+                            }
+                          },
                         ),
                         const SizedBox(width: 10),
                         SpInkButton(
                           key: Key('approve-product-${p.id}'),
                           label: l10n.adminApprove,
                           icon: Icons.check,
-                          onPressed: () => store.setApproved(p.id, true),
+                          onPressed: () async {
+                            final e = await store.setApproved(p.id, true);
+                            if (e != null && context.mounted) {
+                              spSnack(context, productErrorText(context, e));
+                            }
+                          },
                         ),
                       ],
                     ),
@@ -452,23 +438,6 @@ class AdminCompaniesSection extends ConsumerWidget {
           icon: Icons.storefront_outlined,
         ),
         const SizedBox(height: 10),
-        Container(
-          padding: const EdgeInsets.all(10),
-          decoration: spInkCard(color: SpPal.stone, radius: 10, width: 1.2),
-          child: Row(
-            children: [
-              const Icon(Icons.key_outlined, color: SpPal.amber),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  l10n.adminCompanyPassword(kVendorDemoPassword),
-                  style: SpTypography.labelMd.copyWith(color: SpPal.ink),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 10),
         for (final c in companies)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
@@ -480,7 +449,7 @@ class AdminCompaniesSection extends ConsumerWidget {
               ),
               child: Row(
                 children: [
-                  const SpIconBadge(icon: Icons.storefront_outlined),
+                  _CompanyLogo(company: c),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -546,4 +515,69 @@ double _commissionFrom(
     }
   }
   return sales * kCommissionRate;
+}
+
+/// The company's logo with a button to upload it (or a shop icon until
+/// there is one). The admin adds the official logo the company sends.
+class _CompanyLogo extends ConsumerWidget {
+  const _CompanyLogo({required this.company});
+
+  final Company company;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    return Tooltip(
+      message: ar ? 'رفع شعار الشركة' : 'Upload the company logo',
+      child: InkWell(
+        key: Key('company-logo-${company.id}'),
+        customBorder: const CircleBorder(),
+        onTap: () async {
+          final picked = await ImagePicker().pickImage(
+            source: ImageSource.gallery,
+            maxWidth: 512,
+          );
+          if (picked == null) return;
+          final error = await ref
+              .read(companiesProvider.notifier)
+              .setLogo(company.id, await picked.readAsBytes());
+          if (context.mounted) {
+            spSnack(
+              context,
+              error == null
+                  ? (ar ? 'تم حفظ الشعار.' : 'Logo saved.')
+                  : (ar ? 'تعذّر حفظ الشعار.' : 'The logo was not saved.'),
+            );
+          }
+        },
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                color: SpPal.card,
+                shape: BoxShape.circle,
+                border: Border.all(color: kSpLine),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: company.logo == null
+                  ? const Icon(Icons.storefront_outlined, color: SpPal.green)
+                  : spImage(company.logo!, fit: BoxFit.cover),
+            ),
+            const PositionedDirectional(
+              bottom: -2,
+              end: -2,
+              child: CircleAvatar(
+                radius: 10,
+                backgroundColor: SpPal.green,
+                child: Icon(Icons.photo_camera, size: 11, color: Colors.white),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

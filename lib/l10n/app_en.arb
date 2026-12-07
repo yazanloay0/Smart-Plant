@@ -820,7 +820,7 @@
   },
   "adminProductName": "Product name",
   "adminProductNursery": "Nursery / brand",
-  "adminProductPrice": "Price ($)",
+  "adminProductPrice": "Price (₪)",
   "adminProductStock": "Stock",
   "adminProductDescEn": "Description (English)",
   "adminProductDescAr": "Description (Arabic)",
