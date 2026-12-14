@@ -14,6 +14,7 @@ const pool = new Pool({
   user: process.env.PGUSER || 'postgres',
   database: process.env.PGDATABASE || 'smartplant',
   // password: read from PGPASSWORD
+  ssl: process.env.PGSSL === 'true' ? { rejectUnauthorized: false } : undefined,
   max: 10,
 });
 

@@ -392,7 +392,7 @@ Future<void> showReplySheet(
         20,
         16,
         20,
-        20 + MediaQuery.viewInsetsOf(c).bottom,
+        20 + spSheetBottomInset(c),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,

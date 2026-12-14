@@ -3,6 +3,7 @@ import 'dart:ui' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'core/perf/sp_frame_meter.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'core/localization/locale_provider.dart';
@@ -70,12 +71,24 @@ class SmartPlanetApp extends ConsumerWidget {
       // size the person chose on their device.
       builder: (context, child) {
         final media = MediaQuery.of(context);
-        return MediaQuery(
+        final content = MediaQuery(
           data: media.copyWith(
             textScaler:
                 TextScaler.linear(media.textScaler.scale(1) * kTextScale),
           ),
           child: child!,
+        );
+        // `--dart-define=SP_PERF=true` shows live frame metrics on every page.
+        if (!SpPerfConfig.enabled) return content;
+        return Stack(
+          children: [
+            content,
+            const Positioned(
+              top: 8,
+              right: 8,
+              child: SafeArea(child: SpFrameMeter(expanded: true)),
+            ),
+          ],
         );
       },
     );

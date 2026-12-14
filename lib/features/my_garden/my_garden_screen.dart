@@ -21,8 +21,9 @@ import '../auth/presentation/account_gate.dart';
 
 part 'add_plant_dialog.dart';
 
-/// Space for the floating bottom nav on phones.
-const double _kNavClearance = 130;
+/// Comfortable gap under the last card on phones; the shell ends the page
+/// above its bottom bar.
+const double _kBottomSpacing = 24;
 
 class MyGardenScreen extends ConsumerStatefulWidget {
   const MyGardenScreen({super.key});
@@ -114,7 +115,7 @@ class _MyGardenScreenState extends ConsumerState<MyGardenScreen> {
             return LayoutBuilder(
               builder: (context, c) => SingleChildScrollView(
                 padding: EdgeInsets.only(
-                  bottom: c.maxWidth >= 800 ? 40 : _kNavClearance,
+                  bottom: c.maxWidth >= 800 ? 40 : _kBottomSpacing,
                 ),
                 child: Center(
                   child: ConstrainedBox(

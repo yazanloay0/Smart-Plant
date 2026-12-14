@@ -15,6 +15,9 @@ import '../../application/shell_tab_provider.dart';
 import '../shell_frame.dart';
 import '../top_actions.dart';
 
+/// The My garden tab sits on a faint green paper.
+const Color _kGardenPaper = Color(0xFFF0F0E1);
+
 class HomeShellScreen extends ConsumerWidget {
   const HomeShellScreen({super.key});
 
@@ -63,9 +66,13 @@ class HomeShellScreen extends ConsumerWidget {
         final isWideScreen = constraints.maxWidth >= _webBreakpoint;
 
         if (!isWideScreen) {
+          // The page stops at the top of the bottom bar instead of scrolling
+          // behind it, so the floating bar never covers a page's content or
+          // its bottom buttons. The colour matches the open tab's paper so
+          // the strip around the bar stays seamless.
           return Scaffold(
-            backgroundColor: SpPal.paper,
-            extendBody: true,
+            backgroundColor:
+                currentIndex == ShellTab.garden ? _kGardenPaper : SpPal.paper,
             floatingActionButton: aiButton,
             floatingActionButtonLocation: _LiftedFabLocation(aiLift),
             body: IndexedStack(

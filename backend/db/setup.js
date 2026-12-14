@@ -20,6 +20,7 @@ function settings(database) {
     user: process.env.PGUSER || 'postgres',
     password: process.env.PGPASSWORD,
     database,
+    ssl: process.env.PGSSL === 'true' ? { rejectUnauthorized: false } : undefined,
   };
 }
 

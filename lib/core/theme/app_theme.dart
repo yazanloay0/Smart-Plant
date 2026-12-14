@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../widgets/sp_motion.dart';
 import 'app_colors.dart';
@@ -36,8 +35,10 @@ ThemeData buildSpTheme() {
     useMaterial3: true,
     colorScheme: scheme,
     scaffoldBackgroundColor: SpColors.surface,
-    fontFamily: GoogleFonts.cairo().fontFamily,
-    splashFactory: InkSparkle.splashFactory,
+    fontFamily: 'Cairo',
+    // A light ripple keeps taps smooth on low-end phones and the web;
+    // InkSparkle recompiles a shader for every touch.
+    splashFactory: InkRipple.splashFactory,
     // Pages fade in while rising a little (see SpPageTransitions).
     pageTransitionsTheme: const PageTransitionsTheme(
       builders: {

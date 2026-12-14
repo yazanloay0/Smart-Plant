@@ -111,12 +111,14 @@ class SpTatreezBand extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final band = SizedBox(
-      height: cell * 11,
-      width: double.infinity,
-      child: CustomPaint(
-        painter: _TatreezPainter(cell, _kPatterns[pattern]!,
-            rails: !subtle, tint: tint),
+    final band = RepaintBoundary(
+      child: SizedBox(
+        height: cell * 11,
+        width: double.infinity,
+        child: CustomPaint(
+          painter: _TatreezPainter(cell, _kPatterns[pattern]!,
+              rails: !subtle, tint: tint),
+        ),
       ),
     );
     return subtle ? Opacity(opacity: 0.55, child: band) : band;
@@ -154,16 +156,18 @@ class _TatreezPainter extends CustomPainter {
       );
     }
 
+    // One paint reused for every stitch so a full band allocates nothing.
+    final stitchPaint = Paint()
+      ..strokeWidth = cell * 0.3
+      ..strokeCap = StrokeCap.round;
+    final i = cell * 0.12;
+
     void stitch(double x, double y, Color color) {
-      final p = Paint()
-        ..color = color
-        ..strokeWidth = cell * 0.3
-        ..strokeCap = StrokeCap.round;
-      final i = cell * 0.12;
-      canvas.drawLine(
-          Offset(x + i, y + i), Offset(x + cell - i, y + cell - i), p);
-      canvas.drawLine(
-          Offset(x + cell - i, y + i), Offset(x + i, y + cell - i), p);
+      stitchPaint.color = color;
+      canvas.drawLine(Offset(x + i, y + i), Offset(x + cell - i, y + cell - i),
+          stitchPaint);
+      canvas.drawLine(Offset(x + cell - i, y + i), Offset(x + i, y + cell - i),
+          stitchPaint);
     }
 
     for (var k = 0; k < count; k++) {

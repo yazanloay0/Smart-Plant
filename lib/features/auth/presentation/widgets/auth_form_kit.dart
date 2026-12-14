@@ -152,16 +152,29 @@ class _FitOnScreen extends StatelessWidget {
     return LayoutBuilder(builder: (context, c) {
       final w = c.maxWidth < maxWidth ? c.maxWidth : maxWidth;
       final sized = SizedBox(width: w, child: child);
-      if (scroll) {
-        return SingleChildScrollView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          child: Center(child: sized),
-        );
-      }
-      return Center(
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: sized,
+      // The tree stays the same whether or not the keyboard is up; only the
+      // constraints change. Swapping in a different wrapper here would
+      // recreate the fields, so tapping one would drop focus and replay the
+      // entrance animations, which looks like the page reloading.
+      return SingleChildScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        physics: scroll
+            ? const ClampingScrollPhysics()
+            : const NeverScrollableScrollPhysics(),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: c.maxHeight,
+            // While typing the form may grow and scroll; otherwise it is
+            // capped to the screen so it shrinks to fit.
+            maxHeight: scroll ? double.infinity : c.maxHeight,
+          ),
+          child: Align(
+            alignment: Alignment.center,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: sized,
+            ),
+          ),
         ),
       );
     });

@@ -618,12 +618,7 @@ class _AiDoctorScreenState extends State<AiDoctorScreen> {
         );
 
     return Container(
-      padding: EdgeInsets.fromLTRB(
-        14,
-        12,
-        14,
-        12 + MediaQuery.of(context).padding.bottom,
-      ),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       decoration: BoxDecoration(
         color: SpPal.card,
         border: Border(

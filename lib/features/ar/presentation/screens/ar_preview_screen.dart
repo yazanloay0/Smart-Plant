@@ -15,6 +15,7 @@ import 'package:ar_flutter_plugin_plus/models/ar_anchor.dart';
 import 'package:ar_flutter_plugin_plus/models/ar_hittest_result.dart';
 import 'package:ar_flutter_plugin_plus/models/ar_node.dart';
 
+import '../../../../core/perf/sp_frame_meter.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 
@@ -146,6 +147,14 @@ class _ArCameraViewState extends State<_ArCameraView> {
   double _planeAlpha = 0.6;
   double _planeRange = 5.0;
   double _modelScale = 1.0;
+  bool _showMeter = SpPerfConfig.enabled;
+
+  /// Built once: rebuilding the camera platform view while someone drags a
+  /// slider is what makes AR feel heavy, so the widget stays identical.
+  late final Widget _arView = ARView(
+    onARViewCreated: _onViewCreated,
+    planeDetectionConfig: PlaneDetectionConfig.horizontalAndVertical,
+  );
 
   bool get _trackingReady => _trackingState.startsWith('TRACKING');
 
@@ -274,7 +283,7 @@ class _ArCameraViewState extends State<_ArCameraView> {
   }
 
   void _updateModelScale(double value) {
-    setState(() => _modelScale = value);
+    _modelScale = value;
     for (final node in _nodes) {
       node.scale = Vector3(value, value, value);
     }
@@ -291,185 +300,217 @@ class _ArCameraViewState extends State<_ArCameraView> {
     return Stack(
       fit: StackFit.expand,
       children: [
-        ARView(
-          onARViewCreated: _onViewCreated,
-          planeDetectionConfig: PlaneDetectionConfig.horizontalAndVertical,
-        ),
-        Positioned(
-          left: 12,
-          right: 12,
-          top: 12,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.55),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 8,
-                    height: 8,
-                    margin: const EdgeInsets.only(top: 5),
-                    decoration: BoxDecoration(
-                      color: _trackingReady
-                          ? const Color(0xFF6BE39C)
-                          : const Color(0xFFFFC66B),
-                      shape: BoxShape.circle,
-                    ),
+        RepaintBoundary(child: _arView),
+        RepaintBoundary(
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Positioned(
+                left: 12,
+                right: 12,
+                top: 12,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.55),
+                    borderRadius: BorderRadius.circular(14),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 10),
+                    child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          _status,
-                          style: SpTypography.labelSm
-                              .copyWith(color: Colors.white),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          _trackingReady
-                              ? 'Surface locked. Tap the floor to place.'
-                              : 'Tracking: $_trackingState',
-                          style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 11,
+                        Container(
+                          width: 8,
+                          height: 8,
+                          margin: const EdgeInsets.only(top: 5),
+                          decoration: BoxDecoration(
+                            color: _trackingReady
+                                ? const Color(0xFF6BE39C)
+                                : const Color(0xFFFFC66B),
+                            shape: BoxShape.circle,
                           ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                _status,
+                                style: SpTypography.labelSm
+                                    .copyWith(color: Colors.white),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                _trackingReady
+                                    ? 'Surface locked. Tap the floor to place.'
+                                    : 'Tracking: $_trackingState',
+                                style: const TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (_nodes.isNotEmpty)
+                          Container(
+                            margin: const EdgeInsets.only(left: 8),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              '${_nodes.length}',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        IconButton(
+                          tooltip: _showMeter
+                              ? 'Hide performance metrics'
+                              : 'Show performance metrics',
+                          onPressed: () =>
+                              setState(() => _showMeter = !_showMeter),
+                          icon: Icon(
+                            Icons.speed_rounded,
+                            size: 17,
+                            color: _showMeter
+                                ? const Color(0xFF6BE39C)
+                                : Colors.white70,
+                          ),
+                          visualDensity: VisualDensity.compact,
+                          padding: EdgeInsets.zero,
+                          constraints:
+                              const BoxConstraints(minWidth: 28, minHeight: 28),
                         ),
                       ],
                     ),
                   ),
-                  if (_nodes.isNotEmpty)
-                    Container(
-                      margin: const EdgeInsets.only(left: 8),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 9,
-                        vertical: 3,
+                ),
+              ),
+              if (_showMeter)
+                Positioned(
+                  right: 12,
+                  top: 104,
+                  child: SpFrameMeter(
+                    expanded: true,
+                    onClose: () => setState(() => _showMeter = false),
+                  ),
+                ),
+              Positioned(
+                left: 16,
+                right: 16,
+                bottom: 92,
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(14, 4, 14, 4),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.5),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _ArSliderRow(
+                        icon: Icons.layers_rounded,
+                        label: 'Scan',
+                        initialValue: _planeAlpha,
+                        min: 0.0,
+                        max: 1.0,
+                        display: (value) => value.toStringAsFixed(2),
+                        onChanged: (value) {
+                          _planeAlpha = value;
+                          _sessionManager?.setPlaneAlpha(value);
+                        },
                       ),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.16),
-                        borderRadius: BorderRadius.circular(999),
+                      Divider(
+                        height: 1,
+                        thickness: 1,
+                        color: Colors.white.withValues(alpha: 0.12),
                       ),
-                      child: Text(
-                        '${_nodes.length}',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
+                      _ArSliderRow(
+                        icon: Icons.radar_rounded,
+                        label: 'Range',
+                        initialValue: _planeRange,
+                        min: 1.0,
+                        max: 10.0,
+                        display: (value) => '${value.toStringAsFixed(1)}m',
+                        onChanged: (value) {
+                          _planeRange = value;
+                          _sessionManager?.setPlaneRange(value);
+                        },
+                      ),
+                      Divider(
+                        height: 1,
+                        thickness: 1,
+                        color: Colors.white.withValues(alpha: 0.12),
+                      ),
+                      _ArSliderRow(
+                        icon: Icons.open_in_full_rounded,
+                        label: 'Size',
+                        initialValue: _modelScale,
+                        min: 0.3,
+                        max: 2.0,
+                        display: (value) => '${value.toStringAsFixed(2)}x',
+                        onChanged: _updateModelScale,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 16,
+                right: 16,
+                bottom: 16,
+                child: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.55),
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: _ArActionButton(
+                          icon: Icons.undo_rounded,
+                          label: 'Undo',
+                          enabled: _history.isNotEmpty,
+                          onTap: _undo,
                         ),
                       ),
-                    ),
-                ],
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _ArActionButton(
+                          icon: Icons.redo_rounded,
+                          label: 'Redo',
+                          enabled: _redoStack.isNotEmpty,
+                          onTap: _redo,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _ArActionButton(
+                          icon: Icons.delete_outline_rounded,
+                          label: 'Clear',
+                          enabled: _nodes.isNotEmpty,
+                          onTap: _removeAll,
+                          danger: true,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
-            ),
-          ),
-        ),
-        Positioned(
-          left: 16,
-          right: 16,
-          bottom: 92,
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(14, 4, 14, 4),
-            decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.5),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _ArSliderRow(
-                  icon: Icons.layers_rounded,
-                  label: 'Scan',
-                  value: _planeAlpha,
-                  min: 0.0,
-                  max: 1.0,
-                  display: _planeAlpha.toStringAsFixed(2),
-                  onChanged: (value) {
-                    setState(() => _planeAlpha = value);
-                    _sessionManager?.setPlaneAlpha(value);
-                  },
-                ),
-                Divider(
-                  height: 1,
-                  thickness: 1,
-                  color: Colors.white.withValues(alpha: 0.12),
-                ),
-                _ArSliderRow(
-                  icon: Icons.radar_rounded,
-                  label: 'Range',
-                  value: _planeRange,
-                  min: 1.0,
-                  max: 10.0,
-                  display: '${_planeRange.toStringAsFixed(1)}m',
-                  onChanged: (value) {
-                    setState(() => _planeRange = value);
-                    _sessionManager?.setPlaneRange(value);
-                  },
-                ),
-                Divider(
-                  height: 1,
-                  thickness: 1,
-                  color: Colors.white.withValues(alpha: 0.12),
-                ),
-                _ArSliderRow(
-                  icon: Icons.open_in_full_rounded,
-                  label: 'Size',
-                  value: _modelScale,
-                  min: 0.3,
-                  max: 2.0,
-                  display: '${_modelScale.toStringAsFixed(2)}x',
-                  onChanged: _updateModelScale,
-                ),
-              ],
-            ),
-          ),
-        ),
-        Positioned(
-          left: 16,
-          right: 16,
-          bottom: 16,
-          child: Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.55),
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _ArActionButton(
-                    icon: Icons.undo_rounded,
-                    label: 'Undo',
-                    enabled: _history.isNotEmpty,
-                    onTap: _undo,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _ArActionButton(
-                    icon: Icons.redo_rounded,
-                    label: 'Redo',
-                    enabled: _redoStack.isNotEmpty,
-                    onTap: _redo,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _ArActionButton(
-                    icon: Icons.delete_outline_rounded,
-                    label: 'Clear',
-                    enabled: _nodes.isNotEmpty,
-                    onTap: _removeAll,
-                    danger: true,
-                  ),
-                ),
-              ],
-            ),
+            ],
           ),
         ),
       ],
@@ -537,11 +578,11 @@ class _StillPreview extends StatelessWidget {
   }
 }
 
-class _ArSliderRow extends StatelessWidget {
+class _ArSliderRow extends StatefulWidget {
   const _ArSliderRow({
     required this.icon,
     required this.label,
-    required this.value,
+    required this.initialValue,
     required this.min,
     required this.max,
     required this.display,
@@ -550,22 +591,38 @@ class _ArSliderRow extends StatelessWidget {
 
   final IconData icon;
   final String label;
-  final double value;
+  final double initialValue;
   final double min;
   final double max;
-  final String display;
+  final String Function(double value) display;
   final ValueChanged<double> onChanged;
+
+  @override
+  State<_ArSliderRow> createState() => _ArSliderRowState();
+}
+
+class _ArSliderRowState extends State<_ArSliderRow> {
+  late double _value = widget.initialValue;
+  late String _readout = widget.display(widget.initialValue);
+
+  void _change(double value) {
+    setState(() {
+      _value = value;
+      _readout = widget.display(value);
+    });
+    widget.onChanged(value);
+  }
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icon, color: Colors.white70, size: 17),
+        Icon(widget.icon, color: Colors.white70, size: 17),
         const SizedBox(width: 8),
         SizedBox(
           width: 34,
           child: Text(
-            label,
+            widget.label,
             style: const TextStyle(
               color: Colors.white70,
               fontSize: 11,
@@ -585,17 +642,17 @@ class _ArSliderRow extends StatelessWidget {
               overlayColor: Colors.white.withValues(alpha: 0.12),
             ),
             child: Slider(
-              value: value,
-              min: min,
-              max: max,
-              onChanged: onChanged,
+              value: _value,
+              min: widget.min,
+              max: widget.max,
+              onChanged: _change,
             ),
           ),
         ),
         SizedBox(
           width: 42,
           child: Text(
-            display,
+            _readout,
             textAlign: TextAlign.right,
             style: const TextStyle(color: Colors.white, fontSize: 11),
           ),

@@ -37,7 +37,12 @@ Future<T?> showSpPopover<T>(
       constraints: BoxConstraints(
         maxHeight: MediaQuery.sizeOf(context).height * 0.85,
       ),
-      builder: (ctx) => panel(ctx, sheet: true),
+      // `useSafeArea` only keeps clear of the top system bar; lift the panel
+      // above the phone's navigation bar too so the footer stays tappable.
+      builder: (ctx) => SafeArea(
+        top: false,
+        child: panel(ctx, sheet: true),
+      ),
     );
   }
 
