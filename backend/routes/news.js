@@ -25,6 +25,7 @@ const PALESTINE = /فلسطين|الضفة|غزة|الأغوار|القدس|نا
 const KEEP = 3;
 
 let cache = { at: 0, items: [] };
+let loading = null;
 
 const pick = (xml, tag) => {
   const m = xml.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`));
@@ -50,7 +51,7 @@ function realLink(link) {
 /** The article's own share photo (og:image), when the page has one. */
 async function photoOf(url) {
   try {
-    const r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(8000) });
+    const r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(6000) });
     const html = (await r.text()).slice(0, 300000);
     const m = html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)/i)
       || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i);
@@ -63,41 +64,63 @@ async function photoOf(url) {
 async function load() {
   const seen = new Set();
   const found = [];
-  for (const q of QUERIES) {
+
+  // The four searches are independent, so run them together instead of
+  // waiting for one outlet list to finish before starting the next.
+  const batches = await Promise.all(QUERIES.map(async (q) => {
     try {
       const r = await fetch(
         `https://www.bing.com/news/search?q=${encodeURIComponent(q)}&format=rss`,
-        { headers: UA, signal: AbortSignal.timeout(12000) },
+        { headers: UA, signal: AbortSignal.timeout(7000) },
       );
-      if (!r.ok) continue;
-      const xml = await r.text();
-      for (const raw of xml.split('<item>').slice(1)) {
-        const title = decode(pick(raw, 'title'));
-        const summary = decode(pick(raw, 'description'));
-        const link = realLink(pick(raw, 'link'));
-        const key = title.slice(0, 40);
-        if (!title || !link || seen.has(key)) continue;
-        if (!FARMING.test(title + ' ' + summary) || !PALESTINE.test(title + ' ' + summary)) continue;
-        seen.add(key);
-        const date = pick(raw, 'pubDate');
-        found.push({
-          title, summary, link,
-          source: decode(pick(raw, 'News:Source')) || new URL(link).hostname.replace(/^www\./, ''),
-          date: date ? new Date(date).toISOString() : null,
-          bingImage: decodeOnce(pick(raw, 'News:Image')) || null,
-        });
-      }
+      if (!r.ok) return [];
+      return (await r.text()).split('<item>').slice(1);
     } catch (e) {
       console.error('News search failed:', q, e.message);
+      return [];
     }
+  }));
+
+  for (const raw of batches.flat()) {
+    const title = decode(pick(raw, 'title'));
+    const summary = decode(pick(raw, 'description'));
+    const link = realLink(pick(raw, 'link'));
+    const key = title.slice(0, 40);
+    if (!title || !link || seen.has(key)) continue;
+    if (!FARMING.test(title + ' ' + summary) || !PALESTINE.test(title + ' ' + summary)) continue;
+    seen.add(key);
+    const date = pick(raw, 'pubDate');
+    found.push({
+      title, summary, link,
+      source: decode(pick(raw, 'News:Source')) || new URL(link).hostname.replace(/^www\./, ''),
+      date: date ? new Date(date).toISOString() : null,
+      bingImage: decodeOnce(pick(raw, 'News:Image')) || null,
+    });
   }
+
   found.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
   const top = found.slice(0, KEEP);
-  for (const s of top) {
+
+  // The photos come from different sites, so fetch them together too.
+  await Promise.all(top.map(async (s) => {
     s.imageRaw = (await photoOf(s.link)) || s.bingImage;
     delete s.bingImage;
-  }
+  }));
   return top;
+}
+
+/** Refresh the cache once at a time; callers share the in-flight load. */
+function refresh() {
+  if (loading) return loading;
+  loading = load()
+    .then((items) => {
+      if (items.length) cache = { at: Date.now(), items };
+      return cache.items;
+    })
+    .finally(() => {
+      loading = null;
+    });
+  return loading;
 }
 
 const forApp = (items) => items.map((s, i) => ({
@@ -107,9 +130,16 @@ const forApp = (items) => items.map((s, i) => ({
 
 router.get('/news', async (_req, res) => {
   try {
-    if (Date.now() - cache.at > 60 * 60 * 1000 || cache.items.length === 0) {
-      const items = await load();
-      if (items.length) cache = { at: Date.now(), items };
+    const stale =
+      Date.now() - cache.at > 60 * 60 * 1000 || cache.items.length === 0;
+    if (stale) {
+      // With stories already cached, refresh in the background and answer
+      // at once. With an empty cache, wait for one (now parallel) load.
+      if (cache.items.length === 0) {
+        await refresh();
+      } else {
+        refresh().catch(() => {});
+      }
     }
     res.json(forApp(cache.items));
   } catch (e) {
@@ -134,5 +164,12 @@ router.get('/news/image/:i', async (req, res) => {
     res.status(502).end();
   }
 });
+
+// Warm the cache at startup and keep it fresh, so the home screen never
+// waits for the outside news sites.
+refresh().catch(() => {});
+setInterval(() => {
+  refresh().catch(() => {});
+}, 55 * 60 * 1000).unref();
 
 module.exports = { router };

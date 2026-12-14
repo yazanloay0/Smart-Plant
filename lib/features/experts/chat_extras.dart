@@ -90,7 +90,7 @@ Future<void> showReviewSheet(
           20,
           16,
           20,
-          20 + MediaQuery.viewInsetsOf(sheetContext).bottom,
+          20 + spSheetBottomInset(sheetContext),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,

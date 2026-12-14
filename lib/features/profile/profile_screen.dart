@@ -21,8 +21,9 @@ import '../shell/quick_panels.dart';
 import '../auth/presentation/account_gate.dart';
 import '../auth/presentation/change_password.dart';
 
-/// Space for the floating bottom nav on phones.
-const double _kNavClearance = 130;
+/// Comfortable gap under the last card on phones; the shell ends the page
+/// above its bottom bar.
+const double _kBottomSpacing = 24;
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -49,7 +50,7 @@ class ProfileScreen extends ConsumerWidget {
         child: LayoutBuilder(
           builder: (context, c) => SingleChildScrollView(
             padding: EdgeInsets.only(
-              bottom: c.maxWidth >= 800 ? 40 : _kNavClearance,
+              bottom: c.maxWidth >= 800 ? 40 : _kBottomSpacing,
             ),
             child: Center(
               child: ConstrainedBox(

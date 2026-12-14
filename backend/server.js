@@ -10,6 +10,7 @@ require('dotenv').config();
 
 const express = require('express');
 const cors = require('cors');
+const compression = require('compression');
 const multer = require('multer');
 const Groq = require('groq-sdk');
 const db = require('./db');
@@ -22,6 +23,7 @@ const account = require('./routes/account');
 const expertRoutes = require('./routes/experts');
 const companies = require('./routes/companies');
 const plantcare = require('./routes/plantcare');
+const perf = require('./perf');
 const { loadCatalog, catalogBrief, pickProducts } = require('./routes/ai_products');
 
 const PORT = Number(process.env.PORT) || 8000;
@@ -53,6 +55,8 @@ const app = express();
 // Fine for local development; restrict the origin before going online.
 app.use(cors());
 app.use(express.json({ limit: '1mb' }));
+app.use(compression());
+app.use(perf.middleware);
 
 // Photos stay in memory; nothing is written to disk.
 const upload = multer({
@@ -93,6 +97,11 @@ app.use('/', require('./routes/people').router); // /admin/customers, /couriers
 app.post('/uploads', auth.requireAuth, products.photoUpload);
 // Product photos uploaded by companies and the admin.
 app.use('/uploads', express.static(products.UPLOAD_DIR, { maxAge: '7d' }));
+
+// Rolling latency and memory numbers, useful from the app or a browser.
+app.get('/metrics', (_req, res) => {
+  res.json(perf.snapshot());
+});
 
 // ───────────────────────── Database ─────────────────────────
 

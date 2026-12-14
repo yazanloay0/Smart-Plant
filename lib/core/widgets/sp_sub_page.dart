@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -441,6 +443,16 @@ class _ExpertHeading extends StatelessWidget {
 /// An isolate (not the older embedding marks), which Flutter's text layout
 /// honours, so '07:00 – 09:00' stays in that order.
 String ltr(String text) => '\u2066$text\u2069';
+
+/// The gap a bottom sheet must leave under its content so its last row stays
+/// on screen: the keyboard when it is open, otherwise the phone's navigation
+/// bar. [showModalBottomSheet] only keeps clear of the top system bar, so a
+/// sheet drawn down to the edge would otherwise hide its footer, input or
+/// buttons behind the navigation bar.
+double spSheetBottomInset(BuildContext context) {
+  final mq = MediaQuery.of(context);
+  return math.max(mq.viewInsets.bottom, mq.padding.bottom);
+}
 
 /// Marks a page shown inside a quick panel (see `showPageAsPanel`), so
 /// [SpSubPage] draws only its content and "back" closes the panel.

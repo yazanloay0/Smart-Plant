@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -285,7 +286,12 @@ class _AssistantSheetState extends ConsumerState<_AssistantSheet> {
     ];
 
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      padding: EdgeInsets.only(
+        bottom: math.max(
+          MediaQuery.viewInsetsOf(context).bottom,
+          MediaQuery.paddingOf(context).bottom,
+        ),
+      ),
       child: SizedBox(
         height: MediaQuery.sizeOf(context).height * 0.82,
         child: Column(

@@ -25,10 +25,9 @@ import '../../../../core/widgets/sp_motion.dart';
 
 // ───────────────────────────── Helpers ─────────────────────────────
 
-/// The floating bottom nav is 106 dp tall; the scroll view flows behind it,
-/// so the last section needs clearance (phones only - the web sidebar has no
-/// bottom bar).
-const double _kNavClearance = 130;
+/// Room under the last section on phones. The shell now ends the page above
+/// its bottom bar, so this is only a comfortable gap.
+const double _kBottomSpacing = 24;
 
 bool _isAr(BuildContext context) =>
     Localizations.localeOf(context).languageCode == 'ar';
@@ -98,7 +97,7 @@ class HomeScreen extends ConsumerWidget {
 
     return LayoutBuilder(
       builder: (context, c) {
-        final double bottom = c.maxWidth >= 1100 ? 40 : _kNavClearance;
+        final double bottom = c.maxWidth >= 1100 ? 40 : _kBottomSpacing;
         // Phones: one dark card with the greeting and the weather, then the
         // shortcuts, so the first screen is what people use most.
         final phone = c.maxWidth < 700;

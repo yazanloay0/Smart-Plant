@@ -70,9 +70,10 @@ String _t(BuildContext context, String en, String ar) =>
 
 // ───────────────────────────── Screen ─────────────────────────────
 
-/// The first page: a full-screen photo that slowly zooms, a frosted card
-/// with the headline, story-style bars that move to the next slide on
-/// their own, and floating cards for what the app does.
+/// The first page: a full-screen photo that slowly zooms, drifting aurora
+/// light glowing behind frosted-glass panels with the headline, story-style
+/// bars that move to the next slide on their own, and floating cards for
+/// what the app does.
 class WelcomeScreen extends ConsumerStatefulWidget {
   const WelcomeScreen({super.key});
 
@@ -230,7 +231,7 @@ class _Backdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
+    final stack = Stack(
       fit: StackFit.expand,
       children: [
         RepaintBoundary(
@@ -273,16 +274,156 @@ class _Backdrop extends StatelessWidget {
                   ),
           ),
         ),
-        const DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.center,
-              colors: [Color(0x66000000), Color(0x00000000)],
+        // Aurora light fields above the shades: the frosted panels blur
+        // them into slow-moving colour — the AI-glass glow.
+        const _Aurora(),
+      ],
+    );
+    // Purely decorative: photo, shade and aurora carry no meaning of
+    // their own — kept out of the screen-reader walk entirely.
+    return ExcludeSemantics(child: stack);
+  }
+}
+
+/// One drifting light field: a huge, very soft radial gradient whose
+/// centre wanders on a slow loop.
+class _OrbSpec {
+  const _OrbSpec(
+    this.color,
+    this.alpha,
+    this.align,
+    this.size,
+    this.drift,
+    this.phase,
+  );
+
+  final Color color;
+
+  /// Peak strength at the orb's centre.
+  final double alpha;
+
+  /// Where the orb sits, as a fraction of the screen.
+  final Alignment align;
+
+  /// Orb size as a fraction of screen width/height.
+  final Size size;
+
+  /// How far the centre wanders, in pixels.
+  final Offset drift;
+
+  /// Stagger between orbs (0..1 of the loop).
+  final double phase;
+}
+
+const List<_OrbSpec> _kAuroraOrbs = [
+  _OrbSpec(
+    Color(0xFF4CAF6D),
+    0.16,
+    Alignment(0.55, -0.62),
+    Size(0.9, 0.55),
+    Offset(46, 30),
+    0.00,
+  ),
+  _OrbSpec(
+    Color(0xFFF2C46D),
+    0.10,
+    Alignment(-0.72, 0.42),
+    Size(0.8, 0.5),
+    Offset(38, 44),
+    0.37,
+  ),
+  _OrbSpec(
+    Color(0xFF7FD8B0),
+    0.09,
+    Alignment(-0.15, 0.88),
+    Size(1.0, 0.46),
+    Offset(54, 26),
+    0.71,
+  ),
+];
+
+/// Ambient light drifting behind the frosted panels: the glass blur
+/// smears it into slow-moving colour over the photo — the AI-glass glow.
+/// Holds perfectly still under reduced motion.
+class _Aurora extends StatefulWidget {
+  const _Aurora();
+
+  @override
+  State<_Aurora> createState() => _AuroraState();
+}
+
+class _AuroraState extends State<_Aurora> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 21000),
+  );
+
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (!MediaQuery.disableAnimationsOf(context)) _c.repeat();
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  Widget _orb(_OrbSpec o, Offset drift) {
+    return Align(
+      alignment: o.align,
+      child: FractionallySizedBox(
+        widthFactor: o.size.width,
+        heightFactor: o.size.height,
+        child: Transform.translate(
+          offset: drift,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                colors: [
+                  o.color.withValues(alpha: o.alpha),
+                  o.color.withValues(alpha: 0),
+                ],
+              ),
             ),
           ),
         ),
-      ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: RepaintBoundary(
+        child: AnimatedBuilder(
+          animation: _c,
+          builder: (context, _) {
+            final moving = _c.isAnimating;
+            final t = _c.value * 2 * math.pi;
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                for (final o in _kAuroraOrbs)
+                  _orb(
+                    o,
+                    !moving
+                        ? Offset.zero
+                        : Offset(
+                            o.drift.dx * math.sin(t + o.phase * 2 * math.pi),
+                            o.drift.dy * math.cos(t + o.phase * 2 * math.pi),
+                          ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ),
     );
   }
 }
@@ -323,6 +464,7 @@ class _TopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return LayoutBuilder(
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= 900;
@@ -346,6 +488,7 @@ class _TopBar extends StatelessWidget {
               _kLogoAsset,
               height: logoHeight,
               fit: BoxFit.contain,
+              semanticLabel: l10n.appName,
               errorBuilder: (_, __, ___) =>
                   const Icon(Icons.eco, size: 26, color: SpPal.green),
             ),
@@ -425,6 +568,8 @@ class _WideBody extends StatelessWidget {
                       child: _Glass(
                         radius: 28,
                         dark: true,
+                        iridescent: true,
+                        specular: true,
                         padding: const EdgeInsets.fromLTRB(36, 32, 36, 30),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
@@ -447,7 +592,12 @@ class _WideBody extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 26),
+                            const SizedBox(height: 22),
+                            _Reveal(
+                              animation: part(0.52, 0.9),
+                              child: const _GoldRule(),
+                            ),
+                            const SizedBox(height: 16),
                             _Reveal(
                               animation: part(0.55, 0.95),
                               child: _StoryBars(
@@ -505,7 +655,7 @@ class _PhoneBody extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     return LayoutBuilder(
       builder: (context, c) => SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 26),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 26),
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: math.max(0, c.maxHeight - 26)),
           child: Column(
@@ -519,33 +669,56 @@ class _PhoneBody extends StatelessWidget {
               const SizedBox(height: 22),
               _Reveal(
                 animation: part(0.4, 0.85),
-                child: _AppChip(label: l10n.appName),
-              ),
-              const SizedBox(height: 14),
-              _Headline(slide: slide, fontSize: 32, reserveTwoLines: true),
-              const SizedBox(height: 10),
-              _Reveal(
-                animation: part(0.5, 0.9),
-                child: Text(
-                  l10n.welcomeSubtitle,
-                  style: SpTypography.bodyLg.copyWith(
-                    color: Colors.white.withValues(alpha: 0.8),
+                child: _Glass(
+                  dark: true,
+                  radius: 26,
+                  iridescent: true,
+                  specular: true,
+                  opacity: 0.34,
+                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 20),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _AppChip(label: l10n.appName),
+                      const SizedBox(height: 14),
+                      _Headline(
+                        slide: slide,
+                        fontSize: 32,
+                        reserveTwoLines: true,
+                      ),
+                      const SizedBox(height: 10),
+                      _Reveal(
+                        animation: part(0.5, 0.9),
+                        child: Text(
+                          l10n.welcomeSubtitle,
+                          style: SpTypography.bodyLg.copyWith(
+                            color: Colors.white.withValues(alpha: 0.8),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      _Reveal(
+                        animation: part(0.52, 0.9),
+                        child: const _GoldRule(),
+                      ),
+                      const SizedBox(height: 14),
+                      _Reveal(
+                        animation: part(0.55, 0.95),
+                        child: _StoryBars(
+                          page: page,
+                          progress: progress,
+                          onTap: onBar,
+                        ),
+                      ),
+                      const SizedBox(height: 22),
+                      _Reveal(
+                        animation: part(0.6, 1),
+                        child: const _Actions(row: false),
+                      ),
+                    ],
                   ),
                 ),
-              ),
-              const SizedBox(height: 20),
-              _Reveal(
-                animation: part(0.55, 0.95),
-                child: _StoryBars(
-                  page: page,
-                  progress: progress,
-                  onTap: onBar,
-                ),
-              ),
-              const SizedBox(height: 22),
-              _Reveal(
-                animation: part(0.6, 1),
-                child: const _Actions(row: false),
               ),
             ],
           ),
@@ -581,7 +754,9 @@ class _Reveal extends StatelessWidget {
   }
 }
 
-/// Frosted glass: blurs what is behind it.
+/// Frosted glass: blurs and re-saturates what is behind it, catches light on
+/// its top and bottom edges, and floats on a soft shadow so panels read as
+/// real glass over the photo.
 class _Glass extends StatelessWidget {
   const _Glass({
     required this.child,
@@ -589,6 +764,8 @@ class _Glass extends StatelessWidget {
     this.padding = const EdgeInsets.all(16),
     this.dark = false,
     this.opacity,
+    this.iridescent = false,
+    this.specular = false,
   });
 
   final Widget child;
@@ -597,25 +774,177 @@ class _Glass extends StatelessWidget {
   final bool dark;
   final double? opacity;
 
+  /// Rim light mixing warm gold and cool mint into the hairline edge,
+  /// for the hero panels.
+  final bool iridescent;
+
+  /// A slow band of light gliding across the panel, like light catching
+  /// real glass.
+  final bool specular;
+
+  // 1.25x saturation (luminance matrix lerped toward it) so the photo behind
+  // keeps its colour through the blur instead of greying out.
+  static const List<double> _kSaturate = <double>[
+    0.01575, 0.894, 0.09025, 0, 0, //
+    0.26575, 0.644, 0.09025, 0, 0, //
+    0.26575, 0.894, -0.15975, 0, 0, //
+    0, 0, 0, 1, 0,
+  ];
+
+  static final ui.ImageFilter _kGlassFilter = ui.ImageFilter.compose(
+    outer: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+    inner: const ui.ColorFilter.matrix(_kSaturate),
+  );
+
+  /// Light falls from the top and rims the bottom edge.
+  static const LinearGradient _kSheen = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [
+      Color(0x38FFFFFF),
+      Color(0x0AFFFFFF),
+      Color(0x05FFFFFF),
+      Color(0x1FFFFFFF),
+    ],
+    stops: [0.0, 0.4, 0.78, 1.0],
+  );
+
+  /// The hairline edge: brightest at the top, dim along the bottom rim.
+  static const LinearGradient _kEdge = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [
+      Color(0x59FFFFFF),
+      Color(0x1CFFFFFF),
+      Color(0x12FFFFFF),
+      Color(0x2EFFFFFF),
+    ],
+    stops: [0.0, 0.42, 0.72, 1.0],
+  );
+
+  /// Hero rim: gold and mint woven into the white hairline, so the edge
+  /// reads as lit glass rather than a flat outline.
+  static const SweepGradient _kIridescent = SweepGradient(
+    colors: [
+      Color(0x73FFFFFF),
+      Color(0x66F2C46D),
+      Color(0x4D9FE0B8),
+      Color(0x59FFFFFF),
+      Color(0x47F2C46D),
+      Color(0x73FFFFFF),
+    ],
+    stops: [0.0, 0.22, 0.45, 0.68, 0.86, 1.0],
+    transform: GradientRotation(-0.9),
+  );
+
   @override
   Widget build(BuildContext context) {
     final r = BorderRadius.circular(radius);
-    return ClipRRect(
-      borderRadius: r,
-      child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-        child: Container(
-          padding: padding,
-          decoration: BoxDecoration(
-            borderRadius: r,
-            color: dark
-                ? _kShade.withValues(alpha: opacity ?? 0.38)
-                : Colors.white.withValues(alpha: opacity ?? 0.16),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+    final innerR = BorderRadius.circular(math.max(0, radius - 1));
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: r,
+        gradient: iridescent ? _kIridescent : _kEdge,
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x30000000),
+            blurRadius: 22,
+            offset: Offset(0, 10),
           ),
-          child: child,
+        ],
+      ),
+      // The 1 dp gradient ring shows around the blurred panel as its edge.
+      child: Padding(
+        padding: const EdgeInsets.all(1),
+        child: ClipRRect(
+          borderRadius: innerR,
+          child: BackdropFilter(
+            filter: _kGlassFilter,
+            child: Container(
+              padding: padding,
+              decoration: BoxDecoration(
+                borderRadius: innerR,
+                color: dark
+                    ? _kShade.withValues(alpha: opacity ?? 0.38)
+                    : Colors.white.withValues(alpha: opacity ?? 0.16),
+                gradient: _kSheen,
+              ),
+              child: specular
+                  ? Stack(
+                      children: [
+                        child,
+                        const Positioned.fill(
+                          child: IgnorePointer(child: _SpecularSweep()),
+                        ),
+                      ],
+                    )
+                  : child,
+            ),
+          ),
         ),
       ),
+    );
+  }
+}
+
+/// A soft band of light gliding across a glass panel every few seconds,
+/// as if light were catching real glass. Stays off under reduced motion.
+class _SpecularSweep extends StatefulWidget {
+  const _SpecularSweep();
+
+  @override
+  State<_SpecularSweep> createState() => _SpecularSweepState();
+}
+
+class _SpecularSweepState extends State<_SpecularSweep>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 9000),
+  );
+
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (!MediaQuery.disableAnimationsOf(context)) _c.repeat();
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (context, _) {
+        // The band crosses in the first part of each cycle, then rests.
+        final t = (_c.value * 2.6).clamp(0.0, 1.0);
+        return FractionallySizedBox(
+          widthFactor: 0.6,
+          alignment: Alignment(-1.8 + t * 3.6, 0),
+          child: Transform(
+            transform: Matrix4.skewX(-0.3),
+            child: const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    Color(0x00FFFFFF),
+                    Color(0x12FFFFFF),
+                    Color(0x00FFFFFF),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -631,14 +960,20 @@ class _AppChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.12),
+        color: Colors.white.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
+        gradient: _Glass._kSheen,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const _Breathing(child: Icon(Icons.eco, size: 16, color: _kGold)),
+          // Decorative: the chip's text label already speaks.
+          const ExcludeSemantics(
+            child: _Breathing(
+              child: Icon(Icons.eco, size: 16, color: _kGold),
+            ),
+          ),
           const SizedBox(width: 8),
           Text(
             label,
@@ -649,6 +984,32 @@ class _AppChip extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// A short gold hairline that fades out toward the end: the brand accent
+/// separating the pitch from the controls.
+class _GoldRule extends StatelessWidget {
+  const _GoldRule();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 3,
+      width: 56,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(2),
+        gradient: LinearGradient(
+          begin: AlignmentDirectional.centerStart,
+          end: AlignmentDirectional.centerEnd,
+          colors: [
+            _kGold,
+            _kGold.withValues(alpha: 0.45),
+            _kGold.withValues(alpha: 0),
+          ],
+        ),
       ),
     );
   }
@@ -672,8 +1033,10 @@ class _Headline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The OS bold-text setting bumps the headline to the heaviest cut.
     final base = SpTypography.headlineMd.copyWith(
-      fontWeight: FontWeight.w800,
+      fontWeight:
+          MediaQuery.boldTextOf(context) ? FontWeight.w900 : FontWeight.w800,
       fontSize: fontSize,
       height: 1.2,
       color: Colors.white,
@@ -742,36 +1105,42 @@ class _StoryBars extends StatelessWidget {
         for (var i = 0; i < _kSlideImages.length; i++) ...[
           if (i > 0) const SizedBox(width: 8),
           Expanded(
-            child: MouseRegion(
-              cursor: SystemMouseCursors.click,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => onTap(i),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(99),
-                    child: SizedBox(
-                      height: 4,
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          ColoredBox(
-                            color: Colors.white.withValues(alpha: 0.22),
-                          ),
-                          AnimatedBuilder(
-                            animation: progress,
-                            builder: (context, _) => FractionallySizedBox(
-                              alignment: AlignmentDirectional.centerStart,
-                              widthFactor: i < page
-                                  ? 1
-                                  : i == page
-                                      ? progress.value
-                                      : 0,
-                              child: const ColoredBox(color: Colors.white),
+            child: Semantics(
+              button: true,
+              label:
+                  _t(context, 'Story ${i + 1} of 3', 'القصة ${i + 1} من 3'),
+              child: MouseRegion(
+                cursor: SystemMouseCursors.click,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => onTap(i),
+                  child: Padding(
+                    // 20 dp above and below the 5 dp bar: a 45 dp target.
+                    padding: const EdgeInsets.symmetric(vertical: 20),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(99),
+                      child: SizedBox(
+                        height: 5,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            ColoredBox(
+                              color: Colors.white.withValues(alpha: 0.26),
                             ),
-                          ),
-                        ],
+                            AnimatedBuilder(
+                              animation: progress,
+                              builder: (context, _) => FractionallySizedBox(
+                                alignment: AlignmentDirectional.centerStart,
+                                widthFactor: i < page
+                                    ? 1
+                                    : i == page
+                                        ? progress.value
+                                        : 0,
+                                child: const ColoredBox(color: Colors.white),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -837,9 +1206,18 @@ class _ShineButtonState extends State<_ShineButton>
   late final AnimationController _shine = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 3200),
-  )..repeat();
+  );
   bool _hover = false;
   bool _down = false;
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (!MediaQuery.disableAnimationsOf(context)) _shine.repeat();
+  }
 
   @override
   void dispose() {
@@ -850,7 +1228,7 @@ class _ShineButtonState extends State<_ShineButton>
   @override
   Widget build(BuildContext context) {
     const r = BorderRadius.all(Radius.circular(16));
-    return MouseRegion(
+    final button = MouseRegion(
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() {
@@ -945,10 +1323,18 @@ class _ShineButtonState extends State<_ShineButton>
         ),
       ),
     );
+    // One announced node: the label speaks once with a button role; the
+    // arrow glyph is decorative.
+    return Semantics(
+      button: true,
+      label: widget.label,
+      child: ExcludeSemantics(child: button),
+    );
   }
 }
 
-/// See-through outlined button that fills in under the mouse.
+/// See-through outlined button that fills in under the mouse and presses
+/// down like the primary one.
 class _GhostButton extends StatefulWidget {
   const _GhostButton({required this.label, required this.onTap});
 
@@ -961,37 +1347,56 @@ class _GhostButton extends StatefulWidget {
 
 class _GhostButtonState extends State<_GhostButton> {
   bool _hover = false;
+  bool _down = false;
 
   @override
   Widget build(BuildContext context) {
-    return MouseRegion(
+    final button = MouseRegion(
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hover = true),
-      onExit: (_) => setState(() => _hover = false),
+      onExit: (_) => setState(() {
+        _hover = false;
+        _down = false;
+      }),
       child: GestureDetector(
+        onTapDown: (_) => setState(() => _down = true),
+        onTapCancel: () => setState(() => _down = false),
+        onTapUp: (_) => setState(() => _down = false),
         onTap: widget.onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          height: 56,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            color: Colors.white.withValues(alpha: _hover ? 0.95 : 0.1),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: _hover ? 1 : 0.45),
-              width: 1.4,
-            ),
-          ),
-          child: AnimatedDefaultTextStyle(
+        child: AnimatedScale(
+          scale: _down ? 0.96 : (_hover ? 1.02 : 1),
+          duration: Duration(milliseconds: _down ? 90 : 380),
+          curve: _down ? Curves.easeOut : Curves.easeOutBack,
+          child: AnimatedContainer(
             duration: const Duration(milliseconds: 220),
-            style: SpTypography.labelLg.copyWith(
-              fontWeight: FontWeight.w800,
-              color: _hover ? SpPal.green : Colors.white,
+            height: 56,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              color: Colors.white.withValues(alpha: _hover ? 0.95 : 0.1),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: _hover ? 1 : 0.45),
+                width: 1.4,
+              ),
             ),
-            child: Text(widget.label),
+            child: AnimatedDefaultTextStyle(
+              duration: const Duration(milliseconds: 220),
+              style: SpTypography.labelLg.copyWith(
+                fontWeight: FontWeight.w800,
+                color: _hover ? SpPal.green : Colors.white,
+              ),
+              child: Text(widget.label),
+            ),
           ),
         ),
       ),
+    );
+    // Same announced node as the primary button: the label speaks once
+    // with a button role.
+    return Semantics(
+      button: true,
+      label: widget.label,
+      child: ExcludeSemantics(child: button),
     );
   }
 }
@@ -1067,6 +1472,7 @@ class _FeatureCardState extends State<_FeatureCard> {
           width: 280,
           child: _Glass(
             radius: 20,
+            iridescent: true,
             opacity: _hover ? 0.26 : 0.16,
             padding: const EdgeInsets.all(14),
             child: Row(
@@ -1082,7 +1488,10 @@ class _FeatureCardState extends State<_FeatureCard> {
                   child: AnimatedRotation(
                     turns: _hover ? -0.05 : 0,
                     duration: const Duration(milliseconds: 300),
-                    child: Icon(f.icon, color: SpPal.green, size: 24),
+                    // Decorative: the title beside it already speaks.
+                    child: ExcludeSemantics(
+                      child: Icon(f.icon, color: SpPal.green, size: 24),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -1137,7 +1546,10 @@ class _FeatureStrip extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(_kFeatures[i].icon, size: 15, color: _kGold),
+                  // Decorative: the chip label beside it already speaks.
+                  ExcludeSemantics(
+                    child: Icon(_kFeatures[i].icon, size: 15, color: _kGold),
+                  ),
                   const SizedBox(width: 6),
                   Text(
                     _t(context, _kFeatures[i].en, _kFeatures[i].ar),
@@ -1176,7 +1588,17 @@ class _FloatingState extends State<_Floating>
   late final AnimationController _c = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 4200),
-  )..repeat();
+  );
+
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (!MediaQuery.disableAnimationsOf(context)) _c.repeat();
+  }
 
   @override
   void dispose() {
@@ -1186,6 +1608,9 @@ class _FloatingState extends State<_Floating>
 
   @override
   Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      return RepaintBoundary(child: widget.child);
+    }
     return AnimatedBuilder(
       animation: _c,
       builder: (context, child) {
@@ -1213,7 +1638,17 @@ class _BreathingState extends State<_Breathing>
   late final AnimationController _c = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1800),
-  )..repeat(reverse: true);
+  );
+
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (!MediaQuery.disableAnimationsOf(context)) _c.repeat(reverse: true);
+  }
 
   @override
   void dispose() {
@@ -1223,6 +1658,7 @@ class _BreathingState extends State<_Breathing>
 
   @override
   Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return widget.child;
     return ScaleTransition(
       scale: Tween(begin: 0.85, end: 1.15).animate(
         CurvedAnimation(parent: _c, curve: Curves.easeInOut),

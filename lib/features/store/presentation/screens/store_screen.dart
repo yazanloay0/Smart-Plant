@@ -26,14 +26,12 @@ class StoreScreen extends ConsumerWidget {
     final StoreController controller =
         ref.read(storeControllerProvider.notifier);
     final bool isWideLayout = MediaQuery.sizeOf(context).width >= 800;
-    // Inside the shell, Scaffold(extendBody: true) exposes the bottom bar
-    // height through MediaQuery padding; standalone it is the device inset.
-    final double bottomPadding = MediaQuery.paddingOf(context).bottom;
+    // The shell ends the page above its bottom bar, so on phones the cart bar
+    // only needs a small gap and the last products need room for that bar.
     final double cartBarBottom =
-        isWideLayout ? _kCartBarBottomWide : bottomPadding + _kCartBarGap;
-    final double bottomClearance = isWideLayout
-        ? _kBottomClearanceWide
-        : bottomPadding + _kBottomClearance;
+        isWideLayout ? _kCartBarBottomWide : _kCartBarGap;
+    final double bottomClearance =
+        isWideLayout ? _kBottomClearanceWide : _kBottomClearance;
 
     // A Material so cards drawn with Ink show their colours.
     return Material(
