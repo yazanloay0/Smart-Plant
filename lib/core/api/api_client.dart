@@ -7,7 +7,7 @@ import 'package:http_parser/http_parser.dart';
 /// The SmartPlant backend (backend/server.js). Change it here when the
 /// server moves; on the Android emulator the PC is 10.0.2.2. A phone on
 /// the same Wi-Fi uses the PC's LAN IP, so that is the default here.
-const String kApiBase = 'http://192.168.1.123:8000';
+const String kApiBase = 'https://smart-plant-h9ja.onrender.com';
 
 /// A failed call. [code] is the server's error code ('bad_credentials',
 /// 'email_taken', ...) or 'network' when the server could not be reached.
