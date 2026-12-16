@@ -1,0 +1,2577 @@
+{
+ "companies": {
+  "arafeh": {
+   "name": "مشتل عرفة – نابلس",
+   "city": "Nablus",
+   "phone": "",
+   "address": "نابلس، شارع فيصل، بجانب المجمع الشرقي",
+   "logo": "assets/images/logos/arafeh.jpg",
+   "email": "greenroots@smartplant.com"
+  },
+  "sabi": {
+   "name": "Agricare – شركة السبع انترناشيونال",
+   "city": "Qalqilya",
+   "phone": "0595 196 477",
+   "address": "قلقيلية، شارع السبع (sabi.ps)",
+   "logo": "assets/images/logos/sabi.jpg",
+   "email": null
+  },
+  "miqdadi": {
+   "name": "Agrimatco Palestine – مقدادي",
+   "city": null,
+   "phone": "04 243 4041",
+   "address": "",
+   "logo": "assets/images/logos/miqdadi.jpg",
+   "email": null
+  },
+  "uf": {
+   "name": "شركة يو اف (YF) للمواد الزراعية",
+   "city": "Tulkarm",
+   "phone": "0599 826 552",
+   "address": "طولكرم، شارع نابلس",
+   "logo": "assets/images/logos/uf.jpg",
+   "email": "olive@smartplant.com"
+  },
+  "khilfeh": {
+   "name": "محلات خلفة للمواد الزراعية وتنسيق الحدائق",
+   "city": "Nablus",
+   "phone": "059 856 0575",
+   "address": "نابلس، أرض الغزالية مقابل الغرفة التجارية · فرع دوار الحسبة",
+   "logo": "assets/images/logos/khilfeh.jpg",
+   "email": "ceramics@smartplant.com"
+  }
+ },
+ "products": [
+  {
+   "id": "olive-nabali-baladi",
+   "company": "arafeh",
+   "name_ar": "زيتون نبالي بلدي",
+   "name_en": "Nabali Baladi olive",
+   "desc_ar": "أشهر صنف زيتون بفلسطين، بيتحمّل العطش وزيته ممتاز. شتلة عمر سنتين جاهزة للزراعة.",
+   "desc_en": "Palestine's best-known olive: drought-hardy with excellent oil. A two-year-old sapling.",
+   "price": 35,
+   "stock": 60,
+   "categories": [
+    "outdoor",
+    "trees"
+   ],
+   "care": {
+    "light": "bright",
+    "water": 14,
+    "difficulty": "easy",
+    "pet_safe": true
+   },
+   "treats": [],
+   "badge": "Baladi",
+   "photo": "Olea europaea young tree"
+  },
+  {
+   "id": "olive-nabali-mohassan",
+   "company": "arafeh",
+   "name_ar": "زيتون نبالي محسّن",
+   "name_en": "Improved Nabali olive",
+   "desc_ar": "نبالي محسّن بيحمل بدري وإنتاجه أعلى، مناسب للزيت والكبيس.",
+   "desc_en": "An improved Nabali that bears early and more: good for oil and pickling.",
+   "price": 40,
+   "stock": 45,
+   "categories": [
+    "outdoor",
+    "trees"
+   ],
+   "care": {
+    "light": "bright",
+    "water": 14,
+    "difficulty": "easy",
+    "pet_safe": true
+   },
+   "treats": [],
+   "badge": "Popular",
+   "photo": "olive tree sapling"
+  },
+  {
+   "id": "olive-souri",
+   "company": "arafeh",
+   "name_ar": "زيتون سوري",
+   "name_en": "Souri olive",
+   "desc_ar": "صنف أصيل من شمال فلسطين، حبه صغير وزيته غني ومرّ خفيف.",
+   "desc_en": "An old northern variety: small fruit, rich slightly bitter oil.",
+   "price": 40,
+   "stock": 30,
+   "categories": [
+    "outdoor",
+    "trees"
+   ],
+   "care": {
+    "light": "bright",
+    "water": 14,
+    "difficulty": "easy",
+    "pet_safe": true
+   },
+   "treats": [],
+   "badge": "Heritage",
+   "photo": "olive grove trees"
+  },
+  {
+   "id": "olive-mature",
+   "company": "arafeh",
+   "name_ar": "زيتونة معمّرة للحديقة (15 سنة)",
+   "name_en": "Mature garden olive (15 yrs)",
+   "desc_ar": "شجرة زيتون كبيرة جاهزة، بتعطي ظل وحب من أول سنة. السعر بيشمل التحميل.",
+   "desc_en": "A big ready olive tree that gives shade and fruit from year one. Loading included.",
+   "price": 900,
+   "stock": 4,
+   "categories": [
+    "outdoor",
+    "trees"
+   ],
+   "care": {
+    "light": "bright",
+    "water": 21,
+    "difficulty": "easy",
+    "pet_safe": true
+   },
+   "treats": [],
+   "badge": "Statement",
+   "photo": "old olive tree"
+  },
+  {
+   "id": "fig-khdari",
+   "company": "arafeh",
+   "name_ar": "تين خضاري",
+   "name_en": "Khdari fig",
+   "desc_ar": "تين أخضر حلو، من أطيب أصناف بلادنا. بيحمل بالصيف.",
+   "desc_en": "A sweet green fig, one of our finest. Fruits in summer.",
+   "price": 30,
+   "stock": 40,
+   "categories": [
+    "outdoor",
+    "trees"
+   ],
+   "care": {
+    "light": "bright",
+    "water": 7,
+    "difficulty": "easy",
+    "pet_safe": true
+   },
+   "treats": [],
+   "badge": "Baladi",
+   "photo": "Ficus carica green fig fruit"
+  },
+  {
+   "id": "fig-swadi",
+   "company": "arafeh",
+   "name_ar": "تين سوادي",
+   "name_en": "Swadi fig",
+   "desc_ar": "تين أسود عسلي، بيصلح للأكل والتجفيف.",
+   "desc_en": "A dark honey-sweet fig, for eating fresh or drying.",
+   "price": 30,
+   "stock": 35,
+   "categories": [
+    "outdoor",
+    "trees"
+   ],
+   "care": {
+    "light": "bright",
+    "water": 7,
+    "difficulty": "easy",
+    "pet_safe": true
+   },
+   "treats": [],
+   "badge": "Baladi",
+   "photo": "Ficus carica black figs"
+  },
+  {
+   "id": "fig-mwazi",
+   "company": "arafeh",
+   "name_ar": "تين موازي",
+   "name_en": "Mwazi fig",
+   "desc_ar": "صنف فلسطيني قديم، ثمره كبير ولونه بنفسجي.",
+   "desc_en": "An old Palestinian variety with large purple fruit.",
+   "price": 30,
+   "stock": 25,
+   "categories": [
+    "outdoor",
+    "trees"
+   ],
+   "care": {
+    "light": "bright",
+    "water": 7,
+    "difficulty": "easy",
+    "pet_safe": true
+   },
+   "treats": [],
+   "badge": "Heritage",
+   "photo": "fig tree with fruits"
+  },
+  {
+   "id": "prickly-pear",
+   "company": "arafeh",
+   "name_ar": "صبر (تين شوكي)",
+   "name_en": "Prickly pear (sabr)",
+   "desc_ar": "رمز الصمود بأرضنا، ما بدّه مي تقريباً وثمره بيطلع آخر الصيف.",
+   "desc_en": "A symbol of steadfastness on our land: needs almost no water, fruits in late summer.",
+   "price": 25,
+   "stock": 40,
+   "categories": [
+    "outdoor",
+    "trees",
+    "succulents"
+   ],
+   "care": {
+    "light": "bright",
+    "water": 21,
+    "difficulty": "easy",
+    "pet_safe": false
+   },
+   "treats": [],
+   "badge": "Sumud",
+   "photo": "Opuntia ficus-indica fruits"
+  },
+  {
+   "id": "lemon-baladi",
+   "company": "arafeh",
+   "name_ar": "ليمون بلدي",
+   "name_en": "Baladi lemon",
+   "desc_ar": "ليمون بلدي عصيري، بيحمل أكثر من مرة بالسنة.",
+   "desc_en": "Juicy local lemon that fruits more than once a year.",
+   "price": 45,
+   "stock": 30,
+   "categories": [
+    "outdoor",
+    "trees"
+   ],
+   "care": {
+    "light": "bright",
+    "water": 4,
+    "difficulty": "moderate",
+    "pet_safe": true
+   },
+   "treats": [],
+   "badge": "Baladi",
+   "photo": "Citrus limon tree fruit"
+  },
+  {
+   "id": "pomegranate",
+   "company": "arafeh",
+   "name_ar": "رمان",
+   "name_en": "Pomegranate",
+   "desc_ar": "رمان أحمر حامض-حلو، بيتحمّل الحر والعطش.",
+   "desc_en": "Red sweet-sour pomegranate that handles heat and dry spells.",
+   "price": 35,
+   "stock": 30,
+   "categories": [
+    "outdoor",
+    "trees"
+   ],
+   "care": {
+    "light": "bright",
+    "water": 7,
+    "difficulty": "easy",
+    "pet_safe": true
+   },
+   "treats": [],
+   "badge": "Fruit",
+   "photo": "Punica granatum fruit tree"
+  },
+  {
+   "id": "grape-dabouki",
+   "company": "arafeh",
+   "name_ar": "دالية عنب دابوقي (خليلي)",
+   "name_en": "Dabouki grapevine (Hebron)",
+   "desc_ar": "صنف عنب الخليل المشهور، بيصلح للأكل وورقه للمحاشي.",
+   "desc_en": "Hebron's famous grape: for eating, and its leaves for stuffing.",
+   "price": 30,
+   "stock": 35,
+   "categories": [
+    "outdoor",
+    "trees"
+   ],
+   "care": {
+    "light": "bright",
+    "water": 5,
+    "difficulty": "moderate",
+    "pet_safe": true
+   },
+   "treats": [],
+   "badge": "Hebron",
+   "photo": "Vitis vinifera grapes vine"
+  },
+  {
+   "id": "apricot-mestkawi",
+   "company": "arafeh",
+   "name_ar": "مشمش مستكاوي",
+   "name_en": "Mestkawi apricot",
+   "desc_ar": "مشمش بلدي عطري، بيطلع بأيار.",
+   "desc_en": "Fragrant local apricot, ripe in May.",
+   "price": 35,
+   "stock": 25,
+   "categories": [
+    "outdoor",
+    "trees"
+   ],
+   "care": {
+    "light": "bright",
+    "water": 7,
+    "difficulty": "moderate",
+    "pet_safe": true
+   },
+   "treats": [],
+   "badge": "Baladi",
+   "photo": "apricot tree fruits"
+  },
+  {
+   "id": "almond",
+   "company": "arafeh",
+   "name_ar": "لوز",
+   "name_en": "Almond",
+   "desc_ar": "لوز بيزهر بشباط وبيتحمّل الأرض الصخرية.",
+   "desc_en": "Blooms in February and grows in rocky ground.",
+   "price": 35,
+   "stock": 25,
+   "categories": [
+    "outdoor",
+    "trees"
+   ],
+   "care": {
+    "light": "bright",
+    "water": 14,
+    "difficulty": "easy",
+    "pet_safe": true
+   },
+   "treats": [],
+   "badge": "Fruit",
+   "photo": "Prunus dulcis almond blossom"
+  },
+  {
+   "id": "date-medjool",
+   "company": "arafeh",
+   "name_ar": "نخلة مجهول (فسيلة)",
+   "name_en": "Medjool date palm (offshoot)",
+   "desc_ar": "فسيلة مجهول من أريحا، بتحب الحر والشمس.",
+   "desc_en": "A Medjool offshoot from Jericho; loves heat and sun.",
+   "price": 150,
+   "stock": 12,
+   "categories": [
+    "outdoor",
+    "trees"
+   ],
+   "care": {
+    "light": "bright",
+    "water": 7,
+    "difficulty": "moderate",
+    "pet_safe": true
+   },
+   "treats": [],
+   "badge": "Jericho",
+   "photo": "Medjool date palm"
+  },
+  {
+   "id": "herb-zaatar",
+   "company": "arafeh",
+   "name_ar": "زعتر بلدي (شتلة)",
+   "name_en": "Za'atar plant",
+   "desc_ar": "الزعتر الفلسطيني الأصلي، للزيت والزعتر والمناقيش.",
+   "desc_en": "The real Palestinian za'atar, for oil and man'oushe.",
+   "price": 8,
+   "stock": 80,
+   "categories": [
+    "outdoor",
+    "petFriendly"
+   ],
+   "care": {
+    "light": "bright",
+    "water": 7,
+    "difficulty": "easy",
+    "pet_safe": true
+   },
+   "treats": [],
+   "badge": "Baladi",
+   "photo": "Origanum syriacum plant"
+  },
+  {
+   "id": "herb-maramia",
+   "company": "arafeh",
+   "name_ar": "ميرمية (شتلة)",
+   "name_en": "Sage plant",
+   "desc_ar": "ميرمية للشاي، بتحب الشمس وما بدها سقاية كثير.",
+   "desc_en": "Sage for tea; loves sun and little water.",
+   "price": 8,
+   "stock": 80,
+   "categories": [
+    "outdoor",
+    "petFriendly"
+   ],
+   "care": {
+    "light": "bright",
+    "water": 7,
+    "difficulty": "easy",
+    "pet_safe": true
+   },
+   "treats": [],
+   "badge": "Herb",
+   "photo": "Salvia fruticosa"
+  },
+  {
+   "id": "herb-naana",
+   "company": "arafeh",
+   "name_ar": "نعنع (شتلة)",
+   "name_en": "Mint plant",
+   "desc_ar": "نعنع للشاي والسلطة، بيكبر بسرعة.",
+   "desc_en": "Mint for tea and salads; grows fast.",
+   "price": 6,
+   "stock": 80,
+   "categories": [
+    "outdoor",
+    "petFriendly"
+   ],
+   "care": {
+    "light": "medium",
+    "water": 3,
+    "difficulty": "easy",
+    "pet_safe": true
+   },
+   "treats": [],
+   "badge": "Herb",
+   "photo": "Mentha spicata plant"
+  },
+  {
+   "id": "herb-rosemary",
+   "company": "arafeh",
+   "name_ar": "حصالبان (إكليل الجبل)",
+   "name_en": "Rosemary",
+   "desc_ar": "نبتة عطرية دائمة الخضرة، ريحتها حلوة بالحديقة.",
+   "desc_en": "An evergreen fragrant herb for the garden.",
+   "price": 10,
+   "stock": 50,
+   "categories": [
+    "outdoor",
+    "petFriendly"
+   ],
+   "care": {
+    "light": "bright",
+    "water": 10,
+    "difficulty": "easy",
+    "pet_safe": true
+   },
+   "treats": [],
+   "badge": "Herb",
+   "photo": "Rosmarinus officinalis plant"
+  },
+  {
+   "id": "herb-basil",
+   "company": "arafeh",
+   "name_ar": "ريحان (حبق)",
+   "name_en": "Basil",
+   "desc_ar": "ريحان للمطبخ والشباك، بيحب الدفا.",
+   "desc_en": "Basil for the kitchen and the windowsill; likes warmth.",
+   "price": 6,
+   "stock": 60,
+   "categories": [
+    "outdoor",
+    "petFriendly"
+   ],
+   "care": {
+    "light": "bright",
+    "water": 3,
+    "difficulty": "easy",
+    "pet_safe": true
+   },
+   "treats": [],
+   "badge": "Herb",
+   "photo": "Ocimum basilicum plant"
+  },
+  {
+   "id": "monstera",
+   "company": "arafeh",
+   "name_ar": "مونستيرا ديليسيوسا",
+   "name_en": "Monstera deliciosa",
+   "desc_ar": "نبتة داخلية بأوراق كبيرة مشقوقة، سهلة وسريعة النمو.",
+   "desc_en": "Big split leaves; an easy, fast-growing houseplant.",
+   "price": 65,
+   "stock": 20,
+   "categories": [
+    "indoor"
+   ],
+   "care": {
+    "light": "indirect",
+    "water": 7,
+    "difficulty": "easy",
+    "pet_safe": false
+   },
+   "treats": [],
+   "badge": "Best seller",
+   "photo": "Monstera deliciosa leaves"
+  },
+  {
+   "id": "snake-plant",
+   "company": "arafeh",
+   "name_ar": "سانسيفيريا (لسان الحما)",
+   "name_en": "Snake plant",
+   "desc_ar": "بتعيش بضو قليل وسقاية قليلة، وبتنقّي الهوا.",
+   "desc_en": "Lives in low light with little water and cleans the air.",
+   "price": 45,
+   "stock": 25,
+   "categories": [
+    "indoor",
+    "lowLight",
+    "airPurifying"
+   ],
+   "care": {
+    "light": "low",
+    "water": 14,
+    "difficulty": "easy",
+    "pet_safe": false
+   },
+   "treats": [],
+   "badge": "Easy care",
+   "photo": "Sansevieria trifasciata"
+  },
+  {
+   "id": "zz-plant",
+   "company": "arafeh",
+   "name_ar": "زاميا (ZZ)",
+   "name_en": "ZZ plant",
+   "desc_ar": "أوراق لامعة، بتتحمّل الإهمال والضو القليل.",
+   "desc_en": "Glossy leaves that forgive neglect and low light.",
+   "price": 55,
+   "stock": 20,
+   "categories": [
+    "indoor",
+    "lowLight"
+   ],
+   "care": {
+    "light": "low",
+    "water": 14,
+    "difficulty": "easy",
+    "pet_safe": false
+   },
+   "treats": [],
+   "badge": "Easy care",
+   "photo": "Zamioculcas zamiifolia"
+  },
+  {
+   "id": "peace-lily",
+   "company": "arafeh",
+   "name_ar": "سباثيفيلم (زنبق السلام)",
+   "name_en": "Peace lily",
+   "desc_ar": "زهر أبيض ونبتة بتنقّي الهوا، بتحكيلك إمتى عطشانة.",
+   "desc_en": "White blooms, air-cleaning, and it droops when thirsty.",
+   "price": 40,
+   "stock": 25,
+   "categories": [
+    "indoor",
+    "lowLight",
+    "airPurifying"
+   ],
+   "care": {
+    "light": "medium",
+    "water": 5,
+    "difficulty": "easy",
+    "pet_safe": false
+   },
+   "treats": [],
+   "badge": "Air purifying",
+   "photo": "Spathiphyllum flower"
+  },
+  {
+   "id": "pothos",
+   "company": "arafeh",
+   "name_ar": "بوتس ذهبي",
+   "name_en": "Golden pothos",
+   "desc_ar": "متسلقة سهلة، بتنزل من الرفوف وبتعيش بأي زاوية.",
+   "desc_en": "An easy trailing plant for shelves and any corner.",
+   "price": 25,
+   "stock": 30,
+   "categories": [
+    "indoor",
+    "lowLight",
+    "airPurifying"
+   ],
+   "care": {
+    "light": "medium",
+    "water": 7,
+    "difficulty": "easy",
+    "pet_safe": false
+   },
+   "treats": [],
+   "badge": "Easy care",
+   "photo": "Epipremnum aureum"
+  },
+  {
+   "id": "spider-plant",
+   "company": "arafeh",
+   "name_ar": "كلوروفيتوم (نبتة العنكبوت)",
+   "name_en": "Spider plant",
+   "desc_ar": "آمنة للقطط، وبتعطي نبتات صغيرة بتقدر تزرعها.",
+   "desc_en": "Cat-safe, and it gives little plantlets to grow on.",
+   "price": 20,
+   "stock": 30,
+   "categories": [
+    "indoor",
+    "petFriendly",
+    "airPurifying"
+   ],
+   "care": {
+    "light": "indirect",
+    "water": 5,
+    "difficulty": "easy",
+    "pet_safe": true
+   },
+   "treats": [],
+   "badge": "Pet safe",
+   "photo": "Chlorophytum comosum"
+  },
+  {
+   "id": "aloe-vera",
+   "company": "arafeh",
+   "name_ar": "ألوفيرا (صبّار الجروح)",
+   "name_en": "Aloe vera",
+   "desc_ar": "عصاريّة طبية، جلها للحروق والبشرة.",
+   "desc_en": "A medicinal succulent whose gel soothes burns and skin.",
+   "price": 20,
+   "stock": 30,
+   "categories": [
+    "indoor",
+    "succulents"
+   ],
+   "care": {
+    "light": "bright",
+    "water": 14,
+    "difficulty": "easy",
+    "pet_safe": false
+   },
+   "treats": [],
+   "badge": "Succulent",
+   "photo": "Aloe vera plant"
+  },
+  {
+   "id": "echeveria",
+   "company": "arafeh",
+   "name_ar": "إشيفيريا",
+   "name_en": "Echeveria",
+   "desc_ar": "عصاريّة على شكل وردة، حلوة للمكتب.",
+   "desc_en": "A rosette succulent, lovely on a desk.",
+   "price": 15,
+   "stock": 40,
+   "categories": [
+    "succulents",
+    "petFriendly"
+   ],
+   "care": {
+    "light": "bright",
+    "water": 14,
+    "difficulty": "easy",
+    "pet_safe": true
+   },
+   "treats": [],
+   "badge": "Succulent",
+   "photo": "Echeveria succulent"
+  },
+  {
+   "id": "alocasia-black-velvet",
+   "company": "arafeh",
+   "name_ar": "ألوكاسيا بلاك فيلفت",
+   "name_en": "Alocasia Black Velvet",
+   "desc_ar": "أوراق مخملية سودا بعروق فضية، نادرة وبدها رطوبة.",
+   "desc_en": "Velvety black leaves with silver veins; rare and humidity-loving.",
+   "price": 180,
+   "stock": 5,
+   "categories": [
+    "indoor",
+    "rare"
+   ],
+   "care": {
+    "light": "indirect",
+    "water": 7,
+    "difficulty": "expert",
+    "pet_safe": false
+   },
+   "treats": [],
+   "badge": "Rare",
+   "photo": "Alocasia reginula"
+  },
+  {
+   "id": "monstera-albo",
+   "company": "arafeh",
+   "name_ar": "مونستيرا ألبو (مبرقشة)",
+   "name_en": "Monstera Albo (variegated)",
+   "desc_ar": "كل ورقة إلها رسمة أبيض مختلفة، من أندر النباتات الداخلية.",
+   "desc_en": "Every leaf has its own white marbling: one of the rarest houseplants.",
+   "price": 450,
+   "stock": 3,
+   "categories": [
+    "indoor",
+    "rare"
+   ],
+   "care": {
+    "light": "indirect",
+    "water": 7,
+    "difficulty": "expert",
+    "pet_safe": false
+   },
+   "treats": [],
+   "badge": "Rare",
+   "photo": "Monstera deliciosa variegata"
+  },
+  {
+   "id": "philodendron-pink-princess",
+   "company": "arafeh",
+   "name_ar": "فيلوديندرون بينك برنسس",
+   "name_en": "Philodendron Pink Princess",
+   "desc_ar": "أوراق غامقة عليها بقع زهرية، مطلوبة كثير.",
+   "desc_en": "Dark leaves splashed with pink; much sought after.",
+   "price": 220,
+   "stock": 4,
+   "categories": [
+    "indoor",
+    "rare"
+   ],
+   "care": {
+    "light": "indirect",
+    "water": 7,
+    "difficulty": "moderate",
+    "pet_safe": false
+   },
+   "treats": [],
+   "badge": "Rare",
+   "photo": "Philodendron Pink Princess"
+  },
+  {
+   "id": "anthurium-crystallinum",
+   "company": "arafeh",
+   "name_ar": "أنثوريوم كريستالينوم",
+   "name_en": "Anthurium crystallinum",
+   "desc_ar": "أوراق قلبية مخملية بعروق بيضا بتلمع.",
+   "desc_en": "Velvety heart leaves with glowing white veins.",
+   "price": 160,
+   "stock": 4,
+   "categories": [
+    "indoor",
+    "rare"
+   ],
+   "care": {
+    "light": "indirect",
+    "water": 5,
+    "difficulty": "expert",
+    "pet_safe": false
+   },
+   "treats": [],
+   "badge": "Rare",
+   "photo": "Anthurium crystallinum"
+  },
+  {
+   "id": "seeds-tomato-baladi",
+   "company": "miqdadi",
+   "name_ar": "بذور بندورة بلدية",
+   "name_en": "Baladi tomato seeds",
+   "desc_ar": "بندورة بلدية بطعمها الأصلي، 50 بذرة.",
+   "desc_en": "Old local tomato, real taste. 50 seeds.",
+   "price": 8,
+   "stock": 100,
+   "categories": [
+    "seeds"
+   ],
+   "care": null,
+   "treats": [],
+   "badge": "Seeds",
+   "photo": "tomato seeds"
+  },
+  {
+   "id": "seeds-faqous",
+   "company": "miqdadi",
+   "name_ar": "بذور فقوس بلدي",
+   "name_en": "Baladi faqous seeds",
+   "desc_ar": "الفقوس البلدي للصيف، 30 بذرة.",
+   "desc_en": "Local snake cucumber for summer. 30 seeds.",
+   "price": 10,
+   "stock": 100,
+   "categories": [
+    "seeds"
+   ],
+   "care": null,
+   "treats": [],
+   "badge": "Seeds",
+   "photo": "Cucumis melo flexuosus"
+  },
+  {
+   "id": "seeds-kousa",
+   "company": "miqdadi",
+   "name_ar": "بذور كوسا بلدية",
+   "name_en": "Baladi zucchini seeds",
+   "desc_ar": "كوسا للمحاشي، 25 بذرة.",
+   "desc_en": "Zucchini for stuffing. 25 seeds.",
+   "price": 8,
+   "stock": 100,
+   "categories": [
+    "seeds"
+   ],
+   "care": null,
+   "treats": [],
+   "badge": "Seeds",
+   "photo": "zucchini seeds"
+  },
+  {
+   "id": "seeds-bamia",
+   "company": "miqdadi",
+   "name_ar": "بذور بامية بلدية",
+   "name_en": "Baladi okra seeds",
+   "desc_ar": "بامية صغيرة طرية، 40 بذرة.",
+   "desc_en": "Small tender okra. 40 seeds.",
+   "price": 8,
+   "stock": 100,
+   "categories": [
+    "seeds"
+   ],
+   "care": null,
+   "treats": [],
+   "badge": "Seeds",
+   "photo": "okra seeds"
+  },
+  {
+   "id": "seeds-jadou3i",
+   "company": "miqdadi",
+   "name_ar": "بذور بطيخ جدوعي",
+   "name_en": "Jadou'i watermelon seeds",
+   "desc_ar": "بطيخ جنين المشهور، 20 بذرة.",
+   "desc_en": "Jenin's famous watermelon. 20 seeds.",
+   "price": 12,
+   "stock": 100,
+   "categories": [
+    "seeds"
+   ],
+   "care": null,
+   "treats": [],
+   "badge": "Seeds",
+   "photo": "watermelon seeds"
+  },
+  {
+   "id": "seeds-mloukhia",
+   "company": "miqdadi",
+   "name_ar": "بذور ملوخية",
+   "name_en": "Mloukhia seeds",
+   "desc_ar": "ملوخية خضرا للطبيخ، 10 غرام.",
+   "desc_en": "Jute mallow for cooking. 10 g.",
+   "price": 6,
+   "stock": 100,
+   "categories": [
+    "seeds"
+   ],
+   "care": null,
+   "treats": [],
+   "badge": "Seeds",
+   "photo": "Corchorus olitorius"
+  },
+  {
+   "id": "seeds-pepper",
+   "company": "miqdadi",
+   "name_ar": "بذور فلفل حار",
+   "name_en": "Hot pepper seeds",
+   "desc_ar": "فلفل حار بلدي، 40 بذرة.",
+   "desc_en": "Local hot pepper. 40 seeds.",
+   "price": 8,
+   "stock": 100,
+   "categories": [
+    "seeds"
+   ],
+   "care": null,
+   "treats": [],
+   "badge": "Seeds",
+   "photo": "chili pepper seeds"
+  },
+  {
+   "id": "seeds-zaatar",
+   "company": "miqdadi",
+   "name_ar": "بذور زعتر بلدي",
+   "name_en": "Za'atar seeds",
+   "desc_ar": "ازرع زعترك من البذر، 1 غرام.",
+   "desc_en": "Grow your own za'atar. 1 g.",
+   "price": 12,
+   "stock": 100,
+   "categories": [
+    "seeds"
+   ],
+   "care": null,
+   "treats": [],
+   "badge": "Seeds",
+   "photo": "Origanum syriacum flowers"
+  },
+  {
+   "id": "pot-hebron-small",
+   "company": "arafeh",
+   "name_ar": "قوار فخار خليلي صغير (15 سم)",
+   "name_en": "Hebron clay pot, small (15 cm)",
+   "desc_ar": "فخار أحمر مشغول بالخليل، بيتنفّس وبيحمي الجذور.",
+   "desc_en": "Red clay made in Hebron; breathes and protects roots.",
+   "price": 15,
+   "stock": 60,
+   "categories": [
+    "ceramics"
+   ],
+   "care": null,
+   "treats": [],
+   "badge": "Pots",
+   "photo": "terracotta flower pot"
+  },
+  {
+   "id": "pot-hebron-large",
+   "company": "arafeh",
+   "name_ar": "قوار فخار خليلي كبير (35 سم)",
+   "name_en": "Hebron clay pot, large (35 cm)",
+   "desc_ar": "للأشجار الصغيرة والليمون بالبلكونة.",
+   "desc_en": "For small trees and a balcony lemon.",
+   "price": 45,
+   "stock": 30,
+   "categories": [
+    "ceramics"
+   ],
+   "care": null,
+   "treats": [],
+   "badge": "Pots",
+   "photo": "large terracotta pot"
+  },
+  {
+   "id": "pot-hebron-painted",
+   "company": "arafeh",
+   "name_ar": "قوار خزف خليلي مزخرف",
+   "name_en": "Painted Hebron ceramic pot",
+   "desc_ar": "خزف مرسوم باليد بالرسومات الخليلية الزرقا.",
+   "desc_en": "Hand-painted with the blue Hebron patterns.",
+   "price": 60,
+   "stock": 20,
+   "categories": [
+    "ceramics"
+   ],
+   "care": null,
+   "treats": [],
+   "badge": "Pots",
+   "photo": "Hebron ceramics"
+  },
+  {
+   "id": "pot-jarra",
+   "company": "arafeh",
+   "name_ar": "جرّة فخار للزينة",
+   "name_en": "Clay jar (decor)",
+   "desc_ar": "جرّة فخار تقليدية لزاوية الحديقة.",
+   "desc_en": "A traditional clay jar for a garden corner.",
+   "price": 70,
+   "stock": 15,
+   "categories": [
+    "ceramics"
+   ],
+   "care": null,
+   "treats": [],
+   "badge": "Pots",
+   "photo": "clay amphora jar"
+  },
+  {
+   "id": "pot-plastic",
+   "company": "arafeh",
+   "name_ar": "قوار بلاستيك مع صحن (25 سم)",
+   "name_en": "Plastic pot with saucer (25 cm)",
+   "desc_ar": "خفيف ورخيص للشتلات.",
+   "desc_en": "Light and cheap, for seedlings.",
+   "price": 8,
+   "stock": 100,
+   "categories": [
+    "ceramics"
+   ],
+   "care": null,
+   "treats": [],
+   "badge": "Pots",
+   "photo": "plastic flower pot"
+  },
+  {
+   "id": "planter-balcony",
+   "company": "arafeh",
+   "name_ar": "حوض زراعة للبلكونة (60 سم)",
+   "name_en": "Balcony planter (60 cm)",
+   "desc_ar": "للأعشاب والزهور على الشباك.",
+   "desc_en": "For herbs and flowers on the ledge.",
+   "price": 25,
+   "stock": 40,
+   "categories": [
+    "ceramics"
+   ],
+   "care": null,
+   "treats": [],
+   "badge": "Pots",
+   "photo": "balcony planter box"
+  },
+  {
+   "id": "grow-bags",
+   "company": "arafeh",
+   "name_ar": "أكياس زراعة قماش (3 حبات)",
+   "name_en": "Fabric grow bags (3)",
+   "desc_ar": "للبندورة والبطاطا على السطح.",
+   "desc_en": "For rooftop tomatoes and potatoes.",
+   "price": 20,
+   "stock": 50,
+   "categories": [
+    "ceramics"
+   ],
+   "care": null,
+   "treats": [],
+   "badge": "Pots",
+   "photo": "fabric grow bag"
+  },
+  {
+   "id": "tool-pruning-shears",
+   "company": "khilfeh",
+   "name_ar": "مقص تقليم",
+   "name_en": "Pruning shears",
+   "desc_ar": "مقص حاد للأغصان لحد 2 سم.",
+   "desc_en": "Sharp shears for branches up to 2 cm.",
+   "price": 45,
+   "stock": 40,
+   "categories": [
+    "tools"
+   ],
+   "care": null,
+   "treats": [],
+   "badge": "Tools",
+   "photo": "pruning shears"
+  },
+  {
+   "id": "tool-loppers",
+   "company": "khilfeh",
+   "name_ar": "مقص تقليم طويل",
+   "name_en": "Loppers",
+   "desc_ar": "للأغصان الغليظة بالزيتون والتين.",
+   "desc_en": "For thick olive and fig branches.",
+   "price": 85,
+   "stock": 20,
+   "categories": [
+    "tools"
+   ],
+   "care": null,
+   "treats": [],
+   "badge": "Tools",
+   "photo": "loppers garden tool"
+  },
+  {
+   "id": "tool-pruning-saw",
+   "company": "khilfeh",
+   "name_ar": "منشار تقليم يدوي",
+   "name_en": "Pruning saw",
+   "desc_ar": "منشار قابل للطي لتقليم الزيتون.",
+   "desc_en": "A folding saw for pruning olives.",
+   "price": 55,
+   "stock": 25,
+   "categories": [
+    "tools"
+   ],
+   "care": null,
+   "treats": [],
+   "badge": "Tools",
+   "photo": "pruning saw"
+  },
+  {
+   "id": "tool-tooriyeh",
+   "company": "khilfeh",
+   "name_ar": "طوريّة",
+   "name_en": "Hoe (tooriyeh)",
+   "desc_ar": "للتعشيب وفتح الأرض حوالين الشجر.",
+   "desc_en": "For weeding and opening soil around trees.",
+   "price": 40,
+   "stock": 30,
+   "categories": [
+    "tools"
+   ],
+   "care": null,
+   "treats": [],
+   "badge": "Tools",
+   "photo": "garden hoe tool"
+  },
+  {
+   "id": "tool-trowel",
+   "company": "khilfeh",
+   "name_ar": "كريك يدوي",
+   "name_en": "Hand trowel",
+   "desc_ar": "للزراعة بالقواوير والأحواض.",
+   "desc_en": "For planting in pots and beds.",
+   "price": 18,
+   "stock": 50,
+   "categories": [
+    "tools"
+   ],
+   "care": null,
+   "treats": [],
+   "badge": "Tools",
+   "photo": "garden trowel"
+  },
+  {
+   "id": "tool-backpack-sprayer",
+   "company": "khilfeh",
+   "name_ar": "رشاش ظهري 16 لتر",
+   "name_en": "Backpack sprayer 16 L",
+   "desc_ar": "لرش الأدوية والأسمدة الورقية.",
+   "desc_en": "For spraying treatments and foliar feeds.",
+   "price": 160,
+   "stock": 15,
+   "categories": [
+    "tools"
+   ],
+   "care": null,
+   "treats": [],
+   "badge": "Tools",
+   "photo": "backpack sprayer"
+  },
+  {
+   "id": "tool-olive-net",
+   "company": "khilfeh",
+   "name_ar": "مفرش قطف زيتون (6×8 م)",
+   "name_en": "Olive harvest net (6x8 m)",
+   "desc_ar": "مفرش قوي تحت الشجرة وقت القطف.",
+   "desc_en": "A strong net under the tree at harvest.",
+   "price": 60,
+   "stock": 40,
+   "categories": [
+    "tools"
+   ],
+   "care": null,
+   "treats": [],
+   "badge": "Tools",
+   "photo": "olive harvest nets"
+  },
+  {
+   "id": "tool-olive-comb",
+   "company": "khilfeh",
+   "name_ar": "مشط قطف زيتون",
+   "name_en": "Olive picking rake",
+   "desc_ar": "مشط بلاستيك للقطف السريع.",
+   "desc_en": "A plastic rake for quick picking.",
+   "price": 10,
+   "stock": 80,
+   "categories": [
+    "tools"
+   ],
+   "care": null,
+   "treats": [],
+   "badge": "Tools",
+   "photo": "olive harvesting rake"
+  },
+  {
+   "id": "tool-olive-ladder",
+   "company": "khilfeh",
+   "name_ar": "سلم ألمنيوم للقطف (3 م)",
+   "name_en": "Aluminium picking ladder (3 m)",
+   "desc_ar": "سلم خفيف بثلاث أرجل للأرض المايلة.",
+   "desc_en": "A light three-leg ladder for sloped ground.",
+   "price": 280,
+   "stock": 8,
+   "categories": [
+    "tools"
+   ],
+   "care": null,
+   "treats": [],
+   "badge": "Tools",
+   "photo": "orchard ladder"
+  },
+  {
+   "id": "tool-sacks",
+   "company": "khilfeh",
+   "name_ar": "شوالات خيش للزيتون (10)",
+   "name_en": "Jute olive sacks (10)",
+   "desc_ar": "لنقل الزيتون للمعصرة.",
+   "desc_en": "For taking olives to the press.",
+   "price": 25,
+   "stock": 60,
+   "categories": [
+    "tools"
+   ],
+   "care": null,
+   "treats": [],
+   "badge": "Tools",
+   "photo": "jute sacks"
+  },
+  {
+   "id": "tool-gloves",
+   "company": "khilfeh",
+   "name_ar": "كفوف زراعة",
+   "name_en": "Gardening gloves",
+   "desc_ar": "كفوف مريحة ضد الشوك.",
+   "desc_en": "Comfortable, thorn-proof gloves.",
+   "price": 12,
+   "stock": 80,
+   "categories": [
+    "tools"
+   ],
+   "care": null,
+   "treats": [],
+   "badge": "Tools",
+   "photo": "gardening gloves"
+  },
+  {
+   "id": "tool-watering-can",
+   "company": "khilfeh",
+   "name_ar": "مرش مي (10 لتر)",
+   "name_en": "Watering can (10 L)",
+   "desc_ar": "للسقاية الناعمة للشتلات.",
+   "desc_en": "Gentle watering for seedlings.",
+   "price": 25,
+   "stock": 40,
+   "categories": [
+    "tools"
+   ],
+   "care": null,
+   "treats": [],
+   "badge": "Tools",
+   "photo": "watering can"
+  },
+  {
+   "id": "tool-hose",
+   "company": "khilfeh",
+   "name_ar": "خرطوم مي 20 متر",
+   "name_en": "Garden hose 20 m",
+   "desc_ar": "خرطوم مرن مع رشاش.",
+   "desc_en": "A flexible hose with a spray nozzle.",
+   "price": 55,
+   "stock": 30,
+   "categories": [
+    "tools"
+   ],
+   "care": null,
+   "treats": [],
+   "badge": "Tools",
+   "photo": "garden hose"
+  },
+  {
+   "id": "irr-drip-kit",
+   "company": "khilfeh",
+   "name_ar": "طقم ري بالتنقيط للحديقة (20 شجرة)",
+   "name_en": "Garden drip kit (20 trees)",
+   "desc_ar": "خرطوم 16 مم ونقاطات ووصلات، بيوفّر المي للزيتون والشجر.",
+   "desc_en": "16 mm pipe, drippers and fittings; saves water for olives and trees.",
+   "price": 95,
+   "stock": 20,
+   "categories": [
+    "tools"
+   ],
+   "care": null,
+   "treats": [],
+   "badge": "Irrigation",
+   "photo": "drip irrigation"
+  },
+  {
+   "id": "irr-drip-pipe",
+   "company": "khilfeh",
+   "name_ar": "خرطوم تنقيط 16 مم (50 م)",
+   "name_en": "Drip line 16 mm (50 m)",
+   "desc_ar": "خرطوم تنقيط بنقاطات كل 30 سم للخضار.",
+   "desc_en": "Drip line with drippers every 30 cm, for vegetables.",
+   "price": 60,
+   "stock": 30,
+   "categories": [
+    "tools"
+   ],
+   "care": null,
+   "treats": [],
+   "badge": "Irrigation",
+   "photo": "drip irrigation"
+  },
+  {
+   "id": "irr-timer",
+   "company": "khilfeh",
+   "name_ar": "ساعة ري أوتوماتيكية",
+   "name_en": "Automatic irrigation timer",
+   "desc_ar": "بتفتح وبتسكّر المي لحالها بالمواعيد اللي بتحددها.",
+   "desc_en": "Opens and closes the water on its own, on your schedule.",
+   "price": 120,
+   "stock": 15,
+   "categories": [
+    "tools"
+   ],
+   "care": null,
+   "treats": [],
+   "badge": "Irrigation",
+   "photo": "drip irrigation"
+  },
+  {
+   "id": "irr-filter",
+   "company": "khilfeh",
+   "name_ar": "فلتر ري شبكي 3/4\"",
+   "name_en": "Irrigation screen filter 3/4\"",
+   "desc_ar": "بيحمي النقاطات من الانسداد.",
+   "desc_en": "Keeps drippers from clogging.",
+   "price": 35,
+   "stock": 25,
+   "categories": [
+    "tools"
+   ],
+   "care": null,
+   "treats": [],
+   "badge": "Irrigation",
+   "photo": "drip irrigation"
+  },
+  {
+   "id": "kocide-2000",
+   "company": "sabi",
+   "name_ar": "كوسايد 2000 (هيدروكسيد النحاس)",
+   "name_en": "Kocide 2000 (copper hydroxide)",
+   "desc_ar": "مبيد فطري نحاسي لعين الطاووس على الزيتون وبقع الأوراق واللفحة. 250 غم.",
+   "desc_en": "Copper fungicide for olive peacock spot, leaf spots and blight. 250 g.",
+   "price": 35,
+   "stock": 30,
+   "categories": [
+    "treatments"
+   ],
+   "care": null,
+   "treats": [
+    "fungus",
+    "bacteria"
+   ],
+   "badge": "Treatment",
+   "photo": "copper fungicide"
+  },
+  {
+   "id": "thiovit-jet",
+   "company": "sabi",
+   "name_ar": "ثيوفيت جت (كبريت ميكروني)",
+   "name_en": "Thiovit Jet (micronised sulfur)",
+   "desc_ar": "كبريت قابل للبلل للبياض الدقيقي على العنب والخضار. 1 كغم.",
+   "desc_en": "Wettable sulfur for powdery mildew on vines and vegetables. 1 kg.",
+   "price": 25,
+   "stock": 30,
+   "categories": [
+    "treatments"
+   ],
+   "care": null,
+   "treats": [
+    "fungus"
+   ],
+   "badge": "Treatment",
+   "photo": "sulfur fungicide powder"
+  },
+  {
+   "id": "topas-100",
+   "company": "sabi",
+   "name_ar": "توباز 100 (بنكونازول)",
+   "name_en": "Topas 100 EC (penconazole)",
+   "desc_ar": "مبيد فطري جهازي للبياض الدقيقي على العنب والقرعيات. 100 مل.",
+   "desc_en": "Systemic fungicide for powdery mildew on vines and squash. 100 ml.",
+   "price": 55,
+   "stock": 30,
+   "categories": [
+    "treatments"
+   ],
+   "care": null,
+   "treats": [
+    "fungus"
+   ],
+   "badge": "Treatment",
+   "photo": "powdery mildew leaves"
+  },
+  {
+   "id": "score-250",
+   "company": "sabi",
+   "name_ar": "سكور 250 (ديفينوكونازول)",
+   "name_en": "Score 250 EC (difenoconazole)",
+   "desc_ar": "لعين الطاووس والتبقعات على الزيتون والأشجار المثمرة. 100 مل.",
+   "desc_en": "For peacock spot and leaf spots on olives and fruit trees. 100 ml.",
+   "price": 65,
+   "stock": 30,
+   "categories": [
+    "treatments"
+   ],
+   "care": null,
+   "treats": [
+    "fungus"
+   ],
+   "badge": "Treatment",
+   "photo": "olive peacock spot"
+  },
+  {
+   "id": "ridomil-gold",
+   "company": "sabi",
+   "name_ar": "ريدوميل جولد (ميتالاكسيل-م)",
+   "name_en": "Ridomil Gold (metalaxyl-M)",
+   "desc_ar": "لعفن الجذور وتعفّن الرقبة والبياض الزغبي. 250 مل.",
+   "desc_en": "For root and collar rot and downy mildew. 250 ml.",
+   "price": 70,
+   "stock": 30,
+   "categories": [
+    "treatments"
+   ],
+   "care": null,
+   "treats": [
+    "rot",
+    "fungus"
+   ],
+   "badge": "Treatment",
+   "photo": "root rot plant"
+  },
+  {
+   "id": "tracer-spinosad",
+   "company": "sabi",
+   "name_ar": "تريسر (سبينوساد)",
+   "name_en": "Tracer (spinosad)",
+   "desc_ar": "لذبابة ثمار الزيتون وديدان الخضار، من أصل طبيعي. 50 مل.",
+   "desc_en": "For the olive fruit fly and caterpillars; of natural origin. 50 ml.",
+   "price": 90,
+   "stock": 30,
+   "categories": [
+    "treatments"
+   ],
+   "care": null,
+   "treats": [
+    "pests"
+   ],
+   "badge": "Treatment",
+   "photo": "olive fruit fly Bactrocera oleae"
+  },
+  {
+   "id": "dipel-bt",
+   "company": "sabi",
+   "name_ar": "ديبل (باسيلس ثورينجينسيس)",
+   "name_en": "DiPel DF (Bacillus thuringiensis)",
+   "desc_ar": "مبيد حيوي لعثة الزيتون والديدان، آمن على النحل. 100 غم.",
+   "desc_en": "A biological for olive moth and caterpillars, safe for bees. 100 g.",
+   "price": 45,
+   "stock": 30,
+   "categories": [
+    "treatments"
+   ],
+   "care": null,
+   "treats": [
+    "pests"
+   ],
+   "badge": "Treatment",
+   "photo": "caterpillar on leaf"
+  },
+  {
+   "id": "neemazal",
+   "company": "sabi",
+   "name_ar": "نيم أزال (زيت النيم)",
+   "name_en": "NeemAzal-T/S (neem)",
+   "desc_ar": "مبيد طبيعي للمن والذبابة البيضاء والتربس. 100 مل.",
+   "desc_en": "Natural control of aphids, whitefly and thrips. 100 ml.",
+   "price": 60,
+   "stock": 30,
+   "categories": [
+    "treatments"
+   ],
+   "care": null,
+   "treats": [
+    "pests",
+    "fungus"
+   ],
+   "badge": "Treatment",
+   "photo": "neem oil"
+  },
+  {
+   "id": "summer-oil",
+   "company": "sabi",
+   "name_ar": "زيت صيفي معدني",
+   "name_en": "Summer mineral oil",
+   "desc_ar": "للحشرات القشرية والمن والعنكبوت على الحمضيات والزيتون. 1 لتر.",
+   "desc_en": "For scale insects, aphids and mites on citrus and olives. 1 L.",
+   "price": 35,
+   "stock": 30,
+   "categories": [
+    "treatments"
+   ],
+   "care": null,
+   "treats": [
+    "pests"
+   ],
+   "badge": "Treatment",
+   "photo": "scale insects on branch"
+  },
+  {
+   "id": "potassium-soap",
+   "company": "sabi",
+   "name_ar": "صابون بوتاسي زراعي",
+   "name_en": "Agricultural potassium soap",
+   "desc_ar": "بيقضي على المن والبق الدقيقي باللمس، وآمن على الأعشاب. 1 لتر.",
+   "desc_en": "Kills aphids and mealybugs on contact; herb-safe. 1 L.",
+   "price": 30,
+   "stock": 30,
+   "categories": [
+    "treatments"
+   ],
+   "care": null,
+   "treats": [
+    "pests"
+   ],
+   "badge": "Treatment",
+   "photo": "aphids on plant"
+  },
+  {
+   "id": "yellow-traps",
+   "company": "sabi",
+   "name_ar": "مصائد صفراء لاصقة (10)",
+   "name_en": "Yellow sticky traps (10)",
+   "desc_ar": "لذبابة الفطر والذبابة البيضاء حوالين النباتات.",
+   "desc_en": "For fungus gnats and whitefly around plants.",
+   "price": 15,
+   "stock": 30,
+   "categories": [
+    "treatments"
+   ],
+   "care": null,
+   "treats": [
+    "pests"
+   ],
+   "badge": "Treatment",
+   "photo": "yellow sticky trap"
+  },
+  {
+   "id": "olive-fly-traps",
+   "company": "sabi",
+   "name_ar": "مصائد ذبابة الزيتون (5)",
+   "name_en": "Olive fly traps (5)",
+   "desc_ar": "مصائد بطُعم لمراقبة ذبابة ثمار الزيتون وتقليلها.",
+   "desc_en": "Baited traps to watch and cut down olive fruit fly.",
+   "price": 25,
+   "stock": 30,
+   "categories": [
+    "treatments"
+   ],
+   "care": null,
+   "treats": [
+    "pests"
+   ],
+   "badge": "Treatment",
+   "photo": "McPhail trap"
+  },
+  {
+   "id": "brandt-saf-t-side",
+   "company": "sabi",
+   "name_ar": "سيف-تي-سايد (زيت بترولي) – BRANDT",
+   "name_en": "BRANDT Saf-T-Side (petroleum oil)",
+   "desc_ar": "زيت رش بترولي للحشرات القشرية والمن والعنكبوت الأحمر على الحمضيات والزيتون. 1 لتر.",
+   "desc_en": "Spray oil for scale insects, aphids and spider mites on citrus and olives. 1 L.",
+   "price": 55,
+   "stock": 30,
+   "categories": [
+    "treatments"
+   ],
+   "care": null,
+   "treats": [
+    "pests"
+   ],
+   "badge": "BRANDT",
+   "photo": "horticultural oil spray"
+  },
+  {
+   "id": "brandt-sesamin",
+   "company": "sabi",
+   "name_ar": "سيسامين (زيت السمسم) – BRANDT",
+   "name_en": "BRANDT Sesamin (sesame oil)",
+   "desc_ar": "زيت سمسم طبيعي للحشرات الناعمة والبياض الدقيقي. 1 لتر.",
+   "desc_en": "Natural sesame oil for soft-bodied insects and powdery mildew. 1 L.",
+   "price": 60,
+   "stock": 30,
+   "categories": [
+    "treatments"
+   ],
+   "care": null,
+   "treats": [
+    "pests",
+    "fungus"
+   ],
+   "badge": "BRANDT",
+   "photo": "sesame oil"
+  },
+  {
+   "id": "brandt-biomaster",
+   "company": "sabi",
+   "name_ar": "بايوماستر (سماد سائل) – BRANDT",
+   "name_en": "BRANDT Biomaster (liquid fertilizer)",
+   "desc_ar": "سماد سائل بيقوّي النمو والجذور، للخضار والأشجار. 1 لتر.",
+   "desc_en": "Liquid fertilizer for stronger growth and roots, for vegetables and trees. 1 L.",
+   "price": 50,
+   "stock": 40,
+   "categories": [
+    "fertilizers"
+   ],
+   "care": null,
+   "treats": [
+    "nutrients"
+   ],
+   "badge": "BRANDT",
+   "photo": "liquid fertilizer"
+  },
+  {
+   "id": "carial-flex",
+   "company": "sabi",
+   "name_ar": "كاريال فليكس (سينجنتا)",
+   "name_en": "Carial Flex (Syngenta)",
+   "desc_ar": "حماية مزدوجة ضد البياض الزغبي واللفحة المتأخرة على البندورة والبطاطا والخيار.",
+   "desc_en": "Two-way protection against downy mildew and late blight on tomatoes, potatoes and cucumbers.",
+   "price": 85,
+   "stock": 25,
+   "categories": [
+    "treatments"
+   ],
+   "care": null,
+   "treats": [
+    "fungus"
+   ],
+   "badge": "Syngenta",
+   "photo": "late blight tomato leaves"
+  },
+  {
+   "id": "root-conditioner",
+   "company": "sabi",
+   "name_ar": "رووت كونديشينر (منشّط جذور)",
+   "name_en": "Root Conditioner",
+   "desc_ar": "انطلاقة قوية بتبلش من الجذور للشتلات الجديدة.",
+   "desc_en": "A strong start from the roots for new seedlings.",
+   "price": 55,
+   "stock": 30,
+   "categories": [
+    "fertilizers"
+   ],
+   "care": null,
+   "treats": [
+    "nutrients"
+   ],
+   "badge": "Roots",
+   "photo": "plant roots"
+  },
+  {
+   "id": "seeds-balta",
+   "company": "sabi",
+   "name_ar": "بذور بالتا الأحمر (سينجنتا)",
+   "name_en": "Balta red seeds (Syngenta)",
+   "desc_ar": "صنف هجين: عقد مستمر وتلوين سريع وأداء مميز بالحقل.",
+   "desc_en": "Hybrid variety: continuous fruit set, fast colouring, strong field performance.",
+   "price": 45,
+   "stock": 40,
+   "categories": [
+    "seeds"
+   ],
+   "care": null,
+   "treats": [],
+   "badge": "Syngenta",
+   "photo": "red bell pepper"
+  },
+  {
+   "id": "seeds-kiroy",
+   "company": "sabi",
+   "name_ar": "بذور كيروي الأصفر (سينجنتا)",
+   "name_en": "Kiroy yellow seeds (Syngenta)",
+   "desc_ar": "صنف هجين أصفر: عقد مستمر وتلوين سريع.",
+   "desc_en": "Yellow hybrid: continuous fruit set and fast colouring.",
+   "price": 45,
+   "stock": 40,
+   "categories": [
+    "seeds"
+   ],
+   "care": null,
+   "treats": [],
+   "badge": "Syngenta",
+   "photo": "yellow bell pepper"
+  },
+  {
+   "id": "seeds-melon-power",
+   "company": "sabi",
+   "name_ar": "بذور شمام باور",
+   "name_en": "Power melon seeds",
+   "desc_ar": "إنتاج أعلى وجودة بيميزها الطعم.",
+   "desc_en": "Higher yield and a taste you notice.",
+   "price": 40,
+   "stock": 40,
+   "categories": [
+    "seeds"
+   ],
+   "care": null,
+   "treats": [],
+   "badge": "Seeds",
+   "photo": "cantaloupe melon"
+  },
+  {
+   "id": "felco-7",
+   "company": "miqdadi",
+   "name_ar": "مقص تقليم FELCO رقم 7",
+   "name_en": "FELCO No. 7 pruning shears",
+   "desc_ar": "مقص سويسري احترافي للتقليم بتصميم مريح ودقيق.",
+   "desc_en": "Professional Swiss pruning shears, comfortable and precise.",
+   "price": 260,
+   "stock": 15,
+   "categories": [
+    "tools"
+   ],
+   "care": null,
+   "treats": [],
+   "badge": "FELCO",
+   "photo": "Felco pruning shears"
+  },
+  {
+   "id": "seeds-kousa-lama",
+   "company": "miqdadi",
+   "name_ar": "بذور كوسا لما Lama F1",
+   "name_en": "Lama F1 zucchini seeds",
+   "desc_ar": "صنف كوسا هجين للزراعة المكشوفة والبيوت البلاستيكية.",
+   "desc_en": "Hybrid zucchini for open fields and greenhouses.",
+   "price": 35,
+   "stock": 40,
+   "categories": [
+    "seeds"
+   ],
+   "care": null,
+   "treats": [],
+   "badge": "F1",
+   "photo": "zucchini plant"
+  },
+  {
+   "id": "seeds-spinach-greenshine",
+   "company": "miqdadi",
+   "name_ar": "بذور سبانخ جرين شاين (توكيتا)",
+   "name_en": "Green Shine spinach seeds (Tokita)",
+   "desc_ar": "سبانخ من شركة توكيتا اليابانية، أوراق خضرا لامعة.",
+   "desc_en": "Spinach from Japan's Tokita, with glossy green leaves.",
+   "price": 30,
+   "stock": 40,
+   "categories": [
+    "seeds"
+   ],
+   "care": null,
+   "treats": [],
+   "badge": "Tokita",
+   "photo": "spinach leaves"
+  },
+  {
+   "id": "maxi-grow-excel",
+   "company": "miqdadi",
+   "name_ar": "ماكسي جرو إكسل",
+   "name_en": "MAXI-GROW EXCEL",
+   "desc_ar": "منشّط نمو للمحاصيل.",
+   "desc_en": "A growth booster for crops.",
+   "price": 60,
+   "stock": 30,
+   "categories": [
+    "fertilizers"
+   ],
+   "care": null,
+   "treats": [
+    "nutrients"
+   ],
+   "badge": "Growth",
+   "photo": "fertilizer bottle"
+  },
+  {
+   "id": "amco-calcipore",
+   "company": "miqdadi",
+   "name_ar": "أمكو كالسيبور",
+   "name_en": "AMCO CALCIPORE",
+   "desc_ar": "سماد كالسيوم للثمار.",
+   "desc_en": "A calcium feed for fruit.",
+   "price": 55,
+   "stock": 30,
+   "categories": [
+    "fertilizers"
+   ],
+   "care": null,
+   "treats": [
+    "nutrients"
+   ],
+   "badge": "Calcium",
+   "photo": "calcium fertilizer"
+  },
+  {
+   "id": "humic-up",
+   "company": "uf",
+   "name_ar": "سماد هيومك أب HUMIC UP",
+   "name_en": "HUMIC UP",
+   "desc_ar": "سماد هيوميك بيحسّن التربة وبيقوّي الجذور. وصل حديثاً.",
+   "desc_en": "Humic fertilizer that improves soil and roots. Just arrived.",
+   "price": 45,
+   "stock": 40,
+   "categories": [
+    "fertilizers"
+   ],
+   "care": null,
+   "treats": [
+    "nutrients"
+   ],
+   "badge": "New",
+   "photo": "humic acid"
+  },
+  {
+   "id": "humic-plus",
+   "company": "uf",
+   "name_ar": "سماد هيومك بلص HUMIC PLUS",
+   "name_en": "HUMIC PLUS",
+   "desc_ar": "سماد هيوميك مدعّم. وصل حديثاً.",
+   "desc_en": "A boosted humic fertilizer. Just arrived.",
+   "price": 50,
+   "stock": 40,
+   "categories": [
+    "fertilizers"
+   ],
+   "care": null,
+   "treats": [
+    "nutrients"
+   ],
+   "badge": "New",
+   "photo": "compost soil"
+  },
+  {
+   "id": "pandora-sprayer",
+   "company": "uf",
+   "name_ar": "ماكينة رش زراعية PANDORA",
+   "name_en": "PANDORA agricultural sprayer",
+   "desc_ar": "طرمبة رش زراعية للمبيدات والأسمدة. وصلت كونتينرات جديدة.",
+   "desc_en": "A spraying pump for treatments and feeds. New containers just in.",
+   "price": 450,
+   "stock": 8,
+   "categories": [
+    "tools"
+   ],
+   "care": null,
+   "treats": [],
+   "badge": "New",
+   "photo": "agricultural sprayer pump"
+  },
+  {
+   "id": "peperomia",
+   "company": "arafeh",
+   "name_ar": "بيبروميا",
+   "name_en": "Peperomia",
+   "desc_ar": "نبتة داخلية صغيرة وسهلة، أوراقها لحمية لامعة.",
+   "desc_en": "A small easy houseplant with glossy fleshy leaves.",
+   "price": 25,
+   "stock": 30,
+   "categories": [
+    "indoor",
+    "petFriendly"
+   ],
+   "care": {
+    "light": "indirect",
+    "water": 7,
+    "difficulty": "easy",
+    "pet_safe": true
+   },
+   "treats": [],
+   "badge": "Indoor",
+   "photo": "Peperomia obtusifolia"
+  },
+  {
+   "id": "hanging-plant",
+   "company": "arafeh",
+   "name_ar": "نبتة معلّقة",
+   "name_en": "Hanging plant",
+   "desc_ar": "نبتة متدلية بأصيص معلّق، حلوة للبلكونة والمدخل.",
+   "desc_en": "A trailing plant in a hanging pot, for balconies and entrances.",
+   "price": 45,
+   "stock": 20,
+   "categories": [
+    "outdoor",
+    "indoor"
+   ],
+   "care": {
+    "light": "indirect",
+    "water": 4,
+    "difficulty": "easy",
+    "pet_safe": false
+   },
+   "treats": [],
+   "badge": "Hanging",
+   "photo": "hanging basket plant"
+  },
+  {
+   "id": "cactus-dutch",
+   "company": "arafeh",
+   "name_ar": "صبار هولندي (ألوان مختلفة)",
+   "name_en": "Dutch cactus (mixed colours)",
+   "desc_ar": "تشكيلة صبار هولندي بعدة ألوان من زاوية الهولندي.",
+   "desc_en": "A range of Dutch cacti in several colours.",
+   "price": 20,
+   "stock": 40,
+   "categories": [
+    "succulents"
+   ],
+   "care": {
+    "light": "bright",
+    "water": 21,
+    "difficulty": "easy",
+    "pet_safe": false
+   },
+   "treats": [],
+   "badge": "Cactus",
+   "photo": "colorful cactus pots"
+  },
+  {
+   "id": "seedling-cabbage",
+   "company": "arafeh",
+   "name_ar": "شتلة ملفوف (صينية 20)",
+   "name_en": "Cabbage seedlings (tray of 20)",
+   "desc_ar": "شتلات شتوية جاهزة للزراعة قبل المنخفض.",
+   "desc_en": "Winter seedlings ready to plant before the rain.",
+   "price": 15,
+   "stock": 40,
+   "categories": [
+    "outdoor"
+   ],
+   "care": {
+    "light": "bright",
+    "water": 3,
+    "difficulty": "easy",
+    "pet_safe": true
+   },
+   "treats": [],
+   "badge": "Winter",
+   "photo": "cabbage seedlings"
+  },
+  {
+   "id": "seedling-cauliflower",
+   "company": "arafeh",
+   "name_ar": "شتلة زهرة/قرنبيط (صينية 20)",
+   "name_en": "Cauliflower seedlings (tray of 20)",
+   "desc_ar": "شتلات شتوية جاهزة للزراعة قبل المنخفض.",
+   "desc_en": "Winter seedlings ready to plant before the rain.",
+   "price": 15,
+   "stock": 40,
+   "categories": [
+    "outdoor"
+   ],
+   "care": {
+    "light": "bright",
+    "water": 3,
+    "difficulty": "easy",
+    "pet_safe": true
+   },
+   "treats": [],
+   "badge": "Winter",
+   "photo": "cauliflower plant"
+  },
+  {
+   "id": "seedling-lettuce",
+   "company": "arafeh",
+   "name_ar": "شتلة خس (صينية 20)",
+   "name_en": "Lettuce seedlings (tray of 20)",
+   "desc_ar": "شتلات شتوية جاهزة للزراعة قبل المنخفض.",
+   "desc_en": "Winter seedlings ready to plant before the rain.",
+   "price": 15,
+   "stock": 40,
+   "categories": [
+    "outdoor"
+   ],
+   "care": {
+    "light": "bright",
+    "water": 3,
+    "difficulty": "easy",
+    "pet_safe": true
+   },
+   "treats": [],
+   "badge": "Winter",
+   "photo": "lettuce seedlings"
+  },
+  {
+   "id": "actigard",
+   "company": "sabi",
+   "name_ar": "أكتيجارد 50WG (سينجنتا)",
+   "name_en": "Actigard 50WG (Syngenta)",
+   "desc_ar": "منشّط مناعة النبات، بيقوّي دفاع النبتة ضد الأمراض الفطرية والبكتيرية.",
+   "desc_en": "A plant activator that strengthens the plant's own defence against fungal and bacterial disease.",
+   "price": 95,
+   "stock": 20,
+   "categories": [
+    "treatments"
+   ],
+   "care": null,
+   "treats": [
+    "fungus",
+    "bacteria"
+   ],
+   "badge": "Syngenta",
+   "photo": "Actigard"
+  },
+  {
+   "id": "seeds-black-beauty",
+   "company": "sabi",
+   "name_ar": "بذور باذنجان بلاك بيوتي",
+   "name_en": "Black Beauty eggplant seeds",
+   "desc_ar": "باذنجان أسود لامع، إنتاج غزير.",
+   "desc_en": "Glossy black eggplant with a generous yield.",
+   "price": 35,
+   "stock": 40,
+   "categories": [
+    "seeds"
+   ],
+   "care": null,
+   "treats": [],
+   "badge": "Seeds",
+   "photo": "eggplant"
+  },
+  {
+   "id": "alga-600",
+   "company": "sabi",
+   "name_ar": "الجا 600 (مستخلص طحالب)",
+   "name_en": "Alga 600 (seaweed extract)",
+   "desc_ar": "مستخلص طحالب بحرية للإنتاجية والجودة وتحمّل الإجهاد.",
+   "desc_en": "Seaweed extract for yield, quality and stress tolerance.",
+   "price": 65,
+   "stock": 30,
+   "categories": [
+    "fertilizers"
+   ],
+   "care": null,
+   "treats": [
+    "nutrients"
+   ],
+   "badge": "Seaweed",
+   "photo": "seaweed"
+  },
+  {
+   "id": "agri-fer",
+   "company": "miqdadi",
+   "name_ar": "أجري فير 6% (حديد مخلبي)",
+   "name_en": "Agri-Fer 6% (iron chelate)",
+   "desc_ar": "شيلات الحديد بيعالج نقص الحديد واصفرار الأوراق.",
+   "desc_en": "Iron chelate that fixes iron shortage and yellow leaves.",
+   "price": 55,
+   "stock": 30,
+   "categories": [
+    "fertilizers"
+   ],
+   "care": null,
+   "treats": [
+    "nutrients"
+   ],
+   "badge": "Iron",
+   "photo": "iron chelate"
+  },
+  {
+   "id": "felco-611",
+   "company": "miqdadi",
+   "name_ar": "منشار تقليم FELCO 611",
+   "name_en": "FELCO 611 pruning saw",
+   "desc_ar": "منشار تقليم سويسري للأغصان الغليظة.",
+   "desc_en": "A Swiss pruning saw for thick branches.",
+   "price": 150,
+   "stock": 15,
+   "categories": [
+    "tools"
+   ],
+   "care": null,
+   "treats": [],
+   "badge": "FELCO",
+   "photo": "pruning saw"
+  },
+  {
+   "id": "miticide",
+   "company": "miqdadi",
+   "name_ar": "مايتيسايد (مبيد حشرات وعناكب)",
+   "name_en": "Miticide (insects and mites)",
+   "desc_ar": "لمكافحة الحشرات والعناكب بمختلف المحاصيل.",
+   "desc_en": "Controls insects and mites on many crops.",
+   "price": 70,
+   "stock": 25,
+   "categories": [
+    "treatments"
+   ],
+   "care": null,
+   "treats": [
+    "pests"
+   ],
+   "badge": "Pests",
+   "photo": "spider mites"
+  },
+  {
+   "id": "floramite",
+   "company": "miqdadi",
+   "name_ar": "فلوراميت 24 SC",
+   "name_en": "Floramite 24 SC",
+   "desc_ar": "مبيد متخصص للعناكب، فعّال وسريع على الأطوار المتحركة.",
+   "desc_en": "A specialist miticide, fast on the moving stages.",
+   "price": 120,
+   "stock": 20,
+   "categories": [
+    "treatments"
+   ],
+   "care": null,
+   "treats": [
+    "pests"
+   ],
+   "badge": "Mites",
+   "photo": "spider mites leaf"
+  },
+  {
+   "id": "seeds-pea-kelvedon",
+   "company": "miqdadi",
+   "name_ar": "بذور بازيلاء كيلفادون ويندر",
+   "name_en": "Kelvedon Wonder pea seeds",
+   "desc_ar": "بازيلاء بدرية حلوة للزراعة الشتوية.",
+   "desc_en": "Sweet early peas for winter sowing.",
+   "price": 25,
+   "stock": 40,
+   "categories": [
+    "seeds"
+   ],
+   "care": null,
+   "treats": [],
+   "badge": "Seeds",
+   "photo": "peas"
+  },
+  {
+   "id": "amcostrin",
+   "company": "khilfeh",
+   "name_ar": "أمكوسترين 6% EDDHA (حديد)",
+   "name_en": "Amcostrin 6% EDDHA (iron)",
+   "desc_ar": "حديد مخلبي عالي الثبات لاصفرار الأوراق بالأرض الكلسية. وصلت كمية جديدة.",
+   "desc_en": "Highly stable iron chelate for yellow leaves in chalky soil. New stock just in.",
+   "price": 600,
+   "stock": 10,
+   "categories": [
+    "fertilizers"
+   ],
+   "care": null,
+   "treats": [
+    "nutrients"
+   ],
+   "badge": "New",
+   "photo": "iron chelate"
+  },
+  {
+   "id": "complesal-ascofol",
+   "company": "khilfeh",
+   "name_ar": "كومبليسال أسكوفول (طحالب بحرية)",
+   "name_en": "Complesal Ascofol (seaweed)",
+   "desc_ar": "مستخلص طحالب Ascophyllum nodosum، غني بالمادة العضوية والعناصر الصغرى.",
+   "desc_en": "Ascophyllum nodosum seaweed extract, rich in organic matter and micronutrients.",
+   "price": 60,
+   "stock": 25,
+   "categories": [
+    "fertilizers"
+   ],
+   "care": null,
+   "treats": [
+    "nutrients"
+   ],
+   "badge": "Seaweed",
+   "photo": "seaweed"
+  },
+  {
+   "id": "multi-powder",
+   "company": "khilfeh",
+   "name_ar": "ملتي بودر (خليط عناصر صغرى، 1 كغم)",
+   "name_en": "Multi Powder (micronutrients, 1 kg)",
+   "desc_ar": "زنك وحديد ومنغنيز وبورون ونحاس وموليبدينوم بتركيبة وحدة.",
+   "desc_en": "Zinc, iron, manganese, boron, copper and molybdenum in one mix.",
+   "price": 45,
+   "stock": 30,
+   "categories": [
+    "fertilizers"
+   ],
+   "care": null,
+   "treats": [
+    "nutrients"
+   ],
+   "badge": "Micro",
+   "photo": "micronutrients"
+  },
+  {
+   "id": "pastel-13-13-13",
+   "company": "khilfeh",
+   "name_ar": "سماد باستيل 13-13-13 + TE (10 كغم)",
+   "name_en": "Bastyl 13-13-13 + TE (10 kg)",
+   "desc_ar": "سماد متوازن ذوّاب بالمي مع عناصر صغرى.",
+   "desc_en": "A balanced water-soluble feed with trace elements.",
+   "price": 120,
+   "stock": 20,
+   "categories": [
+    "fertilizers"
+   ],
+   "care": null,
+   "treats": [
+    "nutrients"
+   ],
+   "badge": "NPK",
+   "photo": "NPK fertilizer"
+  },
+  {
+   "id": "apple",
+   "company": "arafeh",
+   "name_ar": "شتلة تفاح",
+   "name_en": "Apple sapling",
+   "desc_ar": "شتلة مثمرة من مشتل عرفة بنابلس.",
+   "desc_en": "A fruiting plant from Arafeh Nursery, Nablus.",
+   "price": 35,
+   "stock": 20,
+   "categories": [
+    "outdoor",
+    "trees"
+   ],
+   "care": {
+    "light": "bright",
+    "water": 7,
+    "difficulty": "easy",
+    "pet_safe": true
+   },
+   "treats": [],
+   "badge": "Fruit",
+   "photo": "apple"
+  },
+  {
+   "id": "guava",
+   "company": "arafeh",
+   "name_ar": "شتلة جوافة",
+   "name_en": "Guava sapling",
+   "desc_ar": "شتلة مثمرة من مشتل عرفة بنابلس.",
+   "desc_en": "A fruiting plant from Arafeh Nursery, Nablus.",
+   "price": 35,
+   "stock": 20,
+   "categories": [
+    "outdoor",
+    "trees"
+   ],
+   "care": {
+    "light": "bright",
+    "water": 7,
+    "difficulty": "easy",
+    "pet_safe": true
+   },
+   "treats": [],
+   "badge": "Fruit",
+   "photo": "guava"
+  },
+  {
+   "id": "raspberry",
+   "company": "arafeh",
+   "name_ar": "شتلة توت عليق",
+   "name_en": "Raspberry plant",
+   "desc_ar": "شتلة مثمرة من مشتل عرفة بنابلس.",
+   "desc_en": "A fruiting plant from Arafeh Nursery, Nablus.",
+   "price": 35,
+   "stock": 20,
+   "categories": [
+    "outdoor",
+    "trees"
+   ],
+   "care": {
+    "light": "bright",
+    "water": 7,
+    "difficulty": "easy",
+    "pet_safe": true
+   },
+   "treats": [],
+   "badge": "Fruit",
+   "photo": "raspberry"
+  },
+  {
+   "id": "leili-2000",
+   "company": "sabi",
+   "name_ar": "ليلي 2000 (مستخلص طحالب)",
+   "name_en": "LEILI 2000 (seaweed extract)",
+   "desc_ar": "أعلى حماية للنبات مع درجات الحرارة العالية.",
+   "desc_en": "Top protection for plants in high heat.",
+   "price": 70,
+   "stock": 30,
+   "categories": [
+    "fertilizers"
+   ],
+   "care": null,
+   "treats": [
+    "nutrients",
+    "sun"
+   ],
+   "badge": "Heat",
+   "photo": "seaweed"
+  },
+  {
+   "id": "proplant",
+   "company": "sabi",
+   "name_ar": "دوتان بروبلانت (UPL)",
+   "name_en": "Proplant (UPL)",
+   "desc_ar": "مبيد فطري جهازي، بداية صحية لمحصول قوي وآمن.",
+   "desc_en": "A systemic fungicide for a healthy start and a strong crop.",
+   "price": 80,
+   "stock": 25,
+   "categories": [
+    "treatments"
+   ],
+   "care": null,
+   "treats": [
+    "fungus",
+    "rot"
+   ],
+   "badge": "UPL",
+   "photo": "fungicide"
+  },
+  {
+   "id": "fortik-40",
+   "company": "sabi",
+   "name_ar": "فورتيك-40",
+   "name_en": "FORTIK-40",
+   "desc_ar": "لزيادة حجم وجودة ثمار الخضراوات والفواكه.",
+   "desc_en": "For bigger, better vegetables and fruit.",
+   "price": 65,
+   "stock": 30,
+   "categories": [
+    "fertilizers"
+   ],
+   "care": null,
+   "treats": [
+    "nutrients"
+   ],
+   "badge": "Quality",
+   "photo": "fruit"
+  },
+  {
+   "id": "biofish-412",
+   "company": "sabi",
+   "name_ar": "بايوفيش 4-1-2 (أسماك وطحالب)",
+   "name_en": "BioFish 4-1-2 (fish and seaweed)",
+   "desc_ar": "مستخلص الأسماك والطحالب البحرية من محيطات العالم إلى مزرعتك.",
+   "desc_en": "Fish and seaweed extract, from the oceans to your farm.",
+   "price": 75,
+   "stock": 30,
+   "categories": [
+    "fertilizers"
+   ],
+   "care": null,
+   "treats": [
+    "nutrients"
+   ],
+   "badge": "Organic",
+   "photo": "fish fertilizer"
+  },
+  {
+   "id": "switch-softguard",
+   "company": "sabi",
+   "name_ar": "سويتش (سينجنتا) + سوفت جارد",
+   "name_en": "Switch (Syngenta) + SoftGuard",
+   "desc_ar": "حماية طويلة الأمد ضد الأعفان.",
+   "desc_en": "Long-lasting protection against rot.",
+   "price": 140,
+   "stock": 15,
+   "categories": [
+    "treatments"
+   ],
+   "care": null,
+   "treats": [
+    "fungus",
+    "rot"
+   ],
+   "badge": "Syngenta",
+   "photo": "strawberry"
+  },
+  {
+   "id": "glyphosate-360",
+   "company": "khilfeh",
+   "name_ar": "مبيد أعشاب جلايفوسات 360 (20 لتر)",
+   "name_en": "Glyphosate 360 herbicide (20 L)",
+   "desc_ar": "مبيد أعشاب، تركيز 360 غم/لتر، عبوة 20 لتر.",
+   "desc_en": "Herbicide, 360 g/L, 20-litre can.",
+   "price": 240,
+   "stock": 15,
+   "categories": [
+    "treatments"
+   ],
+   "care": null,
+   "treats": [],
+   "badge": "Herbicide",
+   "photo": "herbicide"
+  },
+  {
+   "id": "confidor-350",
+   "company": "khilfeh",
+   "name_ar": "كونفيدور 350 (باير)",
+   "name_en": "Confidor 350 (Bayer)",
+   "desc_ar": "المادة الفعالة إيميداكلوبرايد 350 غم/لتر، عبوة 500 مل.",
+   "desc_en": "Imidacloprid 350 g/L, 500 ml.",
+   "price": 90,
+   "stock": 20,
+   "categories": [
+    "treatments"
+   ],
+   "care": null,
+   "treats": [
+    "pests"
+   ],
+   "badge": "Bayer",
+   "photo": "insecticide"
+  },
+  {
+   "id": "phosphoric-acid",
+   "company": "khilfeh",
+   "name_ar": "حامض الفوسفوريك 85% (10 لتر) – Max Growth",
+   "name_en": "Phosphoric acid 85% (10 L) – Max Growth",
+   "desc_ar": "تركيبة 0-61-0، مصدر للفوسفور للنبات.",
+   "desc_en": "Grade 0-61-0, a phosphorus source for plants.",
+   "price": 180,
+   "stock": 15,
+   "categories": [
+    "fertilizers"
+   ],
+   "care": null,
+   "treats": [
+    "nutrients"
+   ],
+   "badge": "Phosphorus",
+   "photo": "fertilizer"
+  },
+  {
+   "id": "seeds-italian-veg",
+   "company": "khilfeh",
+   "name_ar": "بذور خضار إيطالية (سبانخ، فجل، جرجير)",
+   "name_en": "Italian vegetable seeds (spinach, radish, rocket)",
+   "desc_ar": "بذور خضار مميزة صناعة إيطالية، عرض لفترة محدودة.",
+   "desc_en": "Premium Italian vegetable seeds, limited offer.",
+   "price": 65,
+   "stock": 40,
+   "categories": [
+    "seeds"
+   ],
+   "care": null,
+   "treats": [],
+   "badge": "Italy",
+   "photo": "vegetable seeds"
+  },
+  {
+   "id": "compost-organic",
+   "company": "uf",
+   "name_ar": "كمبوست عضوي (25 لتر)",
+   "name_en": "Organic compost (25 L)",
+   "desc_ar": "بيحسّن التربة ويغذّيها بلطف، لكل النباتات.",
+   "desc_en": "Improves and feeds the soil gently, for all plants.",
+   "price": 35,
+   "stock": 40,
+   "categories": [
+    "fertilizers"
+   ],
+   "care": null,
+   "treats": [
+    "nutrients"
+   ],
+   "badge": "Fertilizer",
+   "photo": "compost soil"
+  },
+  {
+   "id": "manure-baladi",
+   "company": "uf",
+   "name_ar": "زبل بلدي مخمّر (25 كغم)",
+   "name_en": "Aged farm manure (25 kg)",
+   "desc_ar": "سماد بلدي متخمّر بدون روايح، للشجر والخضار.",
+   "desc_en": "Well-rotted farm manure, odourless, for trees and vegetables.",
+   "price": 30,
+   "stock": 40,
+   "categories": [
+    "fertilizers"
+   ],
+   "care": null,
+   "treats": [
+    "nutrients"
+   ],
+   "badge": "Fertilizer",
+   "photo": "manure fertilizer"
+  },
+  {
+   "id": "npk-20-20-20",
+   "company": "uf",
+   "name_ar": "سماد متوازن 20-20-20 ذوّاب (1 كغم)",
+   "name_en": "Balanced NPK 20-20-20 (1 kg)",
+   "desc_ar": "سماد ذوّاب بالمي للنمو الخضري، مع عناصر صغرى.",
+   "desc_en": "Water-soluble feed for leafy growth, with trace elements.",
+   "price": 45,
+   "stock": 40,
+   "categories": [
+    "fertilizers"
+   ],
+   "care": null,
+   "treats": [
+    "nutrients"
+   ],
+   "badge": "Fertilizer",
+   "photo": "NPK fertilizer granules"
+  },
+  {
+   "id": "urea-46",
+   "company": "uf",
+   "name_ar": "يوريا 46% (25 كغم)",
+   "name_en": "Urea 46% (25 kg)",
+   "desc_ar": "سماد نيتروجين للزيتون والشجر بالشتا.",
+   "desc_en": "Nitrogen for olives and trees in winter.",
+   "price": 120,
+   "stock": 40,
+   "categories": [
+    "fertilizers"
+   ],
+   "care": null,
+   "treats": [
+    "nutrients"
+   ],
+   "badge": "Fertilizer",
+   "photo": "urea fertilizer"
+  },
+  {
+   "id": "sequestrene-138",
+   "company": "uf",
+   "name_ar": "سيكويسترين 138 (حديد مخلبي)",
+   "name_en": "Sequestrene 138 Fe (iron chelate)",
+   "desc_ar": "بيعالج اصفرار الأوراق من نقص الحديد بأرضنا الكلسية. 250 غم.",
+   "desc_en": "Fixes yellow leaves from iron shortage in our chalky soil. 250 g.",
+   "price": 40,
+   "stock": 40,
+   "categories": [
+    "fertilizers"
+   ],
+   "care": null,
+   "treats": [
+    "nutrients"
+   ],
+   "badge": "Fertilizer",
+   "photo": "iron chlorosis leaves"
+  },
+  {
+   "id": "bortrac-boron",
+   "company": "uf",
+   "name_ar": "بورتراك (بورون للزيتون)",
+   "name_en": "Bortrac (boron for olives)",
+   "desc_ar": "بورون سائل بيحسّن عقد الزهر بالزيتون. 1 لتر.",
+   "desc_en": "Liquid boron that improves olive fruit set. 1 L.",
+   "price": 45,
+   "stock": 40,
+   "categories": [
+    "fertilizers"
+   ],
+   "care": null,
+   "treats": [
+    "nutrients"
+   ],
+   "badge": "Fertilizer",
+   "photo": "olive flowers"
+  },
+  {
+   "id": "humic-acid",
+   "company": "uf",
+   "name_ar": "أحماض هيومك",
+   "name_en": "Humic acid",
+   "desc_ar": "بيقوّي الجذور وبيحسّن امتصاص السماد. 1 لتر.",
+   "desc_en": "Strengthens roots and fertilizer uptake. 1 L.",
+   "price": 40,
+   "stock": 40,
+   "categories": [
+    "fertilizers"
+   ],
+   "care": null,
+   "treats": [
+    "nutrients"
+   ],
+   "badge": "Fertilizer",
+   "photo": "humic acid soil"
+  },
+  {
+   "id": "osmocote",
+   "company": "uf",
+   "name_ar": "أوزموكوت (سماد بطيء 6 شهور)",
+   "name_en": "Osmocote (6-month slow release)",
+   "desc_ar": "حبيبات بتغذّي نباتات القواوير لست شهور. 750 غم.",
+   "desc_en": "Granules that feed potted plants for six months. 750 g.",
+   "price": 50,
+   "stock": 40,
+   "categories": [
+    "fertilizers"
+   ],
+   "care": null,
+   "treats": [
+    "nutrients"
+   ],
+   "badge": "Fertilizer",
+   "photo": "slow release fertilizer granules"
+  }
+ ]
+}

@@ -2,36 +2,27 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 
+/// The approved SmartPlanet logo, the same artwork used on the welcome,
+/// sign-in and sign-up screens. The image already contains the app name,
+/// so don't place an extra name label next to it.
 class SpBrandMark extends StatelessWidget {
-  const SpBrandMark({super.key, this.size = 40, this.radius = 12});
+  const SpBrandMark({super.key, this.height = 38});
 
-  final double size;
-  final double radius;
+  static const String asset = 'assets/images/logo_smart_planet.png';
+
+  final double height;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [SpColors.primary, SpColors.primaryContainer],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(radius),
-        boxShadow: const [
-          BoxShadow(
-            color: SpColors.softShadow,
-            blurRadius: 12,
-            offset: Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Icon(
-        Icons.eco,
-        size: size * 0.55,
-        color: SpColors.onPrimary,
+    // The artwork is a fixed image: never mirror it in RTL.
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Image.asset(
+        asset,
+        height: height,
+        fit: BoxFit.contain,
+        errorBuilder: (_, __, ___) =>
+            Icon(Icons.eco, size: height * 0.8, color: SpColors.primary),
       ),
     );
   }

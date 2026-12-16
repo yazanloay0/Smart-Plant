@@ -45,7 +45,6 @@ class SpTextField extends StatelessWidget {
             style: SpTypography.labelMd.copyWith(
               color: SpColors.onSurface,
               fontWeight: FontWeight.w700,
-              letterSpacing: 0.2,
             ),
           ),
         ),

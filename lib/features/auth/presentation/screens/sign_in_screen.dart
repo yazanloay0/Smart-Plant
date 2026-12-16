@@ -3,13 +3,41 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/router/app_router.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/sp_language_button.dart';
+import '../../../../l10n/generated/app_localizations.dart';
+import '../../../../core/session/session_provider.dart';
 import '../../application/auth_controller.dart';
-import '../widgets/auth_cta.dart';
-import '../widgets/social_button.dart';
-import '../widgets/sp_text_field.dart';
+import '../auth_errors.dart';
+import '../widgets/auth_brand_panel.dart';
+import '../widgets/auth_form_kit.dart';
+import '../../../../core/widgets/sp_tatreez.dart';
+import '../widgets/google_button.dart';
+
+/// Maps every text on this screen to the ARB keys that already exist in
+/// the project (app_en.arb / app_ar.arb). No new keys are needed.
+class _Tx {
+  const _Tx(this._l);
+  final AppLocalizations _l;
+
+  String get title => _l.letsGetStarted;
+  String get emailLabel => _l.emailAddress;
+  String get emailHint => _l.emailHint;
+  String get passwordLabel => _l.password;
+  String get passwordHint => _l.passwordHint;
+  String get rememberMe => _l.rememberMe;
+  String get forgotPassword => _l.forgotPassword;
+  String get signIn => _l.signIn;
+  String get submitting => _l.connectingGreenhouse;
+  String get success => _l.welcomeElena;
+  String get continueGoogle => _l.continueWithGoogle;
+  String get orLabel => _l.or;
+  String get noAccount => _l.dontHaveAccount;
+  String get createAccount => _l.signUp;
+
+  String get forgotModule => _l.forgotPasswordModule;
+  String get googleModule => _l.googleSignInModule;
+  String comingSoon(String module) => _l.moduleComingSoon(module);
+}
 
 class SignInScreen extends ConsumerStatefulWidget {
   const SignInScreen({super.key});
@@ -39,38 +67,30 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     super.dispose();
   }
 
-  /// Success beat: the controller holds "Welcome, Elena!" for ~0.9 s, then
+  /// Success beat: the controller holds the welcome state for ~0.9 s, then
   /// this listener replaces the auth stack with the admin panel or the home
   /// shell, depending on the signed-in account.
-  /// `ref.listen` always hands us a NULLABLE previous state - the first
-  /// emission after mount has nothing to compare against yet. That is why
-  /// [prev] is `SignInFormData?` while [next] never is.
   void _onFormChanged(SignInFormData? prev, SignInFormData next) {
     if (prev?.status != SignInStatus.success &&
         next.status == SignInStatus.success) {
       Future<void>.delayed(const Duration(milliseconds: 900), () {
         if (!mounted) return;
-        context.pushReplacement(
-          next.isAdmin ? AppRoutes.admin : AppRoutes.home,
-        );
+        final auth = ref.read(authControllerProvider.notifier);
+        final result = auth.lastResult;
+        if (result == null) return;
+        final user = result.user;
+        // Staff pages still keep their data in memory under the app's own
+        // ids ('e1', 'c1', 'v1'), found here by email.
+        final appId = auth.staffAccountFor(user.email)?.id;
+        ref
+            .read(sessionProvider.notifier)
+            .signInWith(result, appId: appId, remember: next.rememberMe);
+        final role = roleFromApi(user.role);
+        final messenger = ScaffoldMessenger.of(context);
+        context.pushReplacement(homeRouteFor(role));
+        if (auth.lastWasGoogle) showGoogleWelcome(messenger, context, result);
       });
     }
-  }
-
-  void _showModuleStub(String module) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: SpColors.onSurface,
-          content: Text(
-            '$module ships with its own feature module.',
-            style: SpTypography.bodyMd
-                .copyWith(color: SpColors.surfaceContainerLowest),
-          ),
-        ),
-      );
   }
 
   @override
@@ -78,335 +98,122 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     ref.listen<SignInFormData>(authControllerProvider, _onFormChanged);
     final form = ref.watch(authControllerProvider);
     final controller = ref.read(authControllerProvider.notifier);
+    final l10n = AppLocalizations.of(context)!;
+    final tx = _Tx(l10n);
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    String t(String en, String a) => ar ? a : en;
+    final busy = form.status == SignInStatus.submitting;
 
-    return Scaffold(
-      backgroundColor: SpColors.surface,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  if (context.canPop())
-                    IconButton(
-                      onPressed: () => context.pop(),
-                      icon: const Icon(Icons.arrow_back),
-                      color: SpColors.onSurface,
-                    ),
-                  const Spacer(),
-                  const SpLanguageButton(),
-                ],
-              ),
-              const SizedBox(height: 8),
-              const _HeroSection(),
-              const SizedBox(height: 20),
-              _SignInCard(
-                form: form,
-                controller: controller,
-                emailController: _emailController,
-                passwordController: _passwordController,
-                passwordFocus: _passwordFocus,
-                onForgotPassword: () => _showModuleStub('Forgot Password'),
-                onApple: () => _showModuleStub('Apple Sign-In'),
-                onGoogle: () => _showModuleStub('Google Sign-In'),
-              ),
-              const SizedBox(height: 20),
-              const _SignUpFooter(),
-            ],
+    return AuthPage(
+      panel: const AuthBrandPanel(),
+      compactPanel: const AuthBrandPanel(compact: true),
+      children: [
+        AuthHeader(
+          icon: Icons.eco_rounded,
+          title: tx.signIn,
+          subtitle: t('Sign in to carry on with your plants',
+              'سجّل الدخول لتتابع رحلتك مع نباتاتك'),
+        ),
+        AuthField(
+          label: tx.emailLabel,
+          icon: Icons.mail_outline_rounded,
+          hint: tx.emailHint,
+          controller: _emailController,
+          keyboardType: TextInputType.emailAddress,
+          textInputAction: TextInputAction.next,
+          autofillHints: const [AutofillHints.email],
+          onChanged: controller.onEmailChanged,
+          trailing: AuthEmailTick(show: form.showEmailCheck),
+        ),
+        AuthField(
+          label: tx.passwordLabel,
+          icon: Icons.lock_outline_rounded,
+          hint: tx.passwordHint,
+          controller: _passwordController,
+          focusNode: _passwordFocus,
+          obscure: form.obscurePassword,
+          textInputAction: TextInputAction.done,
+          autofillHints: const [AutofillHints.password],
+          onChanged: controller.onPasswordChanged,
+          onSubmitted: (_) => controller.submit(),
+          trailing: AuthEyeButton(
+            hidden: form.obscurePassword,
+            onTap: controller.toggleObscure,
           ),
         ),
-      ),
-    );
-  }
-}
-
-// -----------------------------------------------------------------------------
-// Hero: white circle logo placeholder + headline (mock v1.6)
-// -----------------------------------------------------------------------------
-class _HeroSection extends StatelessWidget {
-  const _HeroSection();
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Container(
-          width: 64,
-          height: 64,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: SpColors.primaryFixed,
-            border: Border.all(color: SpColors.hairline),
-          ),
-          // The mock ships a blank white circle as a logo placeholder; the
-          // brand leaf stands in until the real mark is exported.
-          child: const Icon(
-            Icons.local_florist,
-            size: 32,
-            color: SpColors.primary,
-          ),
+        AuthError(
+          text: form.errorMessage == null
+              ? null
+              : authErrorText(context, form.errorMessage!),
+        ),
+        Row(
+          children: [
+            Expanded(
+              child: AuthCheck(
+                value: form.rememberMe,
+                onTap: controller.toggleRemember,
+                child: Text(
+                  tx.rememberMe,
+                  style: SpTypography.bodyMd.copyWith(color: SpPal.ink),
+                ),
+              ),
+            ),
+            TextButton(
+              onPressed: () => context.push(
+                AppRoutes.forgotPassword,
+                extra: _emailController.text.trim(),
+              ),
+              style: TextButton.styleFrom(
+                foregroundColor: SpPal.green,
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                minimumSize: const Size(0, 32),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: Text(
+                tx.forgotPassword,
+                style: SpTypography.labelLg.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: SpPal.green,
+                ),
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 14),
-        Text(
-          "Let's Get Started!",
-          textAlign: TextAlign.center,
-          style:
-              SpTypography.headlineLgMobile.copyWith(color: SpColors.onSurface),
+        AuthPrimaryButton(
+          label: tx.signIn,
+          submittingLabel: tx.submitting,
+          successLabel: t('Welcome!', 'أهلاً بك!'),
+          busy: busy,
+          success: form.status == SignInStatus.success,
+          onPressed: () => controller.submit(),
         ),
-      ],
-    );
-  }
-}
-
-// -----------------------------------------------------------------------------
-// Sign-in card
-// -----------------------------------------------------------------------------
-class _SignInCard extends StatelessWidget {
-  const _SignInCard({
-    required this.form,
-    required this.controller,
-    required this.emailController,
-    required this.passwordController,
-    required this.passwordFocus,
-    required this.onForgotPassword,
-    required this.onApple,
-    required this.onGoogle,
-  });
-
-  final SignInFormData form;
-  final AuthController controller;
-  final TextEditingController emailController;
-  final TextEditingController passwordController;
-  final FocusNode passwordFocus;
-  final VoidCallback onForgotPassword;
-  final VoidCallback onApple;
-  final VoidCallback onGoogle;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: SpColors.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: SpColors.hairline),
-        boxShadow: const [
-          BoxShadow(
-            color: SpColors.softShadow,
-            offset: Offset(0, 8),
-            blurRadius: 24,
-            spreadRadius: -8,
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SpTextField(
-            label: 'Email Address',
-            icon: Icons.mail_outlined,
-            hint: 'name@example.com',
-            controller: emailController,
-            keyboardType: TextInputType.emailAddress,
-            textInputAction: TextInputAction.next,
-            onChanged: controller.onEmailChanged,
-            trailing: AnimatedOpacity(
-              duration: const Duration(milliseconds: 200),
-              opacity: form.showEmailCheck ? 1 : 0,
-              child: Container(
-                width: 20,
-                height: 20,
-                margin: const EdgeInsets.only(left: 8),
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: SpColors.primary,
-                ),
-                child: const Icon(
-                  Icons.check,
-                  size: 14,
-                  color: SpColors.onPrimary,
-                ),
-              ),
+        AuthOrDivider(label: tx.orLabel),
+        GoogleSignInButton(
+          busy: busy,
+          onPressed: () => controller.signInWithGoogle(),
+        ),
+        AuthSwitchLine(
+          question: tx.noAccount,
+          action: tx.createAccount,
+          onTap: () => context.push(AppRoutes.signUp),
+        ),
+        AuthExtraLinks(
+          links: [
+            AuthExtraLink(
+              key: const Key('browse-as-guest'),
+              icon: Icons.explore_outlined,
+              label: t('Look around without an account', 'التصفح دون حساب'),
+              onTap: () => context.go(AppRoutes.home),
             ),
-          ),
-          const SizedBox(height: 16),
-          SpTextField(
-            label: 'Password',
-            icon: Icons.lock_outlined,
-            hint: 'Enter your password',
-            controller: passwordController,
-            focusNode: passwordFocus,
-            obscure: form.obscurePassword,
-            textInputAction: TextInputAction.done,
-            onChanged: controller.onPasswordChanged,
-            onSubmitted: (_) => controller.submit(),
-            trailing: Material(
-              color: Colors.transparent,
-              shape: const CircleBorder(),
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: controller.toggleObscure,
-                child: SizedBox(
-                  width: 32,
-                  height: 32,
-                  child: Icon(
-                    form.obscurePassword
-                        ? Icons.visibility_off_outlined
-                        : Icons.visibility_outlined,
-                    size: 20,
-                    color: SpColors.outline,
-                  ),
-                ),
-              ),
+            AuthExtraLink(
+              key: const Key('vendor-join'),
+              icon: Icons.storefront_outlined,
+              label: l10n.vendorJoinLink,
+              strong: true,
+              onTap: () => context.push(AppRoutes.vendorRegister),
             ),
-          ),
-          const SizedBox(height: 8),
-          if (form.errorMessage != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.error_outline,
-                    size: 14,
-                    color: SpColors.danger,
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      form.errorMessage!,
-                      style: SpTypography.labelSm.copyWith(
-                        color: SpColors.danger,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          _UtilityRow(
-            rememberMe: form.rememberMe,
-            onRememberChanged: controller.toggleRemember,
-            onForgotPassword: onForgotPassword,
-          ),
-          const SizedBox(height: 8),
-          AuthCta(
-            label: 'Sign In',
-            submittingLabel: 'Connecting to Greenhouse...',
-            successLabel: 'Welcome, Elena!',
-            busy: form.status == SignInStatus.submitting,
-            success: form.status == SignInStatus.success,
-            onPressed: () => controller.submit(),
-          ),
-          const SizedBox(height: 16),
-          const OrDivider(),
-          const SizedBox(height: 10),
-          SocialButton(
-            label: 'Continue with Apple',
-            svgData: kAppleLogoSvg,
-            monochromeTint: SpColors.onSurface,
-            onTap: onApple,
-          ),
-          const SizedBox(height: 10),
-          SocialButton(
-            label: 'Continue with Google',
-            svgData: kGoogleLogoSvg,
-            onTap: onGoogle,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Remember-me checkbox + Forgot-password link row.
-class _UtilityRow extends StatelessWidget {
-  const _UtilityRow({
-    required this.rememberMe,
-    required this.onRememberChanged,
-    required this.onForgotPassword,
-  });
-
-  final bool rememberMe;
-  final VoidCallback onRememberChanged;
-  final VoidCallback onForgotPassword;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        SizedBox(
-          width: 20,
-          height: 20,
-          child: Checkbox(
-            value: rememberMe,
-            onChanged: (_) => onRememberChanged(),
-            activeColor: SpColors.primary,
-            side: const BorderSide(color: SpColors.outlineVariant, width: 1.5),
-            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          ),
-        ),
-        const SizedBox(width: 8),
-        GestureDetector(
-          onTap: onRememberChanged,
-          behavior: HitTestBehavior.opaque,
-          child: Text(
-            'Remember me',
-            style:
-                SpTypography.bodyMd.copyWith(color: SpColors.onSurfaceVariant),
-          ),
-        ),
-        const Spacer(),
-        TextButton(
-          onPressed: onForgotPassword,
-          style: TextButton.styleFrom(
-            // Mock v1.6 renders the link in the brand green (same hue as the
-            // "Create Account" footer link), bold, next to "Remember me".
-            foregroundColor: SpColors.primary,
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            minimumSize: const Size(0, 32),
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          ),
-          child: Text(
-            'Forgot Password?',
-            style: SpTypography.labelLg
-                .copyWith(fontWeight: FontWeight.w700, color: SpColors.primary),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-// -----------------------------------------------------------------------------
-// Footer
-// -----------------------------------------------------------------------------
-class _SignUpFooter extends StatelessWidget {
-  const _SignUpFooter();
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Text(
-          "Don't have an account?",
-          style: SpTypography.bodyMd.copyWith(color: SpColors.onSurfaceVariant),
-        ),
-        const SizedBox(width: 4),
-        TextButton(
-          onPressed: () => context.push(AppRoutes.signUp),
-          style: TextButton.styleFrom(
-            foregroundColor: SpColors.primary,
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            minimumSize: const Size(0, 32),
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          ),
-          child: Text(
-            'Create Account',
-            style: SpTypography.labelLg.copyWith(color: SpColors.primary),
-          ),
+          ],
         ),
       ],
     );

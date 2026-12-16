@@ -1,682 +1,596 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/models/plant_care.dart';
+import '../../core/theme/app_typography.dart';
 import '../../core/widgets/sp_language_button.dart';
+import '../../core/widgets/sp_sub_page.dart';
+import '../../core/widgets/sp_tatreez.dart';
+import '../../l10n/generated/app_localizations.dart';
 import 'my_garden_controller.dart';
+import 'garden_side.dart';
+import '../../core/api/api_client.dart';
+import '../../core/session/session_provider.dart';
+import '../auth/presentation/account_gate.dart';
 
-class MyGardenScreen extends StatefulWidget {
+part 'add_plant_dialog.dart';
+
+/// Comfortable gap under the last card on phones; the shell ends the page
+/// above its bottom bar.
+const double _kBottomSpacing = 24;
+
+class MyGardenScreen extends ConsumerStatefulWidget {
   const MyGardenScreen({super.key});
 
   @override
-  State<MyGardenScreen> createState() => _MyGardenScreenState();
+  ConsumerState<MyGardenScreen> createState() => _MyGardenScreenState();
 }
 
-class _MyGardenScreenState extends State<MyGardenScreen> {
-  late final MyGardenController _controller;
+class _MyGardenScreenState extends ConsumerState<MyGardenScreen> {
+  GardenController get _controller => ref.read(gardenProvider.notifier);
 
-  static const Color _background = SpColors.surface;
-  static const Color _green = SpColors.primary;
-  static const Color _greenLight = SpColors.primaryFixed;
-  static const Color _ink = SpColors.onSurface;
-  static const Color _muted = SpColors.outline;
-  static const Color _border = SpColors.hairline;
+  void _showMessage(String message) => spSnack(context, message);
 
-  @override
-  void initState() {
-    super.initState();
-    _controller = MyGardenController();
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: _green,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
-        ),
-      );
+  void _water(GardenPlant p) {
+    _controller.water(p.id);
+    _showMessage(AppLocalizations.of(context)!
+        .plantWatered(p.name, p.waterEveryDays ?? 7));
   }
 
   Future<void> _addPlant() async {
-    final nameController = TextEditingController();
-    final typeController = TextEditingController();
-
-    final result = await showDialog<bool>(
+    final l10n = AppLocalizations.of(context)!;
+    final added = await showDialog<_NewPlant>(
       context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          backgroundColor: SpColors.surfaceContainerLowest,
-          surfaceTintColor: Colors.transparent,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(24),
-          ),
-          title: const Text(
-            'Add a new plant',
-            style: TextStyle(
-              color: _ink,
-              fontSize: 19,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: nameController,
-                autofocus: true,
-                textCapitalization: TextCapitalization.words,
-                decoration: _dialogField(
-                  label: 'Plant name',
-                  hint: 'e.g. My Rose',
-                  icon: Icons.spa_outlined,
-                ),
-              ),
-              const SizedBox(height: 14),
-              TextField(
-                controller: typeController,
-                textCapitalization: TextCapitalization.words,
-                decoration: _dialogField(
-                  label: 'Plant type',
-                  hint: 'e.g. Rose',
-                  icon: Icons.eco_outlined,
-                ),
-              ),
-            ],
-          ),
-          actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text(
-                'Cancel',
-                style: TextStyle(color: _muted),
-              ),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: _green,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              onPressed: () {
-                if (nameController.text.trim().isEmpty) {
-                  return;
-                }
-
-                Navigator.pop(dialogContext, true);
-              },
-              child: const Text('Add plant'),
-            ),
-          ],
-        );
-      },
+      builder: (_) => const _AddPlantDialog(),
     );
-
-    if (!mounted) {
-      nameController.dispose();
-      typeController.dispose();
-      return;
-    }
-
-    if (result == true) {
-      _controller.addPlant(
-        name: nameController.text,
-        type: typeController.text,
-      );
-      _showMessage('Plant added successfully');
-    }
-
-    nameController.dispose();
-    typeController.dispose();
+    if (!mounted || added == null) return;
+    _controller.addPlant(
+      name: added.name,
+      type: added.type,
+      waterEveryDays: added.waterEveryDays,
+      light: added.light,
+      imageAsset: added.photo,
+      note: added.note,
+    );
+    _showMessage(l10n.gardenAdded);
   }
 
-  InputDecoration _dialogField({
-    required String label,
-    required String hint,
-    required IconData icon,
-  }) {
-    OutlineInputBorder outline(Color color, {double width = 1}) {
-      return OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(color: color, width: width),
-      );
-    }
-
-    return InputDecoration(
-      labelText: label,
-      hintText: hint,
-      prefixIcon: Icon(icon, size: 20),
-      filled: true,
-      fillColor: SpColors.surfaceContainerLowest,
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 15,
-      ),
-      border: outline(_border),
-      enabledBorder: outline(_border),
-      focusedBorder: outline(_green, width: 1.4),
-    );
-  }
-
-  void _confirmRemovePlant(int index, String name) {
+  void _confirmRemovePlant(String id, String name) {
+    final l10n = AppLocalizations.of(context)!;
     showDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: SpColors.surfaceContainerLowest,
-        surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(22),
+      builder: (dialogContext) => _InkDialog(
+        icon: Icons.delete_outline_rounded,
+        iconColor: SpPal.red,
+        title: l10n.gardenRemoveTitle,
+        body: Text(
+          l10n.gardenRemoveBody(name),
+          style: SpTypography.bodyMd.copyWith(color: SpPal.muted, height: 1.6),
         ),
-        title: const Text('Remove plant?'),
-        content: Text('Do you want to remove $name from your garden?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: _green,
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () {
-              Navigator.pop(dialogContext);
-              _controller.removePlant(index);
-              _showMessage('$name removed from your garden');
-            },
-            child: const Text('Remove'),
-          ),
-        ],
+        cancelLabel: l10n.cancel,
+        confirmLabel: l10n.gardenRemove,
+        confirmColor: SpPal.red,
+        onConfirm: () {
+          Navigator.pop(dialogContext);
+          _controller.removePlant(id);
+          _showMessage(l10n.gardenRemoved(name));
+        },
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _background,
-      body: SafeArea(
-        child: AnimatedBuilder(
-          animation: _controller,
-          builder: (context, child) {
-            final plants = _controller.plants;
+    final l10n = AppLocalizations.of(context)!;
+    if (!ref.watch(sessionProvider).signedIn) {
+      final ar = Localizations.localeOf(context).languageCode == 'ar';
+      return AccountGate(
+        icon: Icons.yard_outlined,
+        title: ar ? 'حديقتك' : 'Your garden',
+        why: ar
+            ? 'أنشئ حساباً مجانياً لإضافة نباتاتك بالصور، وتذكيرك بمواعيد ريّها، وحفظ فحوصاتها.'
+            : 'Create a free account to add your plants from a photo, get watering reminders and keep their check-ups.',
+      );
+    }
 
-            return CustomScrollView(
-              physics: const BouncingScrollPhysics(),
-              slivers: [
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
-                  sliver: SliverToBoxAdapter(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              width: 48,
-                              height: 48,
-                              padding: const EdgeInsets.all(5),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(16),
-                                border: Border.all(color: _border),
-                              ),
-                              child: Image.asset(
-                                'assets/images/logo_smart_planet.png',
-                                fit: BoxFit.contain,
-                                errorBuilder: (context, error, stackTrace) {
-                                  return const Icon(
-                                    Icons.eco_rounded,
-                                    color: _green,
-                                    size: 29,
-                                  );
-                                },
-                              ),
+    return ColoredBox(
+      // Garden pages sit on a faint green paper.
+      color: const Color(0xFFF0F0E1),
+      child: SafeArea(
+        bottom: false,
+        child: Builder(
+          builder: (context) {
+            final plants = ref.watch(gardenProvider);
+            final dueToday = plants.where((p) {
+              final d = p.waterInDays();
+              return d != null && d <= 0;
+            }).length;
+
+            return LayoutBuilder(
+              builder: (context, c) => SingleChildScrollView(
+                padding: EdgeInsets.only(
+                  bottom: c.maxWidth >= 800 ? 40 : _kBottomSpacing,
+                ),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1480),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const Padding(
+                            padding: EdgeInsets.only(top: 8),
+                            child: SpTatreezBand.subtle(
+                                pattern: SpTatreezPattern.cypress,
+                                tint: SpPal.green),
+                          ),
+                          const SizedBox(height: 12),
+                          SpPageHeading(
+                            pattern: SpTatreezPattern.cypress,
+                            title: l10n.gardenTitle,
+                            subtitle: l10n.gardenSubtitle,
+                            trailing: const SpLanguageButton(),
+                          ),
+                          const SizedBox(height: 20),
+                          _GardenBody(
+                            wide: c.maxWidth >= 1100,
+                            hero: _GardenHero(
+                              count: plants.length,
+                              dueToday: dueToday,
+                              onAdd: _addPlant,
                             ),
-                            const SizedBox(width: 11),
-                            const Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Smart Planet',
-                                    style: TextStyle(
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.bold,
-                                      color: _ink,
-                                    ),
-                                  ),
-                                  SizedBox(height: 3),
-                                  Text(
-                                    'Grow with care',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: _muted,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            const SpLanguageButton(),
-                            Container(
-                              padding: const EdgeInsets.all(11),
-                              decoration: BoxDecoration(
-                                color: _greenLight,
-                                borderRadius: BorderRadius.circular(15),
-                              ),
-                              child: const Icon(
-                                Icons.yard_rounded,
-                                color: _green,
-                                size: 23,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 28),
-                        const Text(
-                          'MY GARDEN',
-                          style: TextStyle(
-                            color: _green,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 2,
-                          ),
-                        ),
-                        const SizedBox(height: 7),
-                        const Text(
-                          'Your little green world',
-                          style: TextStyle(
-                            fontSize: 26,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: -0.6,
-                            color: _ink,
-                          ),
-                        ),
-                        const SizedBox(height: 7),
-                        const Text(
-                          'Keep your plants healthy and happy.',
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: _muted,
-                          ),
-                        ),
-                        const SizedBox(height: 24),
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(22),
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [
-                                SpColors.heroStart,
-                                SpColors.heroEnd,
-                              ],
-                            ),
-                            borderRadius: BorderRadius.circular(24),
-                            boxShadow: const [
-                              BoxShadow(
-                                color: SpColors.softShadow,
-                                blurRadius: 18,
-                                offset: Offset(0, 8),
-                              ),
-                            ],
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        const Text(
-                                          'Growing something beautiful?',
-                                          style: TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 18,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 9),
-                                        Text(
-                                          'You have ${plants.length} '
-                                          '${plants.length == 1 ? 'plant' : 'plants'} '
-                                          'in your garden.',
-                                          style: const TextStyle(
-                                            color: Colors.white70,
-                                            fontSize: 13,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Container(
-                                    padding: const EdgeInsets.all(12),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white.withValues(
-                                        alpha: 0.13,
-                                      ),
-                                      borderRadius: BorderRadius.circular(17),
-                                    ),
-                                    child: const Icon(
-                                      Icons.eco_rounded,
-                                      size: 30,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 22),
-                              Wrap(
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                spacing: 10,
-                                runSpacing: 12,
-                                children: [
-                                  const Icon(
-                                    Icons.water_drop_outlined,
-                                    color: Colors.white,
-                                    size: 21,
-                                  ),
-                                  const SizedBox(
-                                    width: 175,
-                                    child: Text(
-                                      'A little care goes a long way.',
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 12,
-                                      ),
-                                    ),
-                                  ),
-                                  FilledButton(
-                                    onPressed: _addPlant,
-                                    style: FilledButton.styleFrom(
-                                      backgroundColor: Colors.white,
-                                      foregroundColor: _green,
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 15,
-                                        vertical: 12,
-                                      ),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(14),
-                                      ),
-                                    ),
-                                    child: const Text(
-                                      'Add plant',
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 29),
-                        Row(
-                          children: [
-                            const Expanded(
-                              child: Text(
-                                'My plants',
-                                style: TextStyle(
-                                  fontSize: 21,
-                                  fontWeight: FontWeight.bold,
-                                  color: _ink,
+                            plants: [
+                              SpSectionTitle(
+                                title: l10n.gardenMyPlants,
+                                icon: Icons.yard_outlined,
+                                trailing: SpInkChip(
+                                  label: l10n.gardenPlantsCount(plants.length),
                                 ),
                               ),
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 7,
-                              ),
-                              decoration: BoxDecoration(
-                                color: _greenLight,
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Text(
-                                '${plants.length} plants',
-                                style: const TextStyle(
-                                  color: _green,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
+                              const SizedBox(height: 14),
+                              if (plants.isEmpty)
+                                _EmptyGarden(onAdd: _addPlant)
+                              else
+                                _PlantGrid(
+                                  plants: plants,
+                                  onRemove: _confirmRemovePlant,
+                                  onWater: _water,
                                 ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 14),
-                      ],
+                            ],
+                            today: GardenTodayCard(onWater: _water),
+                            side: const [
+                              GardenMonthCard(),
+                              SizedBox(height: 16),
+                              GardenProductsCard(),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-                if (plants.isEmpty)
-                  SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(20, 10, 20, 190),
-                    sliver: SliverToBoxAdapter(
-                      child: Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(28),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(24),
-                          border: Border.all(color: _border),
-                        ),
-                        child: Column(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(18),
-                              decoration: const BoxDecoration(
-                                color: _greenLight,
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(
-                                Icons.spa_rounded,
-                                size: 36,
-                                color: _green,
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-                            const Text(
-                              'Your garden is waiting!',
-                              style: TextStyle(
-                                fontSize: 17,
-                                fontWeight: FontWeight.bold,
-                                color: _ink,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            const Text(
-                              'Add your first plant and start growing.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: _muted,
-                                fontSize: 13,
-                              ),
-                            ),
-                            const SizedBox(height: 18),
-                            FilledButton.icon(
-                              onPressed: _addPlant,
-                              icon: const Icon(Icons.add),
-                              label: const Text('Add your first plant'),
-                              style: FilledButton.styleFrom(
-                                backgroundColor: _green,
-                                foregroundColor: Colors.white,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  )
-                else
-                  SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 190),
-                    sliver: SliverList(
-                      delegate: SliverChildBuilderDelegate(
-                        (context, index) {
-                          final plant = plants[index];
-
-                          return Container(
-                            margin: const EdgeInsets.only(bottom: 14),
-                            padding: const EdgeInsets.all(13),
-                            decoration: BoxDecoration(
-                              color: SpColors.surfaceContainerLowest,
-                              borderRadius: BorderRadius.circular(22),
-                              border: Border.all(color: _border),
-                              boxShadow: const [
-                                BoxShadow(
-                                  color: SpColors.headerShadow,
-                                  blurRadius: 14,
-                                  offset: Offset(0, 5),
-                                ),
-                              ],
-                            ),
-                            child: Row(
-                              children: [
-                                Container(
-                                  width: 86,
-                                  height: 112,
-                                  decoration: BoxDecoration(
-                                    color: plant.color,
-                                    borderRadius: BorderRadius.circular(17),
-                                  ),
-                                  child: Icon(
-                                    plant.icon,
-                                    size: 45,
-                                    color: _green,
-                                  ),
-                                ),
-                                const SizedBox(width: 14),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        plant.name,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.bold,
-                                          color: _ink,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        plant.subtitle,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          fontSize: 12,
-                                          color: _muted,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 13),
-                                      Row(
-                                        children: [
-                                          const Icon(
-                                            Icons.water_drop_outlined,
-                                            size: 16,
-                                            color: SpColors.info,
-                                          ),
-                                          const SizedBox(width: 6),
-                                          Expanded(
-                                            child: Text(
-                                              plant.water,
-                                              style: const TextStyle(
-                                                fontSize: 11,
-                                                color: _ink,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 8),
-                                      Row(
-                                        children: [
-                                          const Icon(
-                                            Icons.wb_sunny_outlined,
-                                            size: 16,
-                                            color: SpColors.warning,
-                                          ),
-                                          const SizedBox(width: 6),
-                                          Expanded(
-                                            child: Text(
-                                              plant.light,
-                                              style: const TextStyle(
-                                                fontSize: 11,
-                                                color: _ink,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                PopupMenuButton<String>(
-                                  tooltip: 'Plant options',
-                                  icon: const Icon(
-                                    Icons.more_vert_rounded,
-                                    color: _muted,
-                                  ),
-                                  onSelected: (value) {
-                                    if (value == 'delete') {
-                                      _confirmRemovePlant(
-                                        index,
-                                        plant.name,
-                                      );
-                                    }
-                                  },
-                                  itemBuilder: (context) => const [
-                                    PopupMenuItem(
-                                      value: 'delete',
-                                      child: Row(
-                                        children: [
-                                          Icon(
-                                            Icons.delete_outline_rounded,
-                                            size: 20,
-                                          ),
-                                          SizedBox(width: 9),
-                                          Text('Remove plant'),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          );
-                        },
-                        childCount: plants.length,
-                      ),
-                    ),
-                  ),
-              ],
+              ),
             );
           },
         ),
       ),
+    );
+  }
+}
+
+// ───────────────────────────── Hero ─────────────────────────────
+
+/// Olive-green embroidered banner with an arch window, the plant count and
+/// the add button.
+class _GardenHero extends StatelessWidget {
+  const _GardenHero({
+    required this.count,
+    required this.dueToday,
+    required this.onAdd,
+  });
+
+  final int count;
+  final int dueToday;
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
+    return Container(
+      decoration: spInkCard(
+        color: SpPal.green,
+        shadow: spHardShadow(context),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.gardenHeroTitle,
+                        style: SpTypography.headlineMd.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        l10n.gardenHeroCount(count),
+                        style: SpTypography.bodyMd.copyWith(
+                          color: Colors.white.withValues(alpha: 0.85),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          Icon(
+                            dueToday > 0
+                                ? Icons.water_drop
+                                : Icons.water_drop_outlined,
+                            size: 15,
+                            color: dueToday > 0
+                                ? const Color(0xFFF2C9A0)
+                                : Colors.white70,
+                          ),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              dueToday > 0
+                                  ? l10n.gardenDueToday(dueToday)
+                                  : l10n.gardenAllWatered,
+                              style: SpTypography.labelMd.copyWith(
+                                color: Colors.white70,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      SpInkButton(
+                        key: const Key('garden-add'),
+                        label: l10n.gardenAddPlant,
+                        icon: Icons.add,
+                        color: SpPal.card,
+                        textColor: SpPal.green,
+                        onPressed: onAdd,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 14),
+                // Arched window with an olive tree, like the welcome screen.
+                SizedBox(
+                  width: 92,
+                  height: 120,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      ClipPath(
+                        clipper: SpArchClipper(),
+                        child: Image.asset(
+                          'assets/images/olive_2.jpg',
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) =>
+                              const ColoredBox(color: SpPal.stone),
+                        ),
+                      ),
+                      CustomPaint(painter: SpArchBorderPainter()),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const ColoredBox(
+            color: SpPal.card,
+            child: SpTatreezBand.subtle(
+                cell: 2.5, pattern: SpTatreezPattern.cypress),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ───────────────────────────── Plants ─────────────────────────────
+
+class _PlantGrid extends StatelessWidget {
+  const _PlantGrid({
+    required this.plants,
+    required this.onRemove,
+    required this.onWater,
+  });
+
+  final List<GardenPlant> plants;
+  final void Function(String id, String name) onRemove;
+  final ValueChanged<GardenPlant> onWater;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, c) {
+        // As many cards per row as fit: 1 on phones, up to 4 on wide screens.
+        final cols = c.maxWidth >= 1150
+            ? 4
+            : c.maxWidth >= 820
+                ? 3
+                : c.maxWidth >= 500
+                    ? 2
+                    : 1;
+        final w = (c.maxWidth - (cols - 1) * 14) / cols;
+        return Wrap(
+          spacing: 14,
+          runSpacing: 14,
+          children: [
+            for (var i = 0; i < plants.length; i++)
+              SizedBox(
+                width: w,
+                child: GardenPhotoCard(
+                  plant: plants[i],
+                  onRemove: () => onRemove(plants[i].id, plants[i].name),
+                  onWater: () => onWater(plants[i]),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _EmptyGarden extends StatelessWidget {
+  const _EmptyGarden({required this.onAdd});
+
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
+    return SpEmbroideredPanel(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        children: [
+          const SpIconBadge(icon: Icons.spa_rounded, size: 64),
+          const SizedBox(height: 16),
+          Text(
+            l10n.gardenEmptyTitle,
+            textAlign: TextAlign.center,
+            style: SpTypography.titleMd.copyWith(
+              color: SpPal.ink,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            l10n.gardenEmptyBody,
+            textAlign: TextAlign.center,
+            style: SpTypography.bodyMd.copyWith(color: SpPal.muted),
+          ),
+          const SizedBox(height: 18),
+          SpInkButton(
+            label: l10n.gardenAddFirst,
+            icon: Icons.add,
+            onPressed: onAdd,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ───────────────────────────── Dialog pieces ─────────────────────────────
+
+class _InkDialog extends StatelessWidget {
+  const _InkDialog({
+    required this.icon,
+    required this.title,
+    required this.body,
+    required this.cancelLabel,
+    required this.confirmLabel,
+    required this.onConfirm,
+    this.iconColor = SpPal.green,
+    this.confirmColor = SpPal.green,
+  });
+
+  final IconData icon;
+  final Color iconColor;
+  final String title;
+  final Widget body;
+  final String cancelLabel;
+  final String confirmLabel;
+  final Color confirmColor;
+  final VoidCallback onConfirm;
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: const EdgeInsets.all(24),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: SpEmbroideredPanel(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  SpIconBadge(icon: icon, color: iconColor, size: 36),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: SpTypography.titleMd.copyWith(
+                        color: SpPal.ink,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              body,
+              const SizedBox(height: 22),
+              Row(
+                children: [
+                  Expanded(
+                    child: SpInkButton(
+                      label: cancelLabel,
+                      color: SpPal.card,
+                      textColor: SpPal.ink,
+                      expand: true,
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: SpInkButton(
+                      label: confirmLabel,
+                      color: confirmColor,
+                      expand: true,
+                      onPressed: onConfirm,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _InkField extends StatelessWidget {
+  const _InkField({
+    required this.controller,
+    required this.label,
+    required this.hint,
+    required this.icon,
+    this.keyboardType,
+  });
+
+  final TextEditingController controller;
+  final String label;
+  final String hint;
+  final IconData icon;
+  final TextInputType? keyboardType;
+
+  @override
+  Widget build(BuildContext context) {
+    OutlineInputBorder outline(Color color, double width) => OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide(color: color, width: width),
+        );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: SpTypography.labelMd.copyWith(
+            color: SpPal.ink,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 6),
+        TextField(
+          controller: controller,
+          keyboardType: keyboardType,
+          textCapitalization: TextCapitalization.words,
+          style: SpTypography.bodyMd.copyWith(color: SpPal.ink),
+          decoration: InputDecoration(
+            hintText: hint,
+            hintStyle: SpTypography.bodyMd.copyWith(color: SpPal.muted),
+            prefixIcon: Icon(icon, size: 20, color: SpPal.green),
+            filled: true,
+            fillColor: SpPal.paper,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 14,
+            ),
+            enabledBorder: outline(SpPal.ink, 1.2),
+            focusedBorder: outline(SpPal.green, 2),
+            border: outline(SpPal.ink, 1.2),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ───────────────────────────── Planting calendar ─────────────────────────────
+
+/// What to plant this month, with a link to the full calendar.
+
+/// Wide screens: the hero and the plants, with watering, the month and
+/// products in a column beside them. Phones: one column.
+class _GardenBody extends StatelessWidget {
+  const _GardenBody({
+    required this.wide,
+    required this.hero,
+    required this.plants,
+    required this.today,
+    required this.side,
+  });
+
+  final bool wide;
+  final Widget hero;
+  final List<Widget> plants;
+  final Widget today;
+  final List<Widget> side;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!wide) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          hero,
+          const SizedBox(height: 16),
+          today,
+          const SizedBox(height: 28),
+          ...plants,
+          const SizedBox(height: 28),
+          ...side,
+        ],
+      );
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [hero, const SizedBox(height: 28), ...plants],
+          ),
+        ),
+        const SizedBox(width: 20),
+        SizedBox(
+          width: 380,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [today, const SizedBox(height: 16), ...side],
+          ),
+        ),
+      ],
     );
   }
 }
