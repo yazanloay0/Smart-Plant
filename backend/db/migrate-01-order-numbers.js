@@ -1,8 +1,3 @@
-// One-time update for databases built before order codes came from a
-// sequence. Keeps every existing row; safe to run more than once.
-//
-//   node db/migrate-orders.js
-
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
 const db = require('./index');
 

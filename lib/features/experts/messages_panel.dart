@@ -11,9 +11,6 @@ import '../../l10n/generated/app_localizations.dart';
 import 'application/chat_controller.dart';
 import 'chats_screen.dart';
 
-/// Messages as a quick panel over the current page (from the top bar):
-/// the conversations list, and tapping one opens the chat inside the same
-/// panel; "back" returns to the list. No page of its own.
 Future<void> showMessagesPanel(BuildContext context) {
   final size = MediaQuery.sizeOf(context);
   final wide = size.width >= 800;
@@ -172,14 +169,8 @@ class _MessagesPanelState extends ConsumerState<_MessagesPanel> {
   }
 }
 
-/// A conversation another part of the dashboard asked to open (e.g. a tap
-/// on "latest messages"); the inbox opens it and clears this.
 final ValueNotifier<String?> inboxOpenRequest = ValueNotifier(null);
 
-/// A dashboard's messages page: on wide screens the conversations on one
-/// side and the open chat beside them; on phones the list, and a tapped
-/// conversation opens in its place (back returns to the list), without
-/// leaving the dashboard.
 class InboxTwoPane extends StatefulWidget {
   const InboxTwoPane({super.key, required this.threads, this.empty});
 

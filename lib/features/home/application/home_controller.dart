@@ -5,12 +5,6 @@ import '../../my_garden/my_garden_controller.dart';
 import '../../store/application/reviews_controller.dart';
 import '../../store/application/store_controller.dart';
 
-// The home page is built from the user's real data, nothing typed in here:
-//   - care tasks come from "My garden": plants due for water today, overdue,
-//     or watered today (shown as done);
-//   - recommended plants come from the store: best rated plants in stock,
-//     with the rating worked out from the reviews.
-
 enum CareTaskKind { water, fertilize }
 
 class CareTask {
@@ -98,8 +92,6 @@ String _arDays(int n) => switch (n) {
     };
 
 class HomeController extends Notifier<HomeState> {
-  /// When each plant was last watered before a tap on this page, so the
-  /// tick can be taken back.
   final Map<String, DateTime?> _beforeTap = {};
 
   @override
@@ -171,8 +163,6 @@ class HomeController extends Notifier<HomeState> {
     return HomeState(tasks: [for (final t in tasks) t.$1], plants: plants);
   }
 
-  /// Tick: the plant is watered now (saved in My garden). Tick again on the
-  /// same day to take it back.
   void toggleTaskDone(String plantId) {
     final garden = ref.read(gardenProvider.notifier);
     final task = state.tasks.where((t) => t.id == plantId).firstOrNull;

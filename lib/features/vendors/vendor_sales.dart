@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/format/counts.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/sp_image.dart';
 import '../../core/widgets/sp_tatreez.dart';
@@ -9,8 +10,6 @@ import '../store/application/store_controller.dart';
 bool _ar(BuildContext c) => Localizations.localeOf(c).languageCode == 'ar';
 String _t(BuildContext c, String en, String ar) => _ar(c) ? ar : en;
 
-/// The company's sales by day: a bar per day for the last 7, 14 or 30
-/// days, the total and how it compares with the days before.
 class VendorSalesChart extends StatefulWidget {
   const VendorSalesChart({
     super.key,
@@ -114,10 +113,12 @@ class _VendorSalesChartState extends State<VendorSalesChart> {
                   const SizedBox(height: 2),
                   Text(
                     shown == null
-                        ? _t(context, '$count orders in $_days days',
-                            '$count طلب خلال آخر $_days يوم')
+                        ? _t(
+                            context,
+                            '${enCount(count, 'order')} in $_days days',
+                            '${count == 0 ? 'لا طلبات' : arOrders(count)} خلال آخر ${arDays(_days)}')
                         : '${loc.formatMediumDate(first.add(Duration(days: shown)))}'
-                            ' · ${_t(context, '${ordersPerDay[shown]} orders', '${ordersPerDay[shown]} طلب')}',
+                            ' · ${_t(context, enCount(ordersPerDay[shown], 'order'), ordersPerDay[shown] == 0 ? 'لا طلبات' : arOrders(ordersPerDay[shown]))}',
                     style: SpTypography.labelMd.copyWith(color: SpPal.muted),
                   ),
                   if (shown == null && change != null) ...[
@@ -130,15 +131,17 @@ class _VendorSalesChartState extends State<VendorSalesChart> {
                           color: change >= 0 ? SpPal.green : SpPal.red,
                         ),
                         const SizedBox(width: 4),
-                        Text(
-                          _t(
-                            context,
-                            '${change.abs().round()}% ${change >= 0 ? 'more' : 'less'} than the $_days days before',
-                            '${change.abs().round()}% ${change >= 0 ? 'أكثر' : 'أقل'} من الـ$_days يوم اللي قبل',
-                          ),
-                          style: SpTypography.labelSm.copyWith(
-                            color: change >= 0 ? SpPal.green : SpPal.red,
-                            fontWeight: FontWeight.w700,
+                        Flexible(
+                          child: Text(
+                            _t(
+                              context,
+                              '${change.abs().round()}% ${change >= 0 ? 'more' : 'less'} than the $_days days before',
+                              '${change.abs().round()}% ${change >= 0 ? 'أكثر' : 'أقل'} مقارنةً بالـ$_days يوماً السابقة',
+                            ),
+                            style: SpTypography.labelSm.copyWith(
+                              color: change >= 0 ? SpPal.green : SpPal.red,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ],

@@ -1,27 +1,9 @@
-// Companies that sell on SmartPlant.
-//
-//   POST  /companies/register   everyone: { name, contactName, email, password, city, phone,
-//                               lat, lng } (where the shop is; required)
-//                               -> a company account that waits for the admin
-//   GET   /companies            admin: all; a company: itself
-//   PATCH /companies/:id        admin: { approved }
-//   GET   /companies/public     everyone: the approved companies (logo, city,
-//                               about, how many products, posts and likes)
-//   GET   /companies/:id/public everyone: the company's page (name, city, phone,
-//                               address, about, logo, products on sale, posts, likes)
-//   PATCH /companies/me         the company itself: { name, city, phone, address, about,
-//                               lat, lng } (its pin on the map; null clears it)
-//   PUT   /companies/:id/logo   admin, or the company itself: { url } from POST /uploads
-//                               (null removes it)
-//
-// An unapproved company can sign in and prepare products, but nothing it
-// adds is sold until the admin approves the company and the products.
-
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const db = require('../db');
 const { requireAuth, requireRole } = require('./auth');
 const { Refuse, handle, transaction, str } = require('./util');
+const { limit } = require('./rate_limit');
 
 const router = express.Router();
 
@@ -39,7 +21,7 @@ const toJson = (c) => ({
   lat: c.lat, lng: c.lng,
 });
 
-router.post('/register', handle('Company sign-up', async (req, res) => {
+router.post('/register', limit({ name: 'register', max: 20, minutes: 60 }), handle('Company sign-up', async (req, res) => {
   const b = req.body || {};
   const f = {
     name: str(b.name), contactName: str(b.contactName), city: str(b.city), phone: str(b.phone),

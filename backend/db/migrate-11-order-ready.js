@@ -1,9 +1,3 @@
-// Company tools: marking an order ready, and price offers a company asks
-// for on its own products (live once the admin approves them).
-// Safe to run more than once.
-//
-//   node db/migrate-11.js
-
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
 const db = require('./index');
 
@@ -37,9 +31,9 @@ const steps = [
 (async () => {
   try {
     for (const sql of steps) await db.query(sql);
-    console.log('migrate-11: order readiness and company offers ready.');
+    console.log('migrate-11-order-ready: order readiness and company offers ready.');
   } catch (e) {
-    console.error('migrate-11 failed:', e.message);
+    console.error('migrate-11-order-ready failed:', e.message);
     process.exitCode = 1;
   } finally {
     await db.pool.end();

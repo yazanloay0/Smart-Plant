@@ -8,13 +8,14 @@ import '../api/api_client.dart';
 /// Chat endpoint of backend/server.js (Groq).
 const String kAiChatUrl = '$kApiBase/chat';
 
-/// Sends one prompt to the backend and returns the reply text.
-/// Throws when the server is down or the reply is empty.
-Future<String> askAi(String prompt) async {
+Future<String> askAi(String prompt, {String? token}) async {
   final response = await http
       .post(
         Uri.parse(kAiChatUrl),
-        headers: const {'Content-Type': 'application/json'},
+        headers: {
+          'Content-Type': 'application/json',
+          if (token != null) 'Authorization': 'Bearer $token',
+        },
         body: jsonEncode({'message': prompt}),
       )
       .timeout(const Duration(seconds: 60));

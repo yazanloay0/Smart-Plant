@@ -8,14 +8,8 @@ import '../../delivery/application/couriers_controller.dart';
 import '../../experts/application/experts_controller.dart';
 import '../../vendors/application/vendors_controller.dart';
 
-/// Phases of the sign-in flow, mirroring the Stitch prototype's script states:
-/// idle -> submitting ("Connecting to Greenhouse...") -> success ("Welcome, Elena!").
 enum SignInStatus { idle, submitting, success }
 
-/// Immutable form state for the sign-in screen.
-///
-/// Hand-rolled (no freezed) on purpose - same convention as
-/// [OnboardingState] - so the auth module runs without build_runner.
 class SignInFormData {
   const SignInFormData({
     this.email = '',
@@ -35,12 +29,8 @@ class SignInFormData {
   final bool obscurePassword;
   final SignInStatus status;
 
-  /// Validation feedback shown under the card (design has no error style;
-  /// we render the app's `error` token #BA1A1A from the Tailwind palette).
   final String? errorMessage;
 
-  /// Loose RFC-style check - good enough for client-side UX. The server has
-  /// the final word (see TODO in [AuthController.submit]).
   bool get isEmailValid =>
       RegExp(r'^[\w.+-]+@[\w-]+(\.[\w-]+)+$').hasMatch(email);
 
@@ -73,18 +63,11 @@ class SignInFormData {
   }
 }
 
-/// Application-layer controller for the sign-in screen.
-///
-/// Owns every piece of mutable state the UI reflects: text values, the
-/// password-visibility toggle, remember-me, the button phase machine and
-/// validation feedback. The screen stays a pure function of this state -
-/// that is what makes the button's idle -> submitting -> success animation
-/// deterministic and testable.
 class AuthController extends Notifier<SignInFormData> {
   @override
   SignInFormData build() => SignInFormData.seeded;
 
-  StaffAccount? staffAccountFor(String email) => findStaffAccount(
+  String? appIdFor(String email) => staffAppId(
         email: email,
         experts: ref.read(expertsProvider),
         couriers: ref.read(couriersProvider),
@@ -111,18 +94,10 @@ class AuthController extends Notifier<SignInFormData> {
     );
   }
 
-  /// The account the server returned on the last successful sign-in. The
-  /// screen reads it to open the right part of the app.
   AuthResult? lastResult;
 
-  /// Whether [lastResult] came from Google (the screen then says whether
-  /// the account is new or an existing one).
   bool lastWasGoogle = false;
 
-  /// Runs the sign-in phase machine: checks the form, asks the server
-  /// (POST /auth/login), then shows the welcome beat before the screen
-  /// navigates. [SignInFormData.errorMessage] holds an error code that the
-  /// screen turns into Arabic or English (see auth_errors.dart).
   Future<void> submit() async {
     if (state.status != SignInStatus.idle) return;
 
@@ -148,15 +123,10 @@ class AuthController extends Notifier<SignInFormData> {
     }
     state = state.copyWith(status: SignInStatus.success);
 
-    // Give the success state time to register visually; the screen listens
-    // for the transition and navigates during this window.
     await Future<void>.delayed(const Duration(milliseconds: 900));
     state = state.copyWith(status: SignInStatus.idle, password: '');
   }
 
-  /// "Sign in with Google": Google's window, then POST /auth/google. A new
-  /// email becomes a customer account. Ends like [submit] (success beat,
-  /// then the screen opens the right part of the app).
   Future<void> signInWithGoogle() async {
     if (state.status != SignInStatus.idle) return;
     state = state.copyWith(status: SignInStatus.submitting, clearError: true);

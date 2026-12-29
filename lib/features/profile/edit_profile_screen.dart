@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/geo/places.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/sp_sub_page.dart';
 import '../../core/widgets/sp_tatreez.dart';
@@ -31,6 +32,12 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _city.text = cityIn(context, _city.text);
+  }
+
+  @override
   void dispose() {
     for (final c in [_name, _email, _phone, _city]) {
       c.dispose();
@@ -49,7 +56,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
             name: _name.text.trim(),
             email: _email.text.trim(),
             phone: _phone.text.trim(),
-            city: _city.text.trim(),
+            city: cityName(_city.text.trim(), arabic: false),
           ),
         );
     if (!mounted) return;

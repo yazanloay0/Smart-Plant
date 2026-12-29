@@ -95,8 +95,6 @@ final companyProfileProvider =
   }
 });
 
-/// The company's page: a cover with its logo and numbers, what it says
-/// about itself, then its posts (with likes and comments) and its products.
 class CompanyPage extends ConsumerStatefulWidget {
   const CompanyPage({super.key, required this.companyId});
 
@@ -112,7 +110,7 @@ class _CompanyPageState extends ConsumerState<CompanyPage> {
   @override
   Widget build(BuildContext context) {
     final profile = ref.watch(companyProfileProvider(widget.companyId));
-    final posts = ref.watch(companyPostsProvider(widget.companyId)).value ??
+    final posts = ref.watch(companyPostsProvider(widget.companyId)).valueOrNull ??
         const <Post>[];
 
     return Scaffold(
@@ -144,7 +142,7 @@ class _CompanyPageState extends ConsumerState<CompanyPage> {
                 posts.map((p) => p.imageUrl).whereType<String>().firstOrNull ??
                     products.map((p) => p.imageAsset).firstOrNull;
             final others = [
-              for (final o in ref.watch(companiesProvider).value ??
+              for (final o in ref.watch(companiesProvider).valueOrNull ??
                   const <CompanyProfile>[])
                 if (o.id != c.id) o,
             ];
@@ -394,7 +392,7 @@ class _Header extends StatelessWidget {
                             size: 15, color: SpPal.muted),
                         const SizedBox(width: 4),
                         Text(
-                          c.city!,
+                          cityIn(context, c.city),
                           style:
                               SpTypography.labelMd.copyWith(color: SpPal.muted),
                         ),
@@ -433,8 +431,6 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// "Message us": opens the in-app chat with the company. Customers and the
-/// admin only; the company itself and other staff don't see it.
 class _MessageButton extends ConsumerStatefulWidget {
   const _MessageButton({required this.company});
 

@@ -7,10 +7,6 @@ import '../theme/app_typography.dart';
 import 'sp_tatreez.dart';
 import 'sp_image.dart';
 
-//// Each family of pages gets its own header so the app doesn't look like one
-/// screen repeated: shopping pages a red embroidered banner, garden pages a
-/// green field with a cypress emblem, engineer pages an indigo badge, and
-/// account pages the plain paper heading.
 enum SpPageTone { plain, shop, garden, expert }
 
 SpPageTone _toneFor(SpTatreezPattern pattern) => switch (pattern) {
@@ -23,9 +19,6 @@ const Color _kGardenPaper = Color(0xFFF0F0E1);
 const Color _kShopRed = Color(0xFF8C1D25);
 const Color _kOnRed = Color(0xFFFBEFE3);
 
-/// Full-screen page pushed over the shell (cart, orders, settings...):
-/// a header in the page family's style, scrolling body and an optional
-/// pinned bottom bar.
 class SpSubPage extends StatelessWidget {
   const SpSubPage({
     super.key,
@@ -42,8 +35,6 @@ class SpSubPage extends StatelessWidget {
     this.header,
   });
 
-  /// Replaces the usual heading (a [SpHeroHeader], say). It brings its own
-  /// back button under the app's top bar.
   final Widget? header;
 
   final String title;
@@ -63,8 +54,6 @@ class SpSubPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Opened as a quick panel over the current screen: the panel already
-    // has the title, so show just the page's content.
     if (SpPanelScope.of(context)) {
       return Column(
         mainAxisSize: MainAxisSize.min,
@@ -98,8 +87,6 @@ class SpSubPage extends StatelessWidget {
 
     final t = tone ?? _toneFor(pattern);
     final bg = t == SpPageTone.garden ? _kGardenPaper : SpPal.paper;
-    // Under the app's top bar (customer pages): no second bar of its own;
-    // the back arrow sits beside the title instead.
     final underBar = SpShellBarScope.of(context) && t != SpPageTone.shop;
     final heading = header ??
         switch (t) {
@@ -438,25 +425,13 @@ class _ExpertHeading extends StatelessWidget {
   }
 }
 
-// Wraps text that must read left-to-right (phone numbers, order ids) so it
-/// isn't reversed inside Arabic sentences.
-/// An isolate (not the older embedding marks), which Flutter's text layout
-/// honours, so '07:00 – 09:00' stays in that order.
 String ltr(String text) => '\u2066$text\u2069';
 
-/// The gap a bottom sheet must leave under its content so its last row stays
-/// on screen: the keyboard when it is open, otherwise the phone's navigation
-/// bar. [showModalBottomSheet] only keeps clear of the top system bar, so a
-/// sheet drawn down to the edge would otherwise hide its footer, input or
-/// buttons behind the navigation bar.
 double spSheetBottomInset(BuildContext context) {
   final mq = MediaQuery.of(context);
   return math.max(mq.viewInsets.bottom, mq.padding.bottom);
 }
 
-/// Marks a page shown inside a quick panel (see `showPageAsPanel`), so
-/// [SpSubPage] draws only its content and "back" closes the panel.
-/// Set by the customer page frame, which already shows the app's top bar.
 class SpShellBarScope extends InheritedWidget {
   const SpShellBarScope({super.key, required super.child});
 
@@ -477,8 +452,6 @@ class SpPanelScope extends InheritedWidget {
   bool updateShouldNotify(SpPanelScope oldWidget) => false;
 }
 
-/// Goes back, or to home when the page was opened directly (deep link / web).
-/// Inside a quick panel it closes the panel.
 void spPopOrHome(BuildContext context) {
   if (SpPanelScope.of(context)) {
     Navigator.of(context).pop();
@@ -489,9 +462,6 @@ void spPopOrHome(BuildContext context) {
   }
 }
 
-/// Before going to another page from inside a quick panel: closes the
-/// panel and returns a context that is still on screen to navigate from.
-/// Outside a panel it returns [context] as is.
 BuildContext spLeavePanel(BuildContext context) {
   if (!SpPanelScope.of(context)) return context;
   final nav = Navigator.of(context);

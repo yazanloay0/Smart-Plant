@@ -1,7 +1,7 @@
 {
   "@@locale": "en",
-  "appName": "SmartPlant",
-  "welcomeTitle": "Welcome to SmartPlant",
+  "appName": "SmartPlanet",
+  "welcomeTitle": "Welcome to SmartPlanet",
   "welcomeSubtitle": "Your smart companion for plant care",
   "getStarted": "Get Started",
   "signIn": "Sign In",
@@ -47,7 +47,7 @@
   "rememberMe": "Remember me",
   "forgotPassword": "Forgot Password?",
   "connectingGreenhouse": "Connecting to Greenhouse...",
-  "welcomeElena": "Welcome, Elena!",
+  "welcomeElena": "Welcome!",
   "continueWithApple": "Continue with Apple",
   "continueWithGoogle": "Continue with Google",
   "or": "OR",
@@ -56,7 +56,7 @@
   "appleSignInModule": "Apple Sign-In",
   "googleSignInModule": "Google Sign-In",
   "joinGreenSide": "Join the green side",
-  "signUpSubtitle": "Create your Smart Planet account and start growing today.",
+  "signUpSubtitle": "Create your SmartPlanet account and start growing today.",
   "fullName": "Full Name",
   "yourName": "Your name",
   "createPasswordHint": "Create a password (8+ characters)",
@@ -75,8 +75,11 @@
   "yourPlantsHealthier": "Your plants, healthier.",
   "notifications": "Notifications",
   "shoppingCart": "Shopping cart",
+
+
+  
   "goodMorningElena": "Good morning,\nElena",
-  "plantsHappyToday": "Let's keep your {count} plants happy and thriving today.",
+  "plantsHappyToday": "{count, plural, =0{Add your first plant and we will help you look after it.} =1{Let's keep your plant happy and thriving today.} other{Let's keep your {count} plants happy and thriving today.}}",
   "@plantsHappyToday": {
     "placeholders": {
       "count": {
@@ -223,7 +226,7 @@
   "profileLogout": "Log Out",
   "profileLogoutSub": "Sign out of your account",
   "helpHeroTitle": "How can we help you?",
-  "helpHeroBody": "Find answers and learn how to get the best experience with SmartPlant.",
+  "helpHeroBody": "Find answers and learn how to get the best experience with SmartPlanet.",
   "helpFaq": "Frequently Asked Questions",
   "helpQ1": "How do I diagnose a plant disease?",
   "helpA1": "Open AI Plant Doctor, choose a clear photo of your plant, and tap Analyze Plant. The app will show possible conditions and care recommendations.",
@@ -238,7 +241,7 @@
   "helpMore": "Need More Help?",
   "helpOrders": "Orders & Delivery",
   "helpOrdersSub": "Help with purchases and delivery",
-  "helpOrdersBody": "For order or delivery questions, please contact the SmartPlant support team when support contact details are available.",
+  "helpOrdersBody": "For order or delivery questions, please contact the SmartPlanet support team when support contact details are available.",
   "helpDoctor": "AI Plant Doctor",
   "helpDoctorSub": "Help with plant analysis",
   "helpDoctorBody": "Choose a clear image of the plant and wait for the analysis to finish. AI results are suggestions, not guaranteed diagnoses.",
@@ -341,7 +344,7 @@
   "doctorPhotoAttached": "Photo attached",
   "doctorRemovePhoto": "Remove photo",
   "doctorAskHint": "Ask about your plant...",
-  "doctorFooter": "Smart Planet | AI-powered plant care",
+  "doctorFooter": "SmartPlanet | AI-powered plant care",
   "doctorSend": "Send",
   "storeItemsCount": "{count, plural, =1{1 item} other{{count} items}}",
   "@storeItemsCount": {
@@ -592,7 +595,7 @@
   "notifMarkRead": "Mark all as read",
   "notifWaterNow": "Watered",
   "plantWaterNow": "I watered it",
-  "plantWatered": "{name} watered. Next time in {days} days.",
+  "plantWatered": "{name} watered. Next time in {days, plural, =1{1 day} other{{days} days}}.",
   "@plantWatered": {
     "placeholders": {
       "name": {
@@ -617,7 +620,7 @@
   },
   "plantToday": "Today",
   "plantTomorrow": "Tomorrow",
-  "plantInDays": "In {days} days",
+  "plantInDays": "{days, plural, =1{Tomorrow} other{In {days} days}}",
   "@plantInDays": {
     "placeholders": {
       "days": {
@@ -905,7 +908,7 @@
   "aiQuickWhich": "Which plant suits my home?",
   "aiQuickYellow": "Why are my leaves turning yellow?",
   "aiQuickGift": "Suggest a plant as a gift",
-  "aiErrorOffline": "The assistant is offline right now. Make sure the SmartPlant server is running, or talk to the engineer.",
+  "aiErrorOffline": "The assistant is offline right now. Make sure the SmartPlanet server is running, or talk to the engineer.",
   "aiTalkToExpert": "Talk to {name}",
   "@aiTalkToExpert": {
     "placeholders": {
@@ -1152,13 +1155,10 @@
   "vendorCity": "City",
   "vendorPhone": "Phone",
   "vendorSubmit": "Send request",
-  "vendorRequestSent": "Request sent. Sign in with {email} and password {password} to follow it.",
+  "vendorRequestSent": "Request sent. Sign in with {email} and your password to follow it.",
   "@vendorRequestSent": {
     "placeholders": {
       "email": {
-        "type": "String"
-      },
-      "password": {
         "type": "String"
       }
     }
@@ -1204,7 +1204,7 @@
     }
   },
   "briefLoading": "Reading the conversation and plant history...",
-  "aiServerDown": "Couldn't reach the SmartPlant server. Make sure it's running and try again.",
+  "aiServerDown": "Couldn't reach the SmartPlanet server. Make sure it's running and try again.",
   "chatSendPhoto": "Send a photo",
   "chatPhoto": "Photo",
   "visitBook": "Book a visit",

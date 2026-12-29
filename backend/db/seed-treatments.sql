@@ -1,9 +1,3 @@
--- Treatment products for the plant doctor. Each says what it treats
--- (products.treats); the doctor matches those to the diagnosis.
--- Products without a photo yet use an "icon:" image, which the app draws as
--- an icon; the admin or company can add a real photo later.
--- Skips products that already exist.
-
 INSERT INTO products (id, company_id, name, description_en, description_ar, image_asset,
                       price, badge_label, stock, treats)
 SELECT t.id, c.id, t.name, t.en, t.ar, t.img, t.price, t.badge, t.stock, t.treats::text[]

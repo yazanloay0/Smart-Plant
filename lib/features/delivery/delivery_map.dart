@@ -16,8 +16,6 @@ class MapPin {
   final String? label;
 }
 
-/// OpenStreetMap with the warehouse, customer pins, couriers and the
-/// warehouse→customer routes, framed like the rest of the app.
 class DeliveryMap extends StatelessWidget {
   const DeliveryMap({
     super.key,

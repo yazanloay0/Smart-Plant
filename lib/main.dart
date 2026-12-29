@@ -10,6 +10,7 @@ import 'core/localization/locale_provider.dart';
 import 'core/session/session_provider.dart';
 import 'core/widgets/sp_tatreez.dart';
 import 'features/auth/presentation/change_password.dart';
+import 'features/shell/presentation/server_notice.dart';
 import 'features/store/application/store_controller.dart';
 import 'l10n/generated/app_localizations.dart';
 
@@ -29,8 +30,6 @@ class SmartPlanetApp extends ConsumerWidget {
     // Product names follow the app's language.
     StoreProduct.lang = currentLocale.languageCode;
 
-    // Restore a remembered sign-in before any page builds, so reopening the
-    // app (or reloading a page on the web) keeps the user where they were.
     if (ref.watch(sessionRestoreProvider).isLoading) {
       return const ColoredBox(
         color: SpPal.paper,
@@ -50,10 +49,8 @@ class SmartPlanetApp extends ConsumerWidget {
     askForMissingPassword(ref);
 
     return MaterialApp.router(
-      title: 'Smart Planet',
+      title: 'SmartPlanet',
       debugShowCheckedModeBanner: false,
-      // Side-scrolling rows (products, companies, kinds...) can be dragged
-      // with the mouse too, not only swiped on a phone.
       scrollBehavior: const MaterialScrollBehavior().copyWith(
         dragDevices: {
           PointerDeviceKind.touch,
@@ -67,8 +64,6 @@ class SmartPlanetApp extends ConsumerWidget {
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       routerConfig: ref.watch(appRouterProvider),
-      // All text a little larger than the design sizes, on top of the
-      // size the person chose on their device.
       builder: (context, child) {
         final media = MediaQuery.of(context);
         final content = MediaQuery(
@@ -76,7 +71,7 @@ class SmartPlanetApp extends ConsumerWidget {
             textScaler:
                 TextScaler.linear(media.textScaler.scale(1) * kTextScale),
           ),
-          child: child!,
+          child: ServerNotice(child: child!),
         );
         // `--dart-define=SP_PERF=true` shows live frame metrics on every page.
         if (!SpPerfConfig.enabled) return content;

@@ -18,15 +18,13 @@ import '../../../seasonal/seasonal_calendar_screen.dart';
 import '../../../shell/quick_panels.dart';
 import '../widgets/home_showcase.dart';
 import '../widgets/home_posts.dart';
-import '../widgets/home_why.dart';
+import '../widgets/why_us_section.dart';
 import '../../../shell/presentation/top_actions.dart';
 import '../../../posts/companies_section.dart';
 import '../../../../core/widgets/sp_motion.dart';
 
 // ───────────────────────────── Helpers ─────────────────────────────
 
-/// Room under the last section on phones. The shell now ends the page above
-/// its bottom bar, so this is only a comfortable gap.
 const double _kBottomSpacing = 24;
 
 bool _isAr(BuildContext context) =>
@@ -64,9 +62,6 @@ String _greeting(bool ar, String fullName) {
 
 // ───────────────────────────── Screen ─────────────────────────────
 
-/// Home tab. State lives in [homeControllerProvider]; this widget only
-/// reflects it. Works on phones (bottom nav) and on the web (sidebar):
-/// content is capped to 960 dp and uses two columns when there is room.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({
     super.key,
@@ -98,12 +93,8 @@ class HomeScreen extends ConsumerWidget {
     return LayoutBuilder(
       builder: (context, c) {
         final double bottom = c.maxWidth >= 1100 ? 40 : _kBottomSpacing;
-        // Phones: one dark card with the greeting and the weather, then the
-        // shortcuts, so the first screen is what people use most.
         final phone = c.maxWidth < 700;
 
-        // A Material (not a plain coloured box) so the cards' tap colours
-        // and backgrounds paint on top of the page, not hidden under it.
         return Material(
           color: SpPal.paper,
           child: SafeArea(
@@ -157,8 +148,6 @@ class HomeScreen extends ConsumerWidget {
                               remainingLabel: remainingLabel,
                               onToggle: controller.toggleTaskDone,
                             ),
-                            // The store rows are spread out between the other
-                            // sections, not stacked together.
                             const HomeProductsShowcase(),
                             const HomeOffersStrip(),
                             const HomeProductsShowcase(kind: HomeRow.rare),
@@ -255,8 +244,6 @@ class _GreetingBlock extends StatelessWidget {
   }
 }
 
-/// Phones: the greeting, today's tasks and the weather in one dark card
-/// at the top. The weather opens the full forecast.
 class _PhoneHero extends StatelessWidget {
   const _PhoneHero({
     required this.greeting,
@@ -383,7 +370,7 @@ class _BrandFooter extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            '© ${DateTime.now().year} Smart Planet',
+            '© ${DateTime.now().year} SmartPlanet',
             style: SpTypography.labelSm.copyWith(color: SpPal.muted),
           ),
         ],
@@ -505,7 +492,7 @@ class _PlantCareSection extends StatelessWidget {
           _SectionHeader(
             leadingIcon: Icons.checklist,
             title: l10n.todaysPlantCare,
-            trailingLabel: remainingLabel,
+            trailingLabel: tasks.isEmpty ? null : remainingLabel,
           ),
           const SizedBox(height: 12),
           if (tasks.isEmpty)
@@ -590,7 +577,7 @@ class _CareTaskCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 Align(
                   alignment: AlignmentDirectional.centerStart,
-                  child: _TaskChip(kind: task.kind),
+                  child: _TaskChip(kind: task.kind, done: task.isDone),
                 ),
                 const SizedBox(height: 5),
                 Row(
@@ -643,9 +630,10 @@ class _CareTaskCard extends StatelessWidget {
 
 /// Status label on a care card: green "Needs Water" or red "Fertilize".
 class _TaskChip extends StatelessWidget {
-  const _TaskChip({required this.kind});
+  const _TaskChip({required this.kind, required this.done});
 
   final CareTaskKind kind;
+  final bool done;
 
   @override
   Widget build(BuildContext context) {
@@ -670,7 +658,12 @@ class _TaskChip extends StatelessWidget {
           ),
           const SizedBox(width: 5),
           Text(
-            isWater ? l10n.needsWater : l10n.fertilize,
+            switch ((isWater, done)) {
+              (true, false) => l10n.needsWater,
+              (true, true) => _isAr(context) ? 'تم الري' : 'Watered',
+              (false, false) => l10n.fertilize,
+              (false, true) => _isAr(context) ? 'تم التسميد' : 'Fertilized',
+            },
             style: SpTypography.labelSm
                 .copyWith(color: c, fontWeight: FontWeight.w800),
           ),

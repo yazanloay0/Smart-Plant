@@ -6,21 +6,21 @@ import '../../core/widgets/sp_tatreez.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'seasonal_data.dart';
 
-/// Month names in Levantine Arabic (كانون الثاني...) and English.
+/// Month names in Arabic (يناير..., as in the app's dates) and English.
 String monthName(BuildContext context, int month) {
   const ar = [
-    'كانون الثاني',
-    'شباط',
-    'آذار',
-    'نيسان',
-    'أيار',
-    'حزيران',
-    'تموز',
-    'آب',
-    'أيلول',
-    'تشرين الأول',
-    'تشرين الثاني',
-    'كانون الأول',
+    'يناير',
+    'فبراير',
+    'مارس',
+    'أبريل',
+    'مايو',
+    'يونيو',
+    'يوليو',
+    'أغسطس',
+    'سبتمبر',
+    'أكتوبر',
+    'نوفمبر',
+    'ديسمبر',
   ];
   const en = [
     'January',

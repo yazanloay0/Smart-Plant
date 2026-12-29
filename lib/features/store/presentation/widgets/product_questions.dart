@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/format/counts.dart';
 import '../../../../core/api/api_client.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/session/session_provider.dart';
@@ -11,10 +12,6 @@ import '../../../../core/widgets/sp_sub_page.dart';
 import '../../../../core/widgets/sp_tatreez.dart';
 import '../../../../core/widgets/sp_auto_grid.dart';
 import '../../../auth/presentation/account_gate.dart';
-
-// Questions and answers on products. A customer asks on the product page;
-// the question goes to the company that sells the product, which answers
-// from its dashboard ("Customer questions"). Everyone sees both.
 
 bool _ar(BuildContext c) => Localizations.localeOf(c).languageCode == 'ar';
 String _t(BuildContext c, String en, String ar) => _ar(c) ? ar : en;
@@ -112,25 +109,13 @@ final questionsInboxProvider = FutureProvider<List<ProductQuestion>>((ref) {
 
 /// How many questions are waiting for an answer (badge on the dashboard).
 final openQuestionsCountProvider = Provider<int>((ref) =>
-    (ref.watch(questionsInboxProvider).value ?? const <ProductQuestion>[])
+    (ref.watch(questionsInboxProvider).valueOrNull ?? const <ProductQuestion>[])
         .where((q) => !q.answered)
         .length);
 
-String _ago(BuildContext context, DateTime t) {
-  final d = DateTime.now().difference(t);
-  if (d.inMinutes < 1) return _t(context, 'now', 'الآن');
-  if (d.inHours < 1) {
-    return _t(context, '${d.inMinutes} min', 'منذ ${d.inMinutes} دقيقة');
-  }
-  if (d.inDays < 1) {
-    return _t(context, '${d.inHours} h', 'منذ ${d.inHours} ساعة');
-  }
-  if (d.inDays < 30) return _t(context, '${d.inDays} d', 'منذ ${d.inDays} يوم');
-  return MaterialLocalizations.of(context).formatMediumDate(t);
-}
+String _ago(BuildContext context, DateTime t) =>
+    agoText(context, t);
 
-/// "Questions & answers" on the product page: ask the company, and read
-/// what others asked and what the company said.
 class ProductQuestionsSection extends ConsumerStatefulWidget {
   const ProductQuestionsSection({
     super.key,
@@ -190,7 +175,7 @@ class _ProductQuestionsSectionState
   @override
   Widget build(BuildContext context) {
     final session = ref.watch(sessionProvider);
-    final list = ref.watch(productQuestionsProvider(widget.productId)).value ??
+    final list = ref.watch(productQuestionsProvider(widget.productId)).valueOrNull ??
         const <ProductQuestion>[];
     final shown = _all ? list : list.take(3).toList();
     final canAsk =
@@ -300,8 +285,6 @@ class _ProductQuestionsSectionState
   }
 }
 
-/// One question and its answer. The seller (or the admin) can answer it
-/// right here; the asker can take it back while it has no answer.
 class QuestionCard extends ConsumerStatefulWidget {
   const QuestionCard({
     super.key,
@@ -579,15 +562,13 @@ class _Mark extends StatelessWidget {
       );
 }
 
-/// The company's "Customer questions": waiting ones first, each with a box
-/// to answer; answered ones below.
 class QuestionsInbox extends ConsumerWidget {
   const QuestionsInbox({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(questionsInboxProvider);
-    final list = async.value ?? const <ProductQuestion>[];
+    final list = async.valueOrNull ?? const <ProductQuestion>[];
     final open = list.where((q) => !q.answered).toList();
     final done = list.where((q) => q.answered).toList();
     if (async.isLoading && list.isEmpty) {

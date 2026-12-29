@@ -1,9 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Layout for a profile page (a company, an engineer). Wide screens: the
-/// card ([side]) in a column of its own next to the posts/products ([main]),
-/// so the page fills the screen. Phones: one column. [bottom] goes under
-/// both, full width.
 class SpProfileLayout extends StatelessWidget {
   const SpProfileLayout({
     super.key,

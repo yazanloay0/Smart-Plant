@@ -1,19 +1,3 @@
-// Posts: companies and engineers share updates (text and a photo); everyone
-// sees them on the home page and on each company's page.
-//
-//   GET    /posts                 everyone: the latest 30 (?company=id for one
-//                                 company, ?author=userId for one engineer,
-//                                 ?mine=1 for the signed-in author's)
-//   POST   /posts                 a company or an engineer: { body, imageUrl? }
-//                                 (imageUrl from POST /uploads)
-//   DELETE /posts/:id             its author, or the admin
-//   POST   /posts/:id/like        anyone signed in: like / unlike (toggles)
-//   GET    /posts/:id/comments    everyone: the comments, oldest first
-//   POST   /posts/:id/comments    anyone signed in: { body }
-//   DELETE /posts/:id/comments/:cid  the commenter, the post's author, or the admin
-//
-// Each post carries likes, comments (counts) and likedByMe.
-
 const express = require('express');
 const db = require('../db');
 const { requireAuth, requireRole, optionalAuth } = require('./auth');
@@ -21,8 +5,6 @@ const { Refuse, handle, str } = require('./util');
 
 const router = express.Router();
 
-// `me` is the signed-in user's id (0 for a visitor); Number() keeps it a
-// plain number in the SQL.
 const select = (me) => {
   const id = Number(me) || 0;
   return `

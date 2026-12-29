@@ -101,13 +101,13 @@ abstract class AppLocalizations {
   /// No description provided for @appName.
   ///
   /// In en, this message translates to:
-  /// **'SmartPlant'**
+  /// **'SmartPlanet'**
   String get appName;
 
   /// No description provided for @welcomeTitle.
   ///
   /// In en, this message translates to:
-  /// **'Welcome to SmartPlant'**
+  /// **'Welcome to SmartPlanet'**
   String get welcomeTitle;
 
   /// No description provided for @welcomeSubtitle.
@@ -383,7 +383,7 @@ abstract class AppLocalizations {
   /// No description provided for @welcomeElena.
   ///
   /// In en, this message translates to:
-  /// **'Welcome, Elena!'**
+  /// **'Welcome!'**
   String get welcomeElena;
 
   /// No description provided for @continueWithApple.
@@ -437,7 +437,7 @@ abstract class AppLocalizations {
   /// No description provided for @signUpSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Create your Smart Planet account and start growing today.'**
+  /// **'Create your SmartPlanet account and start growing today.'**
   String get signUpSubtitle;
 
   /// No description provided for @fullName.
@@ -557,7 +557,7 @@ abstract class AppLocalizations {
   /// No description provided for @plantsHappyToday.
   ///
   /// In en, this message translates to:
-  /// **'Let\'s keep your {count} plants happy and thriving today.'**
+  /// **'{count, plural, =0{Add your first plant and we will help you look after it.} =1{Let\'s keep your plant happy and thriving today.} other{Let\'s keep your {count} plants happy and thriving today.}}'**
   String plantsHappyToday(int count);
 
   /// No description provided for @exposure.
@@ -1187,7 +1187,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpHeroBody.
   ///
   /// In en, this message translates to:
-  /// **'Find answers and learn how to get the best experience with SmartPlant.'**
+  /// **'Find answers and learn how to get the best experience with SmartPlanet.'**
   String get helpHeroBody;
 
   /// No description provided for @helpFaq.
@@ -1277,7 +1277,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpOrdersBody.
   ///
   /// In en, this message translates to:
-  /// **'For order or delivery questions, please contact the SmartPlant support team when support contact details are available.'**
+  /// **'For order or delivery questions, please contact the SmartPlanet support team when support contact details are available.'**
   String get helpOrdersBody;
 
   /// No description provided for @helpDoctor.
@@ -1685,7 +1685,7 @@ abstract class AppLocalizations {
   /// No description provided for @doctorFooter.
   ///
   /// In en, this message translates to:
-  /// **'Smart Planet | AI-powered plant care'**
+  /// **'SmartPlanet | AI-powered plant care'**
   String get doctorFooter;
 
   /// No description provided for @doctorSend.
@@ -2477,7 +2477,7 @@ abstract class AppLocalizations {
   /// No description provided for @plantWatered.
   ///
   /// In en, this message translates to:
-  /// **'{name} watered. Next time in {days} days.'**
+  /// **'{name} watered. Next time in {days, plural, =1{1 day} other{{days} days}}.'**
   String plantWatered(String name, int days);
 
   /// No description provided for @plantSchedule.
@@ -2525,7 +2525,7 @@ abstract class AppLocalizations {
   /// No description provided for @plantInDays.
   ///
   /// In en, this message translates to:
-  /// **'In {days} days'**
+  /// **'{days, plural, =1{Tomorrow} other{In {days} days}}'**
   String plantInDays(int days);
 
   /// No description provided for @plantEvery.
@@ -3545,7 +3545,7 @@ abstract class AppLocalizations {
   /// No description provided for @aiErrorOffline.
   ///
   /// In en, this message translates to:
-  /// **'The assistant is offline right now. Make sure the SmartPlant server is running, or talk to the engineer.'**
+  /// **'The assistant is offline right now. Make sure the SmartPlanet server is running, or talk to the engineer.'**
   String get aiErrorOffline;
 
   /// No description provided for @aiTalkToExpert.
@@ -4043,8 +4043,8 @@ abstract class AppLocalizations {
   /// No description provided for @vendorRequestSent.
   ///
   /// In en, this message translates to:
-  /// **'Request sent. Sign in with {email} and password {password} to follow it.'**
-  String vendorRequestSent(String email, String password);
+  /// **'Request sent. Sign in with {email} and your password to follow it.'**
+  String vendorRequestSent(String email);
 
   /// No description provided for @vendorEmailTaken.
   ///
@@ -4169,7 +4169,7 @@ abstract class AppLocalizations {
   /// No description provided for @aiServerDown.
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t reach the SmartPlant server. Make sure it\'s running and try again.'**
+  /// **'Couldn\'t reach the SmartPlanet server. Make sure it\'s running and try again.'**
   String get aiServerDown;
 
   /// No description provided for @chatSendPhoto.

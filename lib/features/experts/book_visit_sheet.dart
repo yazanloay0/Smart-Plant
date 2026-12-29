@@ -11,6 +11,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../auth/presentation/account_gate.dart';
 import '../profile/address_form.dart';
 import '../profile/application/account_controllers.dart';
+import '../orders/application/order_errors.dart';
 import '../shell/quick_panels.dart';
 import 'application/experts_controller.dart';
 import 'application/visits_controller.dart';
@@ -19,16 +20,11 @@ import 'experts_screen.dart';
 
 bool _ar(BuildContext c) => Localizations.localeOf(c).languageCode == 'ar';
 
-/// Whether the person here may book a visit: a customer, or a visitor (who
-/// is asked to sign in first). Engineers, companies and the admin don't.
 bool canBookVisit(WidgetRef ref) {
   final s = ref.watch(sessionProvider);
   return !s.signedIn || s.role == SessionRole.customer;
 }
 
-/// Books an engineer's visit straight from where the person is: a quick
-/// panel over the page (no page of its own). With [expertId] that engineer
-/// is picked; without it they choose one inside the panel.
 Future<void> showBookVisit(
   BuildContext context,
   WidgetRef ref, {
@@ -58,9 +54,6 @@ Future<void> showBookVisit(
   if (booked == true && overlay.mounted) showMyVisits(overlay.context);
 }
 
-/// Pick the engineer (when not given), a day, a two-hour window and one of
-/// the customer's addresses, then send. Used in the quick panel and on the
-/// booking page.
 class VisitBookingForm extends ConsumerStatefulWidget {
   const VisitBookingForm({super.key, this.expertId, required this.onDone});
 
@@ -87,8 +80,6 @@ class _VisitBookingFormState extends ConsumerState<VisitBookingForm> {
     _day = _daysFor(null).first;
   }
 
-  /// The next 10 days the engineer works (without one: Saturday to
-  /// Thursday).
   List<DateTime> _daysFor(Expert? expert) {
     final t = DateTime.now();
     final works = expert?.workDays ?? kDefaultWorkDays;
@@ -105,7 +96,10 @@ class _VisitBookingFormState extends ConsumerState<VisitBookingForm> {
     super.dispose();
   }
 
-  void _submit(Expert? expert, Address? address) {
+  bool _sending = false;
+
+  Future<void> _submit(Expert? expert, Address? address) async {
+    if (_sending) return;
     final l10n = AppLocalizations.of(context)!;
     if (expert == null || _slot == null || address == null) {
       spSnack(
@@ -116,14 +110,20 @@ class _VisitBookingFormState extends ConsumerState<VisitBookingForm> {
       );
       return;
     }
-    ref.read(visitsProvider.notifier).request(
+    _sending = true;
+    final error = await ref.read(visitsProvider.notifier).request(
           expertId: expert.id,
-          customerName: ref.read(sessionProvider).name,
           day: _day,
           slot: _slot!,
           address: address,
           note: _note.text,
         );
+    _sending = false;
+    if (!mounted) return;
+    if (error != null) {
+      spSnack(context, orderErrorText(context, error));
+      return;
+    }
     spSnack(context, l10n.visitSent);
     widget.onDone();
   }
@@ -219,7 +219,7 @@ class _VisitBookingFormState extends ConsumerState<VisitBookingForm> {
     // Slots the engineer closed or that someone else booked.
     final busy = expert == null
         ? const <String, String>{}
-        : (ref.watch(expertBusyProvider(expert.id)).value ?? const {});
+        : (ref.watch(expertBusyProvider(expert.id)).valueOrNull ?? const {});
 
     Address? address = book.defaultAddress;
     for (final a in book.addresses) {

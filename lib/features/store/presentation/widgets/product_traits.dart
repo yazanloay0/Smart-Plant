@@ -1,13 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/format/counts.dart';
 import '../../../../core/models/plant_care.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/sp_tatreez.dart';
 import '../../application/store_controller.dart';
-
-// The part of the product forms (admin and company) that decides where a
-// product shows in the store: its categories, and for plants the care facts
-// the light and difficulty filters use.
 
 bool _ar(BuildContext c) => Localizations.localeOf(c).languageCode == 'ar';
 
@@ -61,8 +58,6 @@ class ProductTraitsFields extends StatelessWidget {
   final ValueChanged<Set<StoreCategory>> onCategories;
   final ValueChanged<ProductCare> onCare;
 
-  /// For treatments: the problems it helps with (the plant doctor suggests
-  /// the product when it finds one of them).
   final Set<PlantProblem> treats;
   final ValueChanged<Set<PlantProblem>>? onTreats;
 
@@ -188,7 +183,7 @@ class ProductTraitsFields extends StatelessWidget {
             ],
           ),
           title(ar
-              ? 'الري: كل ${care.waterEveryDays ?? 7} أيام'
+              ? 'الري: كل ${arDays(care.waterEveryDays ?? 7)}'
               : 'Water every ${care.waterEveryDays ?? 7} days'),
           Slider(
             value: (care.waterEveryDays ?? 7).toDouble().clamp(1, 30),

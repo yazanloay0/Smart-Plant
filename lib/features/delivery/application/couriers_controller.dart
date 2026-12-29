@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/api/server_status.dart';
 import '../../../core/geo/places.dart';
 import '../../../core/models/localized_text.dart';
 import '../../../core/session/session_provider.dart';
@@ -50,8 +51,6 @@ class Courier {
         serverId: serverId,
       );
 
-  /// A courier from GET /couriers. [id] stays the app's own id for the
-  /// known team (so saved sessions and orders still match).
   factory Courier.fromJson(Map<String, dynamic> j, {required String id}) {
     final cities = <String>{};
     for (final c in (j['cities'] as List? ?? const []).cast<String>()) {
@@ -75,57 +74,15 @@ class Courier {
   }
 }
 
-/// Demo password for both courier accounts.
-const String kCourierDemoPassword = 'Delivery@123';
+/// App ids fixed by email; every other courier is 'c-<server id>'.
+const Map<String, String> kCourierAppIds = {
+  'baraa@smartplant.com': 'c1',
+  'mohammad@smartplant.com': 'c2',
+};
 
 class CouriersController extends Notifier<List<Courier>> {
-  /// The built-in team, shown until the server's list arrives.
-  static const List<Courier> _team = [
-    Courier(
-      id: 'c1',
-      name: LocalizedText(en: 'Baraa Abu Halimeh', ar: 'براء أبو حليمة'),
-      email: 'baraa@smartplant.com',
-      phone: '+970 59 555 1010',
-      vehicle: LocalizedText(en: 'Motorbike', ar: 'دراجة نارية'),
-      zoneName: LocalizedText(
-        en: 'Nablus and the north',
-        ar: 'نابلس والشمال',
-      ),
-      zoneCities: [
-        'Nablus',
-        'نابلس',
-        'Asira ash-Shamaliya',
-        'عصيرة الشمالية',
-        'Tubas',
-        'طوباس',
-        'Jenin',
-        'جنين',
-        'Tulkarm',
-        'طولكرم',
-        'Qalqilya',
-        'قلقيلية',
-      ],
-    ),
-    Courier(
-      id: 'c2',
-      name: LocalizedText(en: 'Mohammad Dawabsheh', ar: 'محمد دوابشة'),
-      email: 'mohammad@smartplant.com',
-      phone: '+970 59 555 2020',
-      vehicle: LocalizedText(en: 'Delivery van', ar: 'فان توصيل'),
-      zoneName: LocalizedText(
-        en: 'Ramallah and the south',
-        ar: 'رام الله والجنوب',
-      ),
-      zoneCities: [
-        'Ramallah',
-        'رام الله',
-        'Bethlehem',
-        'بيت لحم',
-        'Hebron',
-        'الخليل',
-      ],
-    ),
-  ];
+  /// True once the team came from the server (/couriers).
+  bool fromServer = false;
 
   @override
   List<Courier> build() {
@@ -133,7 +90,7 @@ class CouriersController extends Notifier<List<Courier>> {
       if (prev?.token != next.token) load();
     });
     Future.microtask(load);
-    return _team;
+    return const [];
   }
 
   /// Loads the delivery team (any signed-in account may see it).
@@ -143,14 +100,11 @@ class CouriersController extends Notifier<List<Courier>> {
     try {
       final rows = await apiSend('GET', '/couriers', token: token);
       final list = (rows as List).cast<Map<String, dynamic>>();
-      if (list.isEmpty) return;
+      fromServer = true;
       state = [
         for (final r in list)
           Courier.fromJson(r,
-              id: _team
-                      .where((c) => c.email == '${r['email']}'.toLowerCase())
-                      .firstOrNull
-                      ?.id ??
+              id: kCourierAppIds['${r['email']}'.toLowerCase()] ??
                   'c-${r['id']}'),
       ];
     } on ApiException catch (e) {
@@ -173,8 +127,6 @@ class CouriersController extends Notifier<List<Courier>> {
     return null;
   }
 
-  /// Starts or ends a shift; the screen changes at once and goes back if
-  /// the server says no.
   Future<void> setOnShift(String id, bool value) async {
     final before = state;
     state = [
@@ -188,6 +140,7 @@ class CouriersController extends Notifier<List<Courier>> {
           token: ref.read(sessionProvider).token, body: {'onShift': value});
     } on ApiException catch (e) {
       debugPrint('Couriers: shift not saved (${e.code}).');
+      noteUnsaved();
       state = before;
     }
   }

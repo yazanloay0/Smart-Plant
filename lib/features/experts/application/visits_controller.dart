@@ -5,12 +5,11 @@ import '../../../core/session/session_provider.dart';
 import '../../profile/application/account_controllers.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
 import '../../../core/api/api_client.dart';
+import '../../../core/api/server_status.dart';
 import 'experts_controller.dart';
 
 enum VisitStatus { pending, accepted, declined, done }
 
-/// Every two-hour window an engineer can choose to work in (same list as
-/// the server's).
 const List<String> kAllVisitSlots = [
   '07:00 – 09:00',
   '09:00 – 11:00',
@@ -109,6 +108,20 @@ class Visit {
   final String note;
   final VisitStatus status;
 
+  /// When its two hours are over.
+  DateTime get end {
+    final m = RegExp(r'(\d{1,2}):(\d{2})\s*$').firstMatch(slot);
+    return m == null
+        ? DateTime(day.year, day.month, day.day + 1)
+        : DateTime(day.year, day.month, day.day, int.parse(m.group(1)!),
+            int.parse(m.group(2)!));
+  }
+
+  bool get isPast => !DateTime.now().isBefore(end);
+
+  /// Asked for, but the time went by without an answer.
+  bool get expired => status == VisitStatus.pending && isPast;
+
   Visit withStatus(VisitStatus s, {VisitReport? report}) => Visit(
         id: id,
         expertId: expertId,
@@ -124,8 +137,6 @@ class Visit {
 }
 
 class VisitsController extends Notifier<List<Visit>> {
-  int _next = 3;
-
   /// True once the visits came from the server (/visits).
   bool fromServer = false;
 
@@ -141,7 +152,7 @@ class VisitsController extends Notifier<List<Visit>> {
       fromServer = true;
       state = [for (final r in rows) _fromJson(r as Map<String, dynamic>)];
     } on ApiException catch (e) {
-      debugPrint('Visits: using sample visits (${e.code}).');
+      debugPrint('Visits: not loaded (${e.code}).');
     }
   }
 
@@ -192,18 +203,21 @@ class VisitsController extends Notifier<List<Visit>> {
     return <Visit>[];
   }
 
-  void request({
+  /// Asks for a visit. Returns an error code, or null when booked.
+  Future<String?> request({
     required String expertId,
-    required String customerName,
     required DateTime day,
     required String slot,
     required Address address,
     required String note,
-  }) {
-    if (_online) {
-      final sid = ref.read(expertsProvider.notifier).serverIdOf(expertId);
-      String two(int n) => n.toString().padLeft(2, '0');
-      apiSend('POST', '/visits', token: _token, body: {
+  }) async {
+    final token = _token;
+    if (token == null) return 'no_token';
+    final sid = ref.read(expertsProvider.notifier).serverIdOf(expertId);
+    if (sid == null) return 'network';
+    String two(int n) => n.toString().padLeft(2, '0');
+    try {
+      await apiSend('POST', '/visits', token: token, body: {
         'expertId': sid,
         'day': '${day.year}-${two(day.month)}-${two(day.day)}',
         'slot': slot,
@@ -216,24 +230,12 @@ class VisitsController extends Notifier<List<Visit>> {
           'lat': address.point.latitude,
           'lng': address.point.longitude,
         },
-      }).then((_) => load()).catchError((Object e) {
-        debugPrint('Visits: not booked ($e).');
-        return load();
       });
+    } on ApiException catch (e) {
+      return e.code;
     }
-    state = [
-      ...state,
-      Visit(
-        id: 'vs${_next++}',
-        expertId: expertId,
-        customerName: customerName,
-        day: day,
-        slot: slot,
-        address: address,
-        note: note.trim(),
-        status: VisitStatus.pending,
-      ),
-    ];
+    await load();
+    return null;
   }
 
   void setStatus(String id, VisitStatus status) {
@@ -245,6 +247,7 @@ class VisitsController extends Notifier<List<Visit>> {
     apiSend('PATCH', '/visits/$id',
         token: _token, body: {'status': status.name}).catchError((Object e) {
       debugPrint('Visits: not saved ($e), reloading.');
+      noteUnsaved();
       load();
       return null;
     });
@@ -300,8 +303,6 @@ String visitDayKey(DateTime d) {
   return '${d.year}-${two(d.month)}-${two(d.day)}';
 }
 
-/// When an engineer is busy: closed slots and booked visits ("day|slot"
-/// -> 'blocked' or 'booked'), for the next weeks. Keyed by the app id.
 final expertBusyProvider =
     FutureProvider.family<Map<String, String>, String>((ref, expertId) async {
   ref.watch(visitsProvider);

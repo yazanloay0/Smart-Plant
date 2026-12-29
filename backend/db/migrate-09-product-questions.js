@@ -1,9 +1,3 @@
-// Questions and answers on products: a customer asks before buying, the
-// company that sells it (or the admin) answers, and everyone sees both.
-// Safe to run more than once.
-//
-//   node db/migrate-9.js
-
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
 const db = require('./index');
 
@@ -24,9 +18,9 @@ const steps = [
 (async () => {
   try {
     for (const sql of steps) await db.query(sql);
-    console.log('migrate-9: product questions ready.');
+    console.log('migrate-09-product-questions: product questions ready.');
   } catch (e) {
-    console.error('migrate-9 failed:', e.message);
+    console.error('migrate-09-product-questions failed:', e.message);
     process.exitCode = 1;
   } finally {
     await db.pool.end();

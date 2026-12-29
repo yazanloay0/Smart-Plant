@@ -12,7 +12,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get appName => 'سمارت بلانت';
 
   @override
-  String get welcomeTitle => 'أهلاً بك في SmartPlant';
+  String get welcomeTitle => 'أهلاً بك في سمارت بلانت';
 
   @override
   String get welcomeSubtitle => 'رفيقك الذكي للعناية بالنباتات';
@@ -178,7 +178,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get signUpSubtitle =>
-      'أنشئ حسابك في Smart Planet وابدأ رحلتك مع النباتات اليوم.';
+      'أنشئ حسابك في سمارت بلانت وابدأ رحلتك مع النباتات اليوم.';
 
   @override
   String get fullName => 'الاسم الكامل';
@@ -239,7 +239,15 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String plantsHappyToday(int count) {
-    return 'لنجعل نباتاتك الـ $count سعيدة وتنمو بصحة اليوم.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'لنجعل نباتاتك الـ $count سعيدة وتنمو بصحة اليوم.',
+      two: 'لنجعل نبتتيك سعيدتين اليوم.',
+      one: 'لنجعل نبتتك سعيدة وتنمو بصحة اليوم.',
+      zero: 'أضف أول نبتة إلى حديقتك لنساعدك على العناية بها.',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -397,7 +405,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get storeLimitedOffer => 'موسم الزيتون';
 
   @override
-  String get storeEndsSunday => 'حتى نهاية كانون الأول';
+  String get storeEndsSunday => 'حتى نهاية ديسمبر';
 
   @override
   String get storeSpringSale => 'خصم 10% على كل الطلبات';
@@ -976,7 +984,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get checkoutAddress => 'عنوان التوصيل';
 
   @override
-  String get checkoutAddAddress => 'أضف عنوان';
+  String get checkoutAddAddress => 'أضف عنواناً';
 
   @override
   String get checkoutChange => 'إدارة';
@@ -1340,7 +1348,15 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String plantWatered(String name, int days) {
-    return 'تم ري $name. الموعد القادم بعد $days أيام.';
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'بعد $days يوماً',
+      few: 'بعد $days أيام',
+      two: 'بعد يومين',
+      one: 'غداً',
+    );
+    return 'تم ري $name. الموعد القادم $_temp0.';
   }
 
   @override
@@ -1376,7 +1392,15 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String plantInDays(int days) {
-    return 'بعد $days أيام';
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'بعد $days يوماً',
+      few: 'بعد $days أيام',
+      two: 'بعد يومين',
+      one: 'غداً',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2272,8 +2296,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get vendorSubmit => 'إرسال الطلب';
 
   @override
-  String vendorRequestSent(String email, String password) {
-    return 'تم إرسال الطلب. سجّل الدخول بـ $email وكلمة المرور $password للمتابعة.';
+  String vendorRequestSent(String email) {
+    return 'تم إرسال الطلب. سجّل الدخول بـ $email وكلمة المرور التي اخترتها للمتابعة.';
   }
 
   @override

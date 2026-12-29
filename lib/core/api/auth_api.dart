@@ -76,29 +76,24 @@ abstract final class AuthApi {
             as Map<String, dynamic>,
       );
 
-  /// Returns the demo code while there is no mail server (null otherwise,
-  /// or when no account uses [email]).
   static Future<String?> forgot(String email) async =>
       (await apiPost('/auth/forgot', {'email': email}))['devCode'] as String?;
 
-  /// Changes the signed-in account's password ([current] can be empty for
-  /// a Google account with none yet).
-  /// Step 1 of changing the password: throws `wrong_password` when
-  /// [current] is not the account's password.
   static Future<void> checkPassword(String token, String current) =>
       apiSend('POST', '/auth/check-password',
           token: token, body: {'current': current});
 
-  static Future<void> changePassword(
+  static Future<String> changePassword(
     String token,
     String current,
     String password,
-  ) =>
-      apiSend('POST', '/auth/change-password',
-          token: token, body: {'current': current, 'password': password});
+  ) async =>
+      (await apiPost(
+        '/auth/change-password',
+        {'current': current, 'password': password},
+        token: token,
+      ))['token'] as String;
 
-  /// The Google client id set on the server, or null when Google sign-in
-  /// is not set up.
   static Future<String?> googleClientId() async =>
       (await apiGet('/auth/google-config'))['clientId'] as String?;
 

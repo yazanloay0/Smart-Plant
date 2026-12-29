@@ -1,13 +1,3 @@
-// People the admin manages: customers and the delivery team.
-//
-//   GET   /admin/customers             admin, engineer: every customer with
-//                                      their orders count and total spent
-//   PATCH /admin/customers/:id/block   admin: { blocked } (a blocked customer
-//                                      can't sign in)
-//   GET   /couriers                    signed in: the delivery team (name,
-//                                      phone, vehicle, zone, cities, on shift)
-//   PATCH /couriers/:id/shift          admin or that courier: { onShift }
-
 const express = require('express');
 const db = require('../db');
 const { requireAuth, requireRole } = require('./auth');

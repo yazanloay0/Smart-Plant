@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/geo/places.dart';
 import '../notifications/notifications_screen.dart';
 import 'package:go_router/go_router.dart';
 
@@ -25,7 +26,7 @@ import 'admin_delivery_sections.dart';
 import 'admin_reviews_section.dart';
 import '../store/application/reviews_controller.dart';
 import 'application/admins.dart';
-import 'application/home_admin_controller.dart';
+import 'application/admin_section_controller.dart';
 import '../store/application/product_errors.dart';
 import '../orders/application/order_errors.dart';
 import '../../core/models/plant_care.dart';
@@ -36,8 +37,6 @@ import '../vendors/vendor_sizes.dart';
 import '../feedback/feedback.dart';
 import '../../core/widgets/sp_motion.dart';
 
-/// Admin panel on the staff frame: a sidebar of sections on wide screens,
-/// a row of section chips on phones.
 class HomeAdmin extends ConsumerWidget {
   const HomeAdmin({super.key});
 
@@ -902,82 +901,104 @@ class _AdminOrderCard extends ConsumerWidget {
       order.createdAt,
     );
 
+    final status = PopupMenuButton<OrderStatus>(
+      tooltip: l10n.adminSetStatus,
+      color: SpPal.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: const BorderSide(color: Color(0x4D201B16)),
+      ),
+      onSelected: (s) async {
+        final error =
+            await ref.read(ordersProvider.notifier).setStatus(order.id, s);
+        if (!context.mounted) return;
+        spSnack(
+          context,
+          error != null
+              ? orderErrorText(context, error)
+              : l10n.adminStatusChanged(order.id, orderStatusLabel(l10n, s)),
+        );
+      },
+      itemBuilder: (_) => [
+        for (final s in OrderStatus.values)
+          PopupMenuItem(
+            value: s,
+            child: Row(
+              children: [
+                Icon(Icons.circle, size: 10, color: orderStatusColor(s)),
+                const SizedBox(width: 8),
+                Text(orderStatusLabel(l10n, s)),
+              ],
+            ),
+          ),
+      ],
+      child: SpInkChip(
+        icon: Icons.circle,
+        iconColor: orderStatusColor(order.status),
+        label: '${orderStatusLabel(l10n, order.status)} ▾',
+      ),
+    );
+
+    final info = Row(
+      children: [
+        SpPhoto(asset: order.items.first.imageAsset, size: 52),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${ltr(order.id)} · ${order.customerName}',
+                style: SpTypography.labelLg.copyWith(
+                  color: SpPal.ink,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                '$date · ${l10n.orderItemsCount(order.itemCount)} · '
+                '${formatPrice(order.total)}',
+                style: SpTypography.labelSm.copyWith(color: SpPal.muted),
+              ),
+              Text(
+                '${cityIn(context, order.address.city)} · ${ltr(order.address.phone)}',
+                style: SpTypography.labelSm.copyWith(color: SpPal.muted),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+
     return SpPress(
         child: Container(
       padding: const EdgeInsets.all(12),
       decoration: spInkCard(shadow: spHardShadow(context, 2)),
-      child: Row(
-        children: [
-          SpPhoto(asset: order.items.first.imageAsset, size: 52),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '${ltr(order.id)} · ${order.customerName}',
-                  style: SpTypography.labelLg.copyWith(
-                    color: SpPal.ink,
-                    fontWeight: FontWeight.w900,
+      child: LayoutBuilder(
+        // Phones: the courier and the status go under the order.
+        builder: (context, c) => c.maxWidth < 560
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  info,
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    alignment: WrapAlignment.end,
+                    children: [CourierAssignButton(order: order), status],
                   ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  '$date · ${l10n.orderItemsCount(order.itemCount)} · '
-                  '${formatPrice(order.total)}',
-                  style: SpTypography.labelSm.copyWith(color: SpPal.muted),
-                ),
-                Text(
-                  '${order.address.city} · ${ltr(order.address.phone)}',
-                  style: SpTypography.labelSm.copyWith(color: SpPal.muted),
-                ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsetsDirectional.only(end: 8),
-            child: CourierAssignButton(order: order),
-          ),
-          PopupMenuButton<OrderStatus>(
-            tooltip: l10n.adminSetStatus,
-            color: SpPal.card,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-              side: const BorderSide(color: Color(0x4D201B16)),
-            ),
-            onSelected: (s) async {
-              final error = await ref
-                  .read(ordersProvider.notifier)
-                  .setStatus(order.id, s);
-              if (!context.mounted) return;
-              spSnack(
-                context,
-                error != null
-                    ? orderErrorText(context, error)
-                    : l10n.adminStatusChanged(
-                        order.id, orderStatusLabel(l10n, s)),
-              );
-            },
-            itemBuilder: (_) => [
-              for (final s in OrderStatus.values)
-                PopupMenuItem(
-                  value: s,
-                  child: Row(
-                    children: [
-                      Icon(Icons.circle, size: 10, color: orderStatusColor(s)),
-                      const SizedBox(width: 8),
-                      Text(orderStatusLabel(l10n, s)),
-                    ],
-                  ),
-                ),
-            ],
-            child: SpInkChip(
-              icon: Icons.circle,
-              iconColor: orderStatusColor(order.status),
-              label: '${orderStatusLabel(l10n, order.status)} ▾',
-            ),
-          ),
-        ],
+                ],
+              )
+            : Row(
+                children: [
+                  Expanded(child: info),
+                  const SizedBox(width: 8),
+                  CourierAssignButton(order: order),
+                  const SizedBox(width: 8),
+                  status,
+                ],
+              ),
       ),
     ));
   }
@@ -1193,8 +1214,6 @@ class _Settings extends ConsumerWidget {
   }
 }
 
-/// Offers: what companies asked for on their products (to approve), then
-/// SmartPlanet's own cart offers.
 class _OffersPage extends ConsumerWidget {
   const _OffersPage();
 

@@ -21,8 +21,6 @@ import '../shell/quick_panels.dart';
 import '../auth/presentation/account_gate.dart';
 import '../auth/presentation/change_password.dart';
 
-/// Comfortable gap under the last card on phones; the shell ends the page
-/// above its bottom bar.
 const double _kBottomSpacing = 24;
 
 class ProfileScreen extends ConsumerWidget {
@@ -82,8 +80,6 @@ class ProfileScreen extends ConsumerWidget {
                         ),
                       ),
                       const SizedBox(height: 20),
-                      // Wide screens: me and the settings on one side,
-                      // my account's pages on the other.
                       LayoutBuilder(builder: (context, box) {
                         final side = <Widget>[
                           const _ProfileCard(),
@@ -358,8 +354,6 @@ class ProfileScreen extends ConsumerWidget {
   }
 }
 
-/// Embroidered panel with the avatar in an arch, name, email, quick stats
-/// and the edit button.
 class _ProfileCard extends ConsumerWidget {
   const _ProfileCard();
 

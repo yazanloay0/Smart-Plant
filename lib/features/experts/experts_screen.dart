@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/router/app_router.dart';
-import '../../core/session/session_provider.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/sp_hero_header.dart';
 import '../../core/widgets/sp_sub_page.dart';
@@ -37,18 +36,19 @@ Future<void> openChatWith(
           : 'Sign in or create an account to talk to the engineer for free.')) {
     return;
   }
-  final session = ref.read(sessionProvider);
-  final chats = ref.read(chatProvider.notifier);
-  final online = await chats.openThreadOnline(expertId: expert.id);
+  final id = await ref
+      .read(chatProvider.notifier)
+      .openThreadOnline(expertId: expert.id);
   if (!context.mounted) return;
-  final id = online ??
-      chats.openThread(
-        expertId: expert.id,
-        withRole: session.role == SessionRole.admin
-            ? ChatSender.admin
-            : ChatSender.customer,
-        withName: session.role == SessionRole.admin ? 'Admin' : session.name,
-      );
+  if (id == null) {
+    spSnack(
+      context,
+      Localizations.localeOf(context).languageCode == 'ar'
+          ? 'تعذّر فتح المحادثة. يرجى المحاولة مرة أخرى.'
+          : 'Could not open the conversation. Try again.',
+    );
+    return;
+  }
   context.push(AppRoutes.chat(id));
 }
 
@@ -255,8 +255,6 @@ class ChatsButton extends ConsumerWidget {
   }
 }
 
-/// One engineer: a soft card with a coloured top, photo, name, specialty,
-/// a few facts, a short bio and the two actions.
 class ExpertCard extends ConsumerWidget {
   const ExpertCard({super.key, required this.expert, this.compact = false});
 
@@ -515,8 +513,6 @@ class _CardButton extends StatelessWidget {
   }
 }
 
-/// "Book an engineer's visit" at the top of the engineers page: opens the
-/// booking panel, where they pick the engineer.
 class BookVisitBanner extends ConsumerWidget {
   const BookVisitBanner({super.key});
 

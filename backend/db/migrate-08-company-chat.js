@@ -1,11 +1,3 @@
-// Messages with companies, and the engineer's photo:
-//  - a chat thread is now with an engineer OR a company (customers message
-//    companies from inside the app instead of calling them),
-//  - engineers get a profile photo they set from their dashboard.
-// Safe to run more than once.
-//
-//   node db/migrate-8.js
-
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
 const db = require('./index');
 
@@ -25,9 +17,9 @@ const steps = [
 (async () => {
   try {
     for (const sql of steps) await db.query(sql);
-    console.log('migrate-8: company chats and engineer photos ready.');
+    console.log('migrate-08-company-chat: company chats and engineer photos ready.');
   } catch (e) {
-    console.error('migrate-8 failed:', e.message);
+    console.error('migrate-08-company-chat failed:', e.message);
     process.exitCode = 1;
   } finally {
     await db.pool.end();

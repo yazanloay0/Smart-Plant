@@ -1,7 +1,5 @@
 import 'package:flutter/widgets.dart';
 
-/// Text that comes with the data in both languages (product descriptions,
-/// plant facts). The backend is expected to send the same two fields.
 class LocalizedText {
   const LocalizedText({required this.en, required this.ar});
 

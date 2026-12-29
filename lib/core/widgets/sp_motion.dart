@@ -2,11 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-/// Small motion pieces used across the app: cards that lift and press,
-/// icons that pop, items that slide in, and the page transition.
-
-/// Lifts a little under the mouse and sinks when pressed, then springs
-/// back. Taps still reach the child (an InkWell or button inside).
 class SpPress extends StatefulWidget {
   const SpPress({
     super.key,
@@ -87,8 +82,6 @@ class _SpPressState extends State<SpPress> {
   }
 }
 
-/// Swaps between two icons with a springy pop and a small turn, e.g. an
-/// empty heart becoming a full one.
 class SpPopIcon extends StatelessWidget {
   const SpPopIcon({
     super.key,
@@ -128,8 +121,6 @@ class SpPopIcon extends StatelessWidget {
   }
 }
 
-/// Spins its child a quarter turn and pulses it each time [onTap] runs,
-/// e.g. the round "+" add-to-cart button.
 class SpSpinTap extends StatefulWidget {
   const SpSpinTap({super.key, required this.child, required this.onTap});
 
@@ -180,8 +171,6 @@ class _SpSpinTapState extends State<SpSpinTap>
   }
 }
 
-/// Fades and slides its child up into place once, after a delay that
-/// grows with [index] so a list comes in one item after another.
 class SpEntrance extends StatefulWidget {
   const SpEntrance({
     super.key,
@@ -248,8 +237,6 @@ class _SpEntranceState extends State<SpEntrance>
   }
 }
 
-/// Opening a page: the new one fades in while rising slightly and
-/// growing from 97%; the old one fades back a little.
 class SpPageTransitions extends PageTransitionsBuilder {
   const SpPageTransitions();
 
@@ -277,8 +264,6 @@ class SpPageTransitions extends PageTransitionsBuilder {
   }
 }
 
-/// For every button in the theme: the label grows a touch under the mouse
-/// and squeezes when pressed, then springs back.
 Widget spButtonForeground(
   BuildContext context,
   Set<WidgetState> states,
@@ -298,8 +283,6 @@ Widget spButtonForeground(
   );
 }
 
-/// Bounces its child (a jump with a little wobble) each time [selected]
-/// turns true, e.g. a menu icon when its page opens.
 class SpSelectBounce extends StatefulWidget {
   const SpSelectBounce({
     super.key,
@@ -376,8 +359,6 @@ enum SpIconMotion {
   spin,
 }
 
-/// Plays [motion] on its child each time [trigger] changes (count hovers
-/// and taps into it).
 class SpIconPlay extends StatefulWidget {
   const SpIconPlay({
     super.key,
@@ -483,8 +464,6 @@ class SpBadgePop extends StatelessWidget {
   }
 }
 
-/// A rings that keeps growing out of its child and fading, like a pulse
-/// (an unread dot, the plant-doctor button).
 class SpPulseRing extends StatefulWidget {
   const SpPulseRing({
     super.key,

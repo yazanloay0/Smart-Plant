@@ -6,6 +6,7 @@ import '../../../core/session/session_provider.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart' show debugPrint;
 import '../../../core/api/api_client.dart';
+import '../../../core/api/server_status.dart';
 import 'experts_controller.dart';
 
 /// Who wrote a message.
@@ -41,8 +42,6 @@ class ExpertMessage {
   bool get hasImage => imageBytes != null || imagePath != null;
 }
 
-/// A conversation between the staff side (an engineer, or a company) and
-/// either a customer or the admin.
 class ChatThread {
   const ChatThread({
     required this.id,
@@ -104,8 +103,6 @@ class ChatThread {
 }
 
 class ChatController extends Notifier<List<ChatThread>> {
-  int _nextId = 10;
-
   /// True once the chats came from the server (/chats).
   bool fromServer = false;
   Timer? _poll;
@@ -122,7 +119,7 @@ class ChatController extends Notifier<List<ChatThread>> {
       fromServer = true;
       state = [for (final r in rows) _fromJson(r as Map<String, dynamic>)];
     } on ApiException catch (e) {
-      debugPrint('Chats: using sample chats (${e.code}).');
+      debugPrint('Chats: not loaded (${e.code}).');
     }
   }
 
@@ -194,19 +191,18 @@ class ChatController extends Notifier<List<ChatThread>> {
     return null;
   }
 
-  /// Customer or admin: the conversation with [expertId], made on the server
-  /// when it doesn't exist yet. Returns its id (null if the server refused).
   Future<String?> openThreadOnline({
     required String expertId,
     String? topic,
   }) async {
-    if (!_online) return null;
+    if (_token == null) return null;
     final sid = ref.read(expertsProvider.notifier).serverIdOf(expertId);
     if (sid == null) return null;
     try {
       final t = _fromJson(await apiSend('POST', '/chats',
           token: _token,
           body: {'expertId': sid, 'topic': topic}) as Map<String, dynamic>);
+      fromServer = true;
       _put(t);
       return t.id;
     } on ApiException catch (e) {
@@ -215,8 +211,6 @@ class ChatController extends Notifier<List<ChatThread>> {
     }
   }
 
-  /// Customer or admin: the conversation with company [companyId] (its
-  /// server id), made on the server when needed. Null if refused/offline.
   Future<String?> openCompanyThread(String companyId, {String? topic}) async {
     final token = _token;
     if (token == null) return null;
@@ -231,33 +225,6 @@ class ChatController extends Notifier<List<ChatThread>> {
       debugPrint('Chats: could not open company chat (${e.code}).');
       return null;
     }
-  }
-
-  /// Finds the thread between [expertId] and the current customer/admin, or
-  /// opens a new one.
-  String openThread({
-    required String expertId,
-    required ChatSender withRole,
-    required String withName,
-    String? topic,
-  }) {
-    for (final t in state) {
-      if (t.expertId == expertId &&
-          t.withRole == withRole &&
-          t.withName == withName) {
-        return t.id;
-      }
-    }
-    final thread = ChatThread(
-      id: 't${_nextId++}',
-      expertId: expertId,
-      withRole: withRole,
-      withName: withName,
-      topic: topic,
-      messages: const [],
-    );
-    state = [...state, thread];
-    return thread.id;
   }
 
   void send(
@@ -307,6 +274,7 @@ class ChatController extends Notifier<List<ChatThread>> {
           body: {'body': text, 'imagePath': path}) as Map<String, dynamic>));
     } on ApiException catch (e) {
       debugPrint('Chats: message not sent (${e.code}), reloading.');
+      noteUnsaved();
       await load();
     }
   }

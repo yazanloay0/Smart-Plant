@@ -1,13 +1,3 @@
-// Loads catalog.json (the real store) into the database:
-//  - the five companies (renames the demo ones that have accounts),
-//  - every product, with its Arabic name, kinds, care and photo,
-//  - old sample products are archived: gone from the store, kept on old bills,
-//  - the made-up sample customers (@example.com) are removed,
-//  - offers in shekels.
-// Writes a backup of what it changes first (db/backups/). Safe to run again.
-//
-//   node db/load-catalog.js
-
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
 const fs = require('fs');
 const path = require('path');
@@ -119,8 +109,6 @@ async function backup(client) {
           p.price, SALE[p.id] ?? null, p.badge, p.stock,
           care.light ?? null, care.water ?? null, care.difficulty ?? null, care.pet_safe ?? null,
           p.treats,
-          // Only products with a real photo are sold; the rest wait in the
-          // catalog until they get one.
           !imageFor(p).startsWith('icon:')],
       );
       await client.query('DELETE FROM product_categories WHERE product_id = $1', [p.id]);
@@ -130,8 +118,6 @@ async function backup(client) {
       }
     }
 
-    // Old sample products leave the store (kept for old bills). Products a
-    // company added itself ('product-...') stay.
     const archived = await client.query(
       `UPDATE products SET archived = true, approved = false
        WHERE NOT archived AND ((NOT (id = ANY($1)) AND id NOT LIKE 'product-%') OR id = ANY($2))
@@ -156,11 +142,11 @@ async function backup(client) {
     await client.query(
       `UPDATE coupons SET amount = 20, min_subtotal = 100,
          title_en = '₪20 off your first order over ₪100',
-         title_ar = 'خصم ₪20 على أول طلب إلك فوق ₪100' WHERE code = 'WELCOME5'`);
+         title_ar = 'خصم ₪20 على أول طلب لك فوق ₪100' WHERE code = 'WELCOME5'`);
     await client.query(
       `UPDATE coupons SET min_subtotal = 250,
          title_en = '15% off orders over ₪250',
-         title_ar = 'خصم 15% على الطلب فوق ₪250' WHERE code = 'BALCONY15'`);
+         title_ar = 'خصم 15% على الطلبات فوق ₪250' WHERE code = 'BALCONY15'`);
 
     await client.query('COMMIT');
     console.log('Backup:', file);

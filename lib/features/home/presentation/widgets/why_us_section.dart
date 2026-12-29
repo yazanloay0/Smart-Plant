@@ -12,8 +12,6 @@ import '../../../store/application/store_controller.dart';
 bool _ar(BuildContext c) => Localizations.localeOf(c).languageCode == 'ar';
 String _t(BuildContext c, String en, String ar) => _ar(c) ? ar : en;
 
-/// "Why SmartPlant?": what you get with us, each in a soft circle with an
-/// icon, a title and one line. Some open the matching page.
 class HomeWhyUs extends ConsumerWidget {
   const HomeWhyUs({super.key});
 
@@ -86,12 +84,16 @@ class HomeWhyUs extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Text(
-                _t(context, 'Why SmartPlant?', 'لماذا سمارت بلانت؟'),
-                style: SpTypography.titleMd.copyWith(
-                  fontSize: 21,
-                  fontWeight: FontWeight.w900,
-                  color: SpPal.ink,
+              Flexible(
+                child: Text(
+                  _t(context, 'Why SmartPlanet?', 'لماذا سمارت بلانت؟'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: SpTypography.titleMd.copyWith(
+                    fontSize: 21,
+                    fontWeight: FontWeight.w900,
+                    color: SpPal.ink,
+                  ),
                 ),
               ),
               const SizedBox(width: 12),
@@ -106,18 +108,12 @@ class HomeWhyUs extends ConsumerWidget {
           ),
           const SizedBox(height: 22),
           LayoutBuilder(builder: (context, c) {
-            // Phones: four small ones a row (two rows in all).
-            final small = c.maxWidth < 520;
-            final perRow = c.maxWidth >= 900
-                ? 4
-                : c.maxWidth >= 520
-                    ? 3
-                    : 4;
-            final gap = small ? 6.0 : 12.0;
+            const perRow = 4;
+            final gap = c.maxWidth < 520 ? 6.0 : 12.0;
             final w = (c.maxWidth - (perRow - 1) * gap) / perRow;
             return Wrap(
               spacing: gap,
-              runSpacing: small ? 12 : 22,
+              runSpacing: c.maxWidth < 520 ? 12 : 20,
               children: [
                 for (final x in items)
                   SizedBox(
@@ -127,7 +123,7 @@ class HomeWhyUs extends ConsumerWidget {
                       title: x.title,
                       sub: x.sub,
                       onTap: x.onTap,
-                      small: small,
+                      width: w,
                     ),
                   ),
               ],
@@ -145,10 +141,11 @@ class _Feature extends StatelessWidget {
     required this.title,
     required this.sub,
     this.onTap,
-    this.small = false,
+    required this.width,
   });
 
-  final bool small;
+  /// The tile's width; everything inside is sized from it.
+  final double width;
   final IconData icon;
   final String title;
   final String sub;
@@ -156,18 +153,19 @@ class _Feature extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final circle = (width * 0.56).clamp(48.0, 104.0);
+    final roomy = width >= 150;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
       child: Padding(
-        padding: EdgeInsets.symmetric(
-            vertical: small ? 4 : 6, horizontal: small ? 1 : 4),
+        padding: EdgeInsets.symmetric(vertical: 4, horizontal: roomy ? 4 : 1),
         child: Column(
           children: [
             // Soft circle, lighter at the top, with the icon in it.
             Container(
-              width: small ? 56 : 104,
-              height: small ? 56 : 104,
+              width: circle,
+              height: circle,
               decoration: const BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: LinearGradient(
@@ -177,27 +175,29 @@ class _Feature extends StatelessWidget {
                 ),
               ),
               child: Icon(icon,
-                  size: small ? 26 : 48, color: const Color(0xFF4F7D1A)),
+                  size: circle * 0.46, color: const Color(0xFF4F7D1A)),
             ),
-            SizedBox(height: small ? 6 : 12),
+            SizedBox(height: roomy ? 10 : 6),
             Text(
               title,
               textAlign: TextAlign.center,
-              maxLines: 2,
-              style: (small ? SpTypography.labelSm : SpTypography.titleMd)
+              maxLines: roomy ? 2 : 3,
+              overflow: TextOverflow.ellipsis,
+              style: (roomy ? SpTypography.labelLg : SpTypography.labelSm)
                   .copyWith(
                 color: SpPal.ink,
                 fontWeight: FontWeight.w900,
                 height: 1.2,
               ),
             ),
-            // Phones: the title is enough.
-            if (!small) ...[
-              const SizedBox(height: 4),
+            if (roomy) ...[
+              const SizedBox(height: 3),
               Text(
                 sub,
                 textAlign: TextAlign.center,
-                style: SpTypography.labelMd.copyWith(color: SpPal.muted),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: SpTypography.labelSm.copyWith(color: SpPal.muted),
               ),
             ],
           ],

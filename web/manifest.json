@@ -1,6 +1,6 @@
 {
-    "name": "smart_plant",
-    "short_name": "smart_plant",
+    "name": "SmartPlanet",
+    "short_name": "SmartPlanet",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

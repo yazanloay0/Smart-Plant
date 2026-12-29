@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'sp_motion.dart';
 
-/// Tiles side by side, as many columns as fit [minTile] wide (one on
-/// phones), so wide screens are filled instead of one long narrow list.
 class SpAutoGrid extends StatelessWidget {
   const SpAutoGrid({
     super.key,

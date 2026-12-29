@@ -11,10 +11,6 @@ import '../../application/password_reset.dart';
 import '../auth_errors.dart';
 import '../widgets/sp_text_field.dart';
 
-/// Forgot password: email -> 6-digit code -> new password -> done.
-///
-/// There is no mail server yet, so the code is shown on screen in a box
-/// labelled as the demo stand-in for the email.
 class ForgotPasswordScreen extends ConsumerStatefulWidget {
   const ForgotPasswordScreen({super.key, this.email});
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/ai/ai_client.dart';
+import '../../core/session/session_provider.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/sp_rich_reply.dart';
 import '../../core/widgets/sp_tatreez.dart';
@@ -20,8 +21,6 @@ final weeklyPlansProvider =
     NotifierProvider<WeeklyPlansController, Map<String, String>>(
         WeeklyPlansController.new);
 
-/// "This week's plan" for one plant: a day-by-day list written from the
-/// plant's schedule, light, notes and check-ups.
 class WeeklyPlanCard extends ConsumerStatefulWidget {
   const WeeklyPlanCard({super.key, required this.plant});
 
@@ -62,7 +61,7 @@ class _WeeklyPlanCardState extends ConsumerState<WeeklyPlanCard> {
             'turn the pot, feed, wipe leaves, rest). Include watering on the '
             'right days. No greeting, no emoji, no closing sentence.',
         if (isAr) 'Write it in Arabic with Arabic day names.',
-      ].join('\n'));
+      ].join('\n'), token: ref.read(sessionProvider).token);
       ref.read(weeklyPlansProvider.notifier).save(p.id, plan);
     } catch (_) {
       if (mounted) setState(() => _failed = true);

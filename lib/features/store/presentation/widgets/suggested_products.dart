@@ -9,9 +9,6 @@ import '../../../../core/widgets/sp_tatreez.dart';
 import '../../application/store_controller.dart';
 import 'product_traits.dart';
 
-/// "Suggested from our store": the products an AI answer recommended (the
-/// plant doctor, the "Ask" assistant), as cards you can open or add to the
-/// cart. Nothing shows when there are none.
 class SuggestedProducts extends ConsumerWidget {
   const SuggestedProducts({super.key, required this.ids});
 
@@ -58,8 +55,6 @@ class SuggestedProducts extends ConsumerWidget {
   }
 }
 
-/// One suggested product: photo, name and price, the seller and what it
-/// treats; tap opens it, the cart button adds it.
 class SuggestedProductTile extends ConsumerWidget {
   const SuggestedProductTile({super.key, required this.product});
 

@@ -161,7 +161,7 @@
 | `presentation/screens/home_screen.dart` (1084) | الصفحة الرئيسية نفسها، وبتجمع كل الأقسام تحت. |
 | `presentation/widgets/home_showcase.dart` (1534) | الجزء الحيوي: إعلانات متحركة، منتجات، عروض، وقسم "عين على الأرض" عن انتهاكات الاحتلال بحق المزارعين. |
 | `presentation/widgets/home_sections.dart` (303) | طلبك اللي بالطريق، واختصارات سريعة. |
-| `presentation/widgets/home_why.dart` (208) | "ليش SmartPlant؟": المميزات بدوائر. |
+| `presentation/widgets/why_us_section.dart` (208) | "ليش SmartPlant؟": المميزات بدوائر. |
 | `presentation/widgets/home_posts.dart` (72) | آخر منشورات الشركات والمهندسين. |
 
 ### `features/store/`: المتجر
@@ -207,7 +207,7 @@
 | الملف | شو بيعمل |
 |---|---|
 | `ai_doctor_controller.dart` (485) | **المنطق:** بيبعت الصور لـ `/doctor`. كلاس `PlantDiagnosis` (النتيجة، الأمراض، النسبة)، وقاعدة الـ 80% (`isSure`)، وإضافة صور لنفس النبتة (حتى 4). |
-| `ai_doctor.dart` (1389) | **الشاشة:** صوّر، النتيجة، بانر "متأكدين" أو "مش متأكدين"، والعلاج. |
+| `ai_doctor_screen.dart` (1389) | **الشاشة:** صوّر، النتيجة، بانر "متأكدين" أو "مش متأكدين"، والعلاج. |
 | `doctor_extras.dart` (368) | أجزاء إضافية: "كيف بيشتغل" (3 خطوات)، أسئلة شائعة، "افحص نبتة من حديقتي"، علاجات من المتجر. |
 | `plant_id_card.dart` (219) | "هاي مونستيرا": اسم النبتة وعنايتها، وزر يضيفها لحديقتك. |
 | `treatment_match.dart` (171) | بياخد اسم المشكلة من Plant.id بالإنجليزي (فطريات، حشرات، ري زيادة...) وبيلاقي منتجات من متجرنا بتعالجها. |
@@ -222,7 +222,7 @@
 |---|---|
 | `my_garden_controller.dart` (315) | `GardenPlant` (نبتة بحديقتك)، `waterInDays` (متى السقاية الجاية)، والأحداث (سقاية، فحص، ملاحظة)، والتحميل من `/garden`. |
 | `my_garden_screen.dart` (595) | صفحة حديقتي. |
-| `garden_side.dart` (608) | بطاقات النباتات، و"اسقِ اليوم"، و"هالشهر بالحديقة"، ومنتجات مناسبة. |
+| `garden_side_cards.dart` (608) | بطاقات النباتات، و"اسقِ اليوم"، و"هالشهر بالحديقة"، ومنتجات مناسبة. |
 | `garden_plant_screen.dart` (391) | صفحة نبتة وحدة: صورتها، متى تنسقى، السجل، الفحوصات. |
 | `add_plant_dialog.dart` (371) | "أضف نبتة": صوّرها والذكاء الاصطناعي بيعبي الاسم والنوع والسقاية والإضاءة. |
 | `checkups.dart` (257) | فحوصات النبتة بالصور على خط زمني، عشان تشوفها عم تتحسن. |
@@ -277,8 +277,8 @@
 ### `features/Admin/`: لوحة الأدمن
 | الملف | شو بيعمل |
 |---|---|
-| `home_admin.dart` (1235) | لوحة الأدمن: الأقسام، المنتجات (مع فورم التعديل `showProductEditor`)، المهندسين، وغيرها. |
-| `application/home_admin_controller.dart` (156) | أي قسم مفتوح (`AdminSection`)، والزباين من السيرفر (`AdminCustomer`) والحظر. |
+| `admin_dashboard_screen.dart` (1235) | لوحة الأدمن: الأقسام، المنتجات (مع فورم التعديل `showProductEditor`)، المهندسين، وغيرها. |
+| `application/admin_section_controller.dart` (156) | أي قسم مفتوح (`AdminSection`)، والزباين من السيرفر (`AdminCustomer`) والحظر. |
 | `application/admins.dart` (29) | حسابات الأدمن. فيه `TODO` بيقول إنه لازم ييجوا من الداتا بيس. |
 | `admin_customers_section.dart` (455) | قسم الزباين: كل زبون، كم طلب عمل، كم دفع، بحث، حظر وفك حظر. |
 | `admin_delivery_sections.dart` (583) | قسم التوصيل (خريطة، فريق، طلبات بدها مندوب، `CourierAssignButton`)، وقسم الشركات (موافقة وإخفاء). |
@@ -341,4 +341,4 @@
    - تنقلوا الاتصال للسيرفر، والمفتاح بـ `.env`، زي Plant.id و Groq.
 2. ⚪ **5 ملفات مش مستعملة**: `auth_cta.dart` و `plant_showcase_card.dart` و `value_prop_badge.dart` و `welcome_header.dart` و `create_3d_screen.dart`. ممكن تنمسح، أو تخلوها إذا ناويين تستعملوها.
 3. 📝 **تعليقات قديمة**: بـ `forgot_password_screen.dart` (بيحكي ما في إيميل) و `ai_assistant.dart` (بيذكر `main.py`). الكود صح، بس التعليق مش محدّث.
-4. 📏 **ملفات كبيرة كتير**: `expert_studio.dart` (2171 سطر) و `home_showcase.dart` (1534) و `ai_doctor.dart` (1389). بتشتغل، بس لو انسألتوا "شو بتحسنوا؟" هاد جواب منيح: تقسيمهم لملفات أصغر.
+4. 📏 **ملفات كبيرة كتير**: `expert_studio.dart` (2171 سطر) و `home_showcase.dart` (1534) و `ai_doctor_screen.dart` (1389). بتشتغل، بس لو انسألتوا "شو بتحسنوا؟" هاد جواب منيح: تقسيمهم لملفات أصغر.

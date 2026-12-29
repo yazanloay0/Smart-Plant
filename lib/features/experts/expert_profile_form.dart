@@ -18,8 +18,6 @@ import 'experts_screen.dart';
 bool _ar(BuildContext c) => Localizations.localeOf(c).languageCode == 'ar';
 String _t(BuildContext c, String en, String ar) => _ar(c) ? ar : en;
 
-/// The engineer edits their public page: photo, name, specialty, city,
-/// years of experience, bio and services (PATCH /experts/me).
 class ExpertProfileForm extends ConsumerStatefulWidget {
   const ExpertProfileForm({super.key, required this.expert});
 

@@ -1,9 +1,3 @@
-// Engineer tools: times the engineer closes in their calendar, a report
-// after each visit (what was wrong, what to do, products and a follow-up),
-// and the engineer's reply to a review. Safe to run more than once.
-//
-//   node db/migrate-12.js
-
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
 const db = require('./index');
 
@@ -30,9 +24,9 @@ const steps = [
 (async () => {
   try {
     for (const sql of steps) await db.query(sql);
-    console.log('migrate-12: engineer calendar, visit reports and review replies ready.');
+    console.log('migrate-12-engineer-tools: engineer calendar, visit reports and review replies ready.');
   } catch (e) {
-    console.error('migrate-12 failed:', e.message);
+    console.error('migrate-12-engineer-tools failed:', e.message);
     process.exitCode = 1;
   } finally {
     await db.pool.end();

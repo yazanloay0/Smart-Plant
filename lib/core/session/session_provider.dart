@@ -24,8 +24,6 @@ String homeRouteFor(SessionRole role) => switch (role) {
       SessionRole.customer => AppRoutes.home,
     };
 
-/// Who is signed in. Set by the sign-in and sign-up screens, and restored
-/// from the device when the app starts.
 class Session {
   const Session({
     required this.role,
@@ -39,8 +37,6 @@ class Session {
   final SessionRole role;
   final String name;
 
-  /// The app's id for staff roles ('e1', 'c1', 'v1'...), used by the parts of
-  /// the app that still keep their data in memory.
   final String? id;
 
   /// Database id (users.id) and login token from the backend.
@@ -69,12 +65,58 @@ const _kEmail = 'session.email';
 // This browser tab's own account (see tab_store.dart).
 const _kTab = 'session.tab';
 
-class SessionController extends Notifier<Session> {
-  @override
-  Session build() => _guest;
+final sessionEndedProvider = StateProvider<String?>((ref) => null);
 
-  /// After the server accepted the email and password. With [remember] the
-  /// session is kept on the device, so the next start skips signing in.
+class SessionController extends Notifier<Session> {
+  bool _changingPassword = false;
+
+  @override
+  Session build() {
+    onSessionEnded = (token, code) {
+      if (token != state.token || _changingPassword) return;
+      signOut();
+      ref.read(sessionEndedProvider.notifier).state = code;
+    };
+    return _guest;
+  }
+
+  Future<void> changePassword(String current, String password) async {
+    final s = state;
+    final old = s.token;
+    if (old == null) throw const ApiException('no_token');
+    _changingPassword = true;
+    final String token;
+    try {
+      token = await AuthApi.changePassword(old, current, password);
+      state = Session(
+        role: s.role,
+        name: s.name,
+        id: s.id,
+        userId: s.userId,
+        email: s.email,
+        token: token,
+      );
+    } finally {
+      _changingPassword = false;
+    }
+    _writeTab(state);
+    final prefs = await SharedPreferences.getInstance();
+    // Only where this account was remembered.
+    if (prefs.getString(_kToken) == old) await prefs.setString(_kToken, token);
+  }
+
+  void _writeTab(Session s) => tabWrite(
+        _kTab,
+        jsonEncode({
+          'token': s.token,
+          'role': s.role.name,
+          'name': s.name,
+          'userId': s.userId,
+          'email': s.email,
+          'appId': s.id,
+        }),
+      );
+
   Future<void> signInWith(
     AuthResult r, {
     String? appId,
@@ -88,17 +130,7 @@ class SessionController extends Notifier<Session> {
       email: r.user.email,
       token: r.token,
     );
-    tabWrite(
-      _kTab,
-      jsonEncode({
-        'token': r.token,
-        'role': r.user.role,
-        'name': r.user.name,
-        'userId': r.user.id,
-        'email': r.user.email,
-        'appId': appId,
-      }),
-    );
+    _writeTab(state);
     final prefs = await SharedPreferences.getInstance();
     if (!remember) {
       await _forget(prefs);
@@ -116,12 +148,8 @@ class SessionController extends Notifier<Session> {
     }
   }
 
-  /// Loads a remembered session and checks the token with the server.
-  /// Returns true when someone is signed in afterwards.
   Future<bool> restore() async {
     final prefs = await SharedPreferences.getInstance();
-    // This tab's own account first: another tab may have signed in since
-    // with a different one.
     Map<String, dynamic>? tab;
     try {
       final raw = tabRead(_kTab);
@@ -145,9 +173,8 @@ class SessionController extends Notifier<Session> {
       email = user.email;
       userId = user.id;
     } on ApiException catch (e) {
-      // Server down: keep the remembered session for now. Anything else
-      // (expired or broken token) means signing in again.
-      if (e.code != 'network') {
+      if (e.status == 401) {
+        ref.read(sessionEndedProvider.notifier).state = e.code;
         tabRemove(_kTab);
         // The shared one only when it is the same broken token.
         if (prefs.getString(_kToken) == token) await _forget(prefs);

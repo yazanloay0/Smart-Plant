@@ -17,8 +17,6 @@ import '../../../core/widgets/sp_motion.dart';
 const double kShellWideBreakpoint = 800;
 const double kShellSidebarWidth = 300;
 
-/// The app's side menu on wide screens: logo, then Home, Store, Plant
-/// doctor, My garden and Profile.
 class ShellSidebar extends StatelessWidget {
   const ShellSidebar({super.key, required this.selected, required this.onTap});
 
@@ -77,11 +75,6 @@ class ShellSidebar extends StatelessWidget {
   }
 }
 
-/// A page opened on top of the app (a product, a company, the cart, my
-/// orders...) that keeps the side menu on wide screens, with [tab] lit up.
-/// Tapping the menu goes back to that tab of the app. Staff (admin,
-/// companies, engineers, couriers) have their own menu, so they get the
-/// page alone.
 class ShellFrame extends ConsumerWidget {
   const ShellFrame({super.key, required this.child, this.tab = -1});
 
@@ -134,8 +127,6 @@ class ShellFrame extends ConsumerWidget {
 const double _kRow = 62;
 const double _kGap = 8;
 
-/// The side-menu rows with one green highlight that slides (with a little
-/// overshoot) to the open page, instead of each row lighting up on its own.
 class _SidebarMenu extends StatelessWidget {
   const _SidebarMenu({
     required this.destinations,
@@ -202,8 +193,6 @@ class _SidebarMenu extends StatelessWidget {
   }
 }
 
-/// One side-menu row. Under the mouse it tints, slides a little inward and
-/// its icon turns; the open one has white text and its icon jumps.
 class _SidebarTile extends StatefulWidget {
   const _SidebarTile({
     required this.icon,

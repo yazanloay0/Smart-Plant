@@ -10,6 +10,7 @@ import '../../../../core/widgets/sp_brand_mark.dart';
 import '../../../../core/widgets/sp_language_button.dart';
 import '../../../../core/widgets/sp_tatreez.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../../core/session/session_provider.dart';
 import '../../../../core/widgets/sp_rich_reply.dart';
 import '../../../../core/widgets/sp_sub_page.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -35,6 +36,9 @@ String doctorErrorText(AppLocalizations l10n, DoctorError e) => switch (e) {
       DoctorError.unexpectedResponse => l10n.doctorErrUnexpected,
       DoctorError.emptyReply => l10n.doctorErrEmpty,
       DoctorError.serverError => l10n.doctorErrServer,
+      DoctorError.tooMany => l10n.localeName == 'ar'
+          ? 'أرسلت أسئلة كثيرة. انتظر قليلاً ثم حاول مرة أخرى.'
+          : 'That was a lot of questions. Wait a little, then try again.',
       DoctorError.unknown => l10n.doctorErrUnknown,
     };
 
@@ -56,7 +60,10 @@ class _AiDoctorScreenState extends State<AiDoctorScreen> {
   @override
   void initState() {
     super.initState();
-    _controller = AiDoctorController();
+    final container = ProviderScope.containerOf(context, listen: false);
+    _controller = AiDoctorController(
+      readToken: () => container.read(sessionProvider).token,
+    );
     _controller.addListener(_onControllerChanged);
   }
 
@@ -218,18 +225,21 @@ class _AiDoctorScreenState extends State<AiDoctorScreen> {
                 const SpBrandMark(height: 34),
                 const SizedBox(width: 10),
               ],
-              Expanded(
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: SpInkChip(
-                    icon: Icons.local_florist_outlined,
-                    iconColor: SpPal.red,
-                    label: wide
-                        ? '${l10n.doctorPlantDoctor} · ${l10n.doctorAiAssistant}'
-                        : l10n.doctorAiAssistant,
+              // Phones have no room for it next to the logo.
+              if (!wide)
+                const Spacer()
+              else
+                Expanded(
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: SpInkChip(
+                      icon: Icons.local_florist_outlined,
+                      iconColor: SpPal.red,
+                      label:
+                          '${l10n.doctorPlantDoctor} · ${l10n.doctorAiAssistant}',
+                    ),
                   ),
                 ),
-              ),
               const SpLanguageButton(),
               const SizedBox(width: 6),
               Tooltip(
@@ -744,8 +754,6 @@ class _AiDoctorScreenState extends State<AiDoctorScreen> {
   }
 }
 
-/// Green embroidered hero: eyebrow, title, body and the analyze button, with
-/// an arched leaf window like the welcome screen.
 class _DoctorHero extends StatelessWidget {
   const _DoctorHero({required this.onAnalyze, this.wide = false});
 
@@ -945,10 +953,6 @@ class _RoundInkButton extends StatelessWidget {
   }
 }
 
-/// The analysis report, translated, with "save to my plant" and a treatment
-/// product suggestion when a problem is found.
-/// "We're 86% sure" (green), or "not sure yet: 54%, we need 80%" with a
-/// button to add another photo of the same plant (amber).
 class _SureBanner extends StatelessWidget {
   const _SureBanner({required this.diagnosis, this.onAddPhoto});
 
@@ -1303,8 +1307,6 @@ class _DiagnosisView extends ConsumerWidget {
   }
 }
 
-/// One product from our store that treats the problem: photo, name and
-/// price, what it treats; tap opens it, the cart button adds it.
 class _TreatmentTile extends ConsumerWidget {
   const _TreatmentTile({required this.product, required this.covers});
 

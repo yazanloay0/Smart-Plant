@@ -1,9 +1,3 @@
-// Photo check-ups, and treatments: a "treatments" category, what each product treats, and the
-// sample treatment products the plant doctor can suggest. Keeps every row;
-// safe to run more than once.
-//
-//   node db/migrate-3.js
-
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
 const fs = require('fs');
 const path = require('path');

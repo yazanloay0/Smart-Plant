@@ -7,17 +7,9 @@ import '../../../core/session/session_provider.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/sp_tatreez.dart';
 
-// A visitor can look around the whole app without an account. Only what
-// needs one (ordering, chatting, commenting, a garden of your own...) asks
-// them to sign in or create an account, at that moment.
-
 bool _ar(BuildContext c) => Localizations.localeOf(c).languageCode == 'ar';
 String _t(BuildContext c, String en, String ar) => _ar(c) ? ar : en;
 
-/// True when someone is signed in. Otherwise shows "sign in or create an
-/// account" (saying [why]) and returns false, so the caller stops:
-///
-///   if (!ensureAccount(context, ref, why: 'to order')) return;
 bool ensureAccount(BuildContext context, WidgetRef ref, {String? why}) {
   if (ref.read(sessionProvider).signedIn) return true;
   showAccountSheet(context, why: why);
@@ -47,8 +39,6 @@ Future<void> showAccountSheet(BuildContext context, {String? why}) {
   );
 }
 
-/// In place of a page that is personal (my garden, my profile) when nobody
-/// is signed in.
 class AccountGate extends StatelessWidget {
   const AccountGate({
     super.key,

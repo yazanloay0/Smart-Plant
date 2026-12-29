@@ -1,8 +1,3 @@
-/// Central map from store product id to its bundled GLB.
-///
-/// The registry only holds short asset paths. Flutter does not load a model
-/// until [ModelViewer] is built, so adding entries does not affect startup
-/// time or memory until the user opens that product's AR preview.
 abstract final class ArModelRegistry {
   static const String defaultModel = 'assets/models/monstera_plant.glb';
 

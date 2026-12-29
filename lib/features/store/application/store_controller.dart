@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/session/session_provider.dart';
-import '../../../core/widgets/sp_image.dart';
 import 'products_api.dart';
 
 import '../../../core/models/localized_text.dart';
@@ -30,8 +29,6 @@ enum StoreCategory {
   airPurifying,
 }
 
-/// Plant problems a treatment product is for (products.treats on the
-/// server). The plant doctor matches them to the diagnosis.
 enum PlantProblem { fungus, pests, bacteria, rot, nutrients, water, sun }
 
 /// One size (or weight) of a product, with its own price and stock.
@@ -100,8 +97,6 @@ class StoreProduct {
     this.saleEnds,
   }) : nameEn = name;
 
-  /// The app's language, so [name] reads right ('ar' or 'en'). Set when
-  /// the app builds.
   static String lang = 'ar';
 
   final String id;
@@ -241,8 +236,6 @@ class StoreProduct {
   }
 }
 
-/// Care facts set in the product form. A null [light] means the product
-/// isn't a plant (a pot, a spray), so it has no care guide.
 class ProductCare {
   const ProductCare({
     this.light,
@@ -321,15 +314,12 @@ class StoreState {
     this.difficulty,
   });
 
-  static const StoreState seeded = StoreState(
-    products: kStoreProducts,
+  static const StoreState empty = StoreState(
+    products: <StoreProduct>[],
     selectedCategory: StoreCategory.allPlants,
     searchQuery: '',
-    wishlistedIds: <String>{'olive-tree'},
-    cartQuantities: <String, int>{
-      'monstera': 1,
-      'zz-plant': 1,
-    },
+    wishlistedIds: <String>{},
+    cartQuantities: <String, int>{},
   );
 
   final List<StoreProduct> products;
@@ -448,22 +438,38 @@ class StoreState {
 }
 
 class StoreController extends Notifier<StoreState> {
-  /// True once the catalogue came from the server. Until then (or when the
-  /// server is down) the store shows the built-in sample products.
+  /// True once the catalogue came from the server.
   bool fromServer = false;
 
   @override
   StoreState build() {
-    // Admins and companies also see products that wait for approval, so
-    // reload when someone signs in or out.
     ref.listen<Session>(sessionProvider, (prev, next) {
-      if (prev?.token != next.token) load();
+      if (prev?.token == next.token) return;
+      // The cart and favorites belong to the account that left.
+      if (prev?.token != null && prev?.userId != next.userId) {
+        _leaveAccount(prev!.token!);
+      }
+      load();
     });
     Future.microtask(load);
-    return StoreState.seeded;
+    return StoreState.empty;
   }
 
   String? get _token => ref.read(sessionProvider).token;
+
+  void _leaveAccount(String token) {
+    // A change made just before signing out is still saved.
+    if (_cartTimer?.isActive ?? false) {
+      _cartTimer!.cancel();
+      _putCart(token, state.cartQuantities);
+    }
+    _cartUnsaved = false;
+    _cartChange++;
+    state = state.copyWith(
+      wishlistedIds: <String>{},
+      cartQuantities: <String, int>{},
+    );
+  }
 
   /// Fetches the catalogue from the backend (GET /products).
   Future<void> load() async {
@@ -475,19 +481,26 @@ class StoreController extends Notifier<StoreState> {
       fromServer = true;
       state = state.copyWith(products: products);
     } on ApiException catch (e) {
-      debugPrint('Store: using sample products (${e.code}).');
+      debugPrint('Store: not loaded (${e.code}).');
     }
     // Favorites and cart belong to the customer's account.
     if (session.token == null || session.role != SessionRole.customer) return;
+    final change = _cartChange;
     try {
       final fav = await apiSend('GET', '/favorites', token: session.token);
       final cart = await apiSend('GET', '/cart', token: session.token);
+      // Someone else signed in while this was loading.
+      if (_token != session.token) return;
+      // A cart changed here meanwhile is newer than what the server sent.
+      final keepCart = _cartUnsaved || change != _cartChange;
       state = state.copyWith(
         wishlistedIds: {...(fav as List).cast<String>()},
-        cartQuantities: {
-          for (final e in (cart as Map<String, dynamic>).entries)
-            e.key: (e.value as num).toInt(),
-        },
+        cartQuantities: keepCart
+            ? null
+            : {
+                for (final e in (cart as Map<String, dynamic>).entries)
+                  e.key: (e.value as num).toInt(),
+              },
       );
     } on ApiException catch (e) {
       debugPrint('Store: favorites/cart not loaded (${e.code}).');
@@ -501,17 +514,27 @@ class StoreController extends Notifier<StoreState> {
 
   Timer? _cartTimer;
 
+  int _cartChange = 0;
+  bool _cartUnsaved = false;
+
+  Future<void> _putCart(String? token, Map<String, int> cart) async {
+    final change = _cartChange;
+    try {
+      await apiSend('PUT', '/cart', token: token, body: cart);
+    } catch (e) {
+      debugPrint('Store: cart not saved ($e).');
+    }
+    if (change == _cartChange) _cartUnsaved = false;
+  }
+
   /// Saves the cart a moment after the last change (PUT /cart).
   void _saveCart() {
     if (!_customerOnline) return;
     _cartTimer?.cancel();
-    _cartTimer = Timer(const Duration(milliseconds: 600), () {
-      apiSend('PUT', '/cart', token: _token, body: state.cartQuantities)
-          .catchError((Object e) {
-        debugPrint('Store: cart not saved ($e).');
-        return null;
-      });
-    });
+    _cartChange++;
+    _cartUnsaved = true;
+    _cartTimer = Timer(const Duration(milliseconds: 600),
+        () => _putCart(_token, state.cartQuantities));
   }
 
   void setCategory(StoreCategory category) =>
@@ -546,12 +569,6 @@ class StoreController extends Notifier<StoreState> {
     });
   }
 
-  /// Adds to the cart, never more than what is in stock. Returns false
-  /// when nothing more could be added (sold out, or all of it is already
-  /// in the cart).
-  ///
-  /// A product with sizes goes in as [variantId], or its first size in
-  /// stock when none is given.
   bool addToCart(String productId, [int quantity = 1, String? variantId]) {
     final p = state.productById(productId);
     if (p == null || !p.approved) return false;
@@ -570,10 +587,6 @@ class StoreController extends Notifier<StoreState> {
     return true;
   }
 
-  /// Sets a line's quantity (at most what is in stock); zero or less
-  /// removes it.
-  ///
-  /// [key] is the cart key: the product id, or "id::variantId" for a size.
   void setQuantity(String key, int quantity) {
     final parts = key.split('::');
     final p = state.productById(parts.first);
@@ -593,17 +606,15 @@ class StoreController extends Notifier<StoreState> {
 
   void removeFromCart(String key) => setQuantity(key, 0);
 
-  void clearCart() {
+  /// Empties the cart, on the server too before it returns.
+  Future<void> clearCart() async {
+    _cartTimer?.cancel();
+    _cartChange++;
     state = state.copyWith(cartQuantities: <String, int>{});
-    _saveCart();
+    if (!_customerOnline) return;
+    _cartUnsaved = true;
+    await _putCart(_token, const {});
   }
-
-  // ── Admin and companies ──
-  // Changes show at once and are then saved on the server. If saving fails
-  // the catalogue is reloaded, so the screen never shows something the
-  // database doesn't have. Methods return an error code, or null when saved.
-
-  int _nextId = 1;
 
   Future<String?> addProduct({
     required String name,
@@ -619,63 +630,36 @@ class StoreController extends Notifier<StoreState> {
     Uint8List? photo,
   }) async {
     final token = _token;
-    if (fromServer && token != null) {
-      try {
-        final image =
-            photo == null ? null : await ProductsApi.uploadPhoto(token, photo);
-        final product = await ProductsApi.create(token, {
-          'name': name,
-          'company': nursery,
-          'price': price,
-          'stock': stock,
-          'descriptionEn': descriptionEn,
-          'descriptionAr': descriptionAr,
-          'categories': [for (final c in categories) c.name],
-          ...care.toJson(),
-          'treats': [for (final t in treats) t.name],
-          'approved': approved,
-          if (image != null) 'imageAsset': image,
-        });
-        state = state.copyWith(products: [product, ...state.products]);
-        return null;
-      } on ApiException catch (e) {
-        return e.code;
-      }
+    if (token == null) return 'no_token';
+    try {
+      final image =
+          photo == null ? null : await ProductsApi.uploadPhoto(token, photo);
+      final product = await ProductsApi.create(token, {
+        'name': name,
+        'company': nursery,
+        'price': price,
+        'stock': stock,
+        'descriptionEn': descriptionEn,
+        'descriptionAr': descriptionAr,
+        'categories': [for (final c in categories) c.name],
+        ...care.toJson(),
+        'treats': [for (final t in treats) t.name],
+        'approved': approved,
+        if (image != null) 'imageAsset': image,
+      });
+      state = state.copyWith(products: [product, ...state.products]);
+      return null;
+    } on ApiException catch (e) {
+      return e.code;
     }
-
-    // Offline demo: keep it on this device only.
-    final product = StoreProduct(
-      id: 'new-${_nextId++}',
-      name: name,
-      nursery: nursery,
-      imageAsset: photo == null
-          ? 'assets/images/store_nordic_pot.jpg'
-          : registerUpload(photo),
-      description: LocalizedText(en: descriptionEn, ar: descriptionAr),
-      price: price,
-      rating: 0,
-      reviewCount: 0,
-      badgeLabel: 'New',
-      stock: stock,
-      categoryTags: categories,
-      approved: approved,
-      light: care.light,
-      waterEveryDays: care.waterEveryDays,
-      difficulty: care.difficulty,
-      petSafe: care.petSafe,
-      treats: treats,
-    );
-    state = state.copyWith(products: [product, ...state.products]);
-    return null;
   }
 
-  /// [sync] false changes only this device (used for the stock that a
-  /// customer's order takes, until orders are saved on the server too).
   Future<String?> updateProduct(
     String id,
-    StoreProduct Function(StoreProduct) change, {
-    bool sync = true,
-  }) async {
+    StoreProduct Function(StoreProduct) change,
+  ) async {
+    final token = _token;
+    if (token == null) return 'no_token';
     final before = state.productById(id);
     if (before == null) return 'not_found';
     final after = change(before);
@@ -685,8 +669,6 @@ class StoreController extends Notifier<StoreState> {
           if (p.id == id) after else p,
       ],
     );
-    final token = _token;
-    if (!sync || !fromServer || token == null) return null;
     try {
       final saved = await ProductsApi.update(token, id, {
         'name': after.name,
@@ -718,6 +700,8 @@ class StoreController extends Notifier<StoreState> {
       updateProduct(id, (p) => p.copyWith(approved: value));
 
   Future<String?> removeProduct(String id) async {
+    final token = _token;
+    if (token == null) return 'no_token';
     final cart = Map<String, int>.of(state.cartQuantities)..remove(id);
     final wish = Set<String>.of(state.wishlistedIds)..remove(id);
     state = state.copyWith(
@@ -728,8 +712,6 @@ class StoreController extends Notifier<StoreState> {
       cartQuantities: cart,
       wishlistedIds: wish,
     );
-    final token = _token;
-    if (!fromServer || token == null) return null;
     try {
       await ProductsApi.delete(token, id);
       return null;
@@ -742,289 +724,3 @@ class StoreController extends Notifier<StoreState> {
 
 final storeControllerProvider =
     NotifierProvider<StoreController, StoreState>(StoreController.new);
-
-const List<StoreProduct> kStoreProducts = <StoreProduct>[
-  StoreProduct(
-    id: 'monstera',
-    name: 'Monstera Deliciosa',
-    nameAr: 'مونستيرا ديليسيوسا',
-    nursery: 'GreenRoots Nursery',
-    imageAsset: 'assets/images/store_monstera.jpg',
-    modelAsset: 'assets/models/monstera_plant.glb',
-    price: 34.00,
-    oldPrice: 42.00,
-    discountLabel: '-19%',
-    rating: 4.9,
-    reviewCount: 240,
-    badgeLabel: 'Best Seller',
-    categoryTags: <StoreCategory>{StoreCategory.indoor},
-    light: PlantLight.indirect,
-    waterEveryDays: 7,
-    difficulty: PlantDifficulty.easy,
-    petSafe: false,
-    description: LocalizedText(
-      en: 'The classic split-leaf plant. Fast growing and forgiving, it '
-          'brings a jungle feel to any bright corner.',
-      ar: 'نبتة الأوراق المشقوقة الكلاسيكية. سريعة النمو وسهلة العناية، '
-          'وتمنح أي زاوية مضيئة طابع الغابة.',
-    ),
-  ),
-  StoreProduct(
-    id: 'zz-plant',
-    name: 'ZZ Plant',
-    nameAr: 'زاميا (ZZ)',
-    nursery: 'Urban Jungle Co.',
-    imageAsset: 'assets/images/store_zz_plant.jpg',
-    modelAsset: 'assets/models/zz_plant_pot.glb',
-    price: 28.00,
-    rating: 4.8,
-    reviewCount: 115,
-    badgeLabel: 'Low Light',
-    stock: 4,
-    categoryTags: <StoreCategory>{StoreCategory.indoor, StoreCategory.lowLight},
-    light: PlantLight.low,
-    waterEveryDays: 14,
-    difficulty: PlantDifficulty.easy,
-    petSafe: false,
-    description: LocalizedText(
-      en: 'Glossy leaves that shrug off low light and missed waterings. '
-          'Perfect for offices and first-time plant parents.',
-      ar: 'أوراق لامعة تتحمل الإضاءة الخافتة وتأخر الري. مثالية للمكاتب '
-          'ولمن يقتني نبتته الأولى.',
-    ),
-  ),
-  StoreProduct(
-    id: 'bird-of-paradise',
-    name: 'Bird of Paradise',
-    nameAr: 'عصفور الجنة (ستريليتزيا)',
-    nursery: 'Flora Botanics',
-    imageAsset: 'assets/images/store_bird_of_paradise.jpg',
-    modelAsset: 'assets/models/bird_of_paradise.glb',
-    price: 58.00,
-    rating: 4.9,
-    reviewCount: 88,
-    badgeLabel: 'Statement',
-    categoryTags: <StoreCategory>{StoreCategory.indoor, StoreCategory.outdoor},
-    light: PlantLight.bright,
-    waterEveryDays: 7,
-    difficulty: PlantDifficulty.moderate,
-    petSafe: false,
-    description: LocalizedText(
-      en: 'Tall, paddle-shaped leaves that make a bold statement. Loves '
-          'sun and a little humidity.',
-      ar: 'أوراق طويلة لافتة على شكل مجداف. تحب الشمس وقليلاً من الرطوبة.',
-    ),
-  ),
-  StoreProduct(
-    id: 'peace-lily',
-    name: 'Peace Lily',
-    nameAr: 'سباثيفيلم (زنبق السلام)',
-    nursery: 'GreenRoots Nursery',
-    imageAsset: 'assets/images/store_peace_lily.jpg',
-    modelAsset: 'assets/models/peace_lily.glb',
-    price: 24.00,
-    rating: 4.7,
-    reviewCount: 96,
-    badgeLabel: 'Air Purifying',
-    categoryTags: <StoreCategory>{
-      StoreCategory.indoor,
-      StoreCategory.lowLight,
-      StoreCategory.airPurifying,
-    },
-    light: PlantLight.medium,
-    waterEveryDays: 5,
-    difficulty: PlantDifficulty.easy,
-    petSafe: false,
-    description: LocalizedText(
-      en: 'White blooms and deep green leaves. It droops when thirsty, so '
-          'it tells you exactly when to water.',
-      ar: 'زهور بيضاء وأوراق خضراء داكنة. تنحني أوراقها عند العطش، فتُعلمك بدقة '
-          'بموعد ريّها.',
-    ),
-  ),
-  StoreProduct(
-    id: 'snake-plant',
-    name: 'Snake Plant',
-    nameAr: 'سانسيفيريا (لسان الحماة)',
-    nursery: 'Urban Jungle Co.',
-    imageAsset: 'assets/images/snake_plant_laurentii.jpg',
-    modelAsset: 'assets/models/snake_plant.glb',
-    price: 26.00,
-    rating: 4.8,
-    reviewCount: 142,
-    badgeLabel: 'Easy Care',
-    categoryTags: <StoreCategory>{
-      StoreCategory.indoor,
-      StoreCategory.lowLight,
-      StoreCategory.airPurifying,
-    },
-    light: PlantLight.low,
-    waterEveryDays: 14,
-    difficulty: PlantDifficulty.easy,
-    petSafe: false,
-    description: LocalizedText(
-      en: 'Upright, sword-like leaves that clean the air and survive '
-          'almost anything.',
-      ar: 'أوراق منتصبة كالسيوف تنقّي الهواء وتتحمل معظم الظروف.',
-    ),
-  ),
-  StoreProduct(
-    id: 'cactus',
-    name: 'Barrel Cactus',
-    nameAr: 'صبار برميلي',
-    nursery: 'Desert Bloom Co.',
-    imageAsset: 'assets/images/store_cactus.jpg',
-    modelAsset: 'assets/models/cactus_pot.glb',
-    price: 18.00,
-    rating: 4.7,
-    reviewCount: 73,
-    badgeLabel: 'Low Water',
-    categoryTags: <StoreCategory>{
-      StoreCategory.indoor,
-      StoreCategory.succulents,
-    },
-    light: PlantLight.bright,
-    waterEveryDays: 21,
-    difficulty: PlantDifficulty.easy,
-    petSafe: true,
-    description: LocalizedText(
-      en: 'A round, golden-spined cactus for the sunniest windowsill. '
-          'Water rarely.',
-      ar: 'صبار كروي بأشواك ذهبية يناسب النوافذ المشمسة. يُروى نادراً.',
-    ),
-  ),
-  StoreProduct(
-    id: 'succulent',
-    name: 'Echeveria Succulent',
-    nameAr: 'إشيفيريا (نبتة عصارية)',
-    nursery: 'Studio Ceramics',
-    imageAsset: 'assets/images/store_succulent.jpg',
-    modelAsset: 'assets/models/succulent_pot.glb',
-    price: 16.00,
-    rating: 4.9,
-    reviewCount: 91,
-    badgeLabel: 'Compact',
-    categoryTags: <StoreCategory>{
-      StoreCategory.indoor,
-      StoreCategory.succulents,
-      StoreCategory.petFriendly,
-    },
-    light: PlantLight.bright,
-    waterEveryDays: 12,
-    difficulty: PlantDifficulty.easy,
-    petSafe: true,
-    description: LocalizedText(
-      en: 'A rosette of soft blue-green leaves in a hand-made pot. Small, '
-          'neat and safe around pets.',
-      ar: 'وردة من أوراق خضراء مائلة إلى الزرقة في أصيص مصنوع يدوياً. صغيرة ومرتبة '
-          'وآمنة للحيوانات.',
-    ),
-  ),
-  StoreProduct(
-    id: 'fiddle-leaf-fig',
-    name: 'Fiddle Leaf Fig',
-    nameAr: 'فيكس ليراتا (التين الكماني)',
-    nursery: 'Flora Botanics',
-    imageAsset: 'assets/images/fiddle_leaf_fig.jpg',
-    price: 45.00,
-    rating: 4.9,
-    reviewCount: 128,
-    badgeLabel: 'Bright Light',
-    categoryTags: <StoreCategory>{StoreCategory.indoor},
-    light: PlantLight.bright,
-    waterEveryDays: 7,
-    difficulty: PlantDifficulty.moderate,
-    petSafe: false,
-    description: LocalizedText(
-      en: 'Large violin-shaped leaves on a slim trunk. Give it steady light '
-          'and keep it away from drafts.',
-      ar: 'أوراق كبيرة على شكل كمان فوق ساق رفيعة. وفّر لها ضوءاً ثابتاً وأبعدها '
-          'عن تيارات الهواء.',
-    ),
-  ),
-  StoreProduct(
-    id: 'calathea-orbifolia',
-    name: 'Calathea Orbifolia',
-    nameAr: 'كالاثيا أوربيفوليا',
-    nursery: 'GreenRoots Nursery',
-    imageAsset: 'assets/images/calathea_orbifolia.jpg',
-    price: 32.00,
-    rating: 4.8,
-    reviewCount: 85,
-    badgeLabel: 'Pet Friendly',
-    categoryTags: <StoreCategory>{
-      StoreCategory.indoor,
-      StoreCategory.petFriendly,
-    },
-    light: PlantLight.indirect,
-    waterEveryDays: 4,
-    difficulty: PlantDifficulty.expert,
-    petSafe: true,
-    description: LocalizedText(
-      en: 'Round, silver-striped leaves that fold up at night. Likes humid '
-          'air and soft, filtered light.',
-      ar: 'أوراق دائرية بخطوط فضية تنطوي ليلاً. تحب الهواء الرطب والضوء '
-          'الناعم.',
-    ),
-  ),
-  StoreProduct(
-    id: 'olive-tree',
-    name: 'Olive Tree',
-    nameAr: 'شجرة زيتون',
-    nursery: 'Jenin Olive Nursery',
-    imageAsset: 'assets/images/olive_2.jpg',
-    price: 68.00,
-    rating: 5.0,
-    reviewCount: 42,
-    badgeLabel: 'Patio Ready',
-    stock: 3,
-    categoryTags: <StoreCategory>{StoreCategory.outdoor},
-    light: PlantLight.bright,
-    waterEveryDays: 10,
-    difficulty: PlantDifficulty.easy,
-    petSafe: true,
-    description: LocalizedText(
-      en: 'A young Nabali olive tree, the pride of Palestinian hills. Hardy, '
-          'drought tolerant and happy in a big pot on a sunny balcony.',
-      ar: 'شجرة زيتون نبالي صغيرة، فخر جبال فلسطين. قوية وتتحمل العطش، '
-          'وتنمو جيداً في أصيص كبير على شرفة مشمسة.',
-    ),
-  ),
-  StoreProduct(
-    id: 'neem-spray',
-    name: 'Organic Neem Spray',
-    nameAr: 'بخاخ زيت النيم العضوي',
-    nursery: 'Plant Care Essentials',
-    imageAsset: 'icon:spray',
-    price: 14.50,
-    rating: 4.9,
-    reviewCount: 310,
-    badgeLabel: 'Organic',
-    treats: {PlantProblem.pests, PlantProblem.fungus},
-    categoryTags: <StoreCategory>{StoreCategory.treatments},
-    description: LocalizedText(
-      en: 'Cold-pressed neem oil spray. Treats leaf spots, mildew and common '
-          'pests without harsh chemicals.',
-      ar: 'بخاخ زيت النيم المعصور على البارد. يعالج بقع الأوراق والبياض '
-          'والحشرات الشائعة بدون كيماويات قاسية.',
-    ),
-  ),
-  StoreProduct(
-    id: 'nordic-pot',
-    name: 'Nordic Pot (8")',
-    nameAr: 'أصيص نوردك (8 إنش)',
-    nursery: 'Studio Ceramics',
-    imageAsset: 'assets/images/store_nordic_pot.jpg',
-    price: 22.00,
-    rating: 5.0,
-    reviewCount: 64,
-    badgeLabel: 'Artisan',
-    categoryTags: <StoreCategory>{StoreCategory.ceramics},
-    description: LocalizedText(
-      en: 'Hand-thrown ceramic pot with a drainage hole and saucer. Fits '
-          'plants up to 20 cm wide.',
-      ar: 'أصيص فخاري مصنوع يدوياً مع فتحة تصريف وصحن. يناسب النباتات حتى '
-          'عرض 20 سم.',
-    ),
-  ),
-];

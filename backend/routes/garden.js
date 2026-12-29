@@ -1,13 +1,3 @@
-// "My garden": each customer's own plants and their care history.
-//
-//   GET    /garden                  my plants, newest history first
-//   POST   /garden                  { name, type?, waterEveryDays?, light?, imagePath? }
-//   PATCH  /garden/:id              { waterEveryDays }
-//   DELETE /garden/:id
-//   POST   /garden/:id/water        watered now
-//   POST   /garden/:id/unwater      { previous }: take back the last watering
-//   POST   /garden/:id/events       { kind: 'note' | 'diagnosis', body }
-
 const express = require('express');
 const db = require('../db');
 const { requireAuth } = require('./auth');

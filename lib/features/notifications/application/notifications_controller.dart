@@ -14,8 +14,6 @@ import '../../../core/models/localized_text.dart';
 
 enum NotificationKind { water, waterSoon, order, tip, offer, weather, server }
 
-/// A notification built from the app's own state. The screen turns [kind] and
-/// the fields below into translated text.
 class AppNotification {
   const AppNotification({
     required this.id,
@@ -31,8 +29,6 @@ class AppNotification {
     this.server,
   });
 
-  /// Written by the server (a new order for a company, an item a company
-  /// couldn't supply, a new review...).
   final ServerNotification? server;
 
   final String id;
@@ -97,8 +93,6 @@ class ServerNotification {
       );
 }
 
-/// The signed-in user's notifications from the server, checked again every
-/// minute while the app is open.
 class ServerNotificationsController extends Notifier<List<ServerNotification>> {
   Timer? _timer;
 
@@ -144,8 +138,6 @@ final serverNotificationsProvider =
     NotifierProvider<ServerNotificationsController, List<ServerNotification>>(
         ServerNotificationsController.new);
 
-/// A reminder from GET /reminders: the forecast for my address checked
-/// against my garden ("hot tomorrow, water early", "frost tonight").
 class WeatherReminder {
   const WeatherReminder({
     required this.key,
@@ -162,8 +154,6 @@ class WeatherReminder {
   final LocalizedText body;
 }
 
-/// Weather reminders for the signed-in user's garden (empty when signed out
-/// or when the server or the forecast is unreachable).
 final weatherRemindersProvider =
     FutureProvider<List<WeatherReminder>>((ref) async {
   final token = ref.watch(sessionProvider).token;
@@ -194,8 +184,6 @@ final weatherRemindersProvider =
   }
 });
 
-/// Watering reminders from the garden, order updates and a seasonal tip,
-/// newest and most urgent first. Respects the notification settings.
 final notificationsProvider = Provider<List<AppNotification>>((ref) {
   final fromServer = [
     for (final n in ref.watch(serverNotificationsProvider))
@@ -266,8 +254,6 @@ final notificationsProvider = Provider<List<AppNotification>>((ref) {
 
   // Offers only reach people who turned them on in Settings.
   if (settings.offers) {
-    // Only offers this customer can get (a welcome offer before the first
-    // order only).
     for (final c in ref.watch(myOffersProvider)) {
       out.add(
         AppNotification(

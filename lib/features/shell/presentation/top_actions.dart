@@ -21,9 +21,6 @@ import '../../experts/application/chat_controller.dart';
 import '../../experts/messages_panel.dart';
 import '../quick_panels.dart';
 
-/// The bar at the top of every customer page: language, notifications,
-/// my orders, the cart and the profile initials. Each opens as a quick
-/// panel over the page; the initials go to the profile.
 class SpTopActionsBar extends StatelessWidget {
   const SpTopActionsBar({super.key, this.showLanguage = true});
 
@@ -47,8 +44,6 @@ class SpTopActionsBar extends StatelessWidget {
   }
 }
 
-/// The buttons themselves, on the left side of the page (as on the home
-/// page), in both languages.
 class SpTopActions extends ConsumerWidget {
   const SpTopActions({super.key, this.showLanguage = true});
 
@@ -109,8 +104,6 @@ class SpTopActions extends ConsumerWidget {
                   showMessagesPanel(context);
                 },
               ),
-              // Phones: favourites and orders are on the home shortcuts and
-              // the profile, so the bar keeps only what's needed everywhere.
               if (!narrow)
                 _IconBtn(
                   key: const Key('top-favorites'),
@@ -237,9 +230,6 @@ class _Dock extends StatelessWidget {
   }
 }
 
-/// One top-bar icon: a soft green circle grows behind it under the mouse,
-/// the icon plays its own [motion] (on hover and on tap), and the count
-/// bubble pops when the number changes.
 class _IconBtn extends StatefulWidget {
   const _IconBtn({
     super.key,
@@ -313,15 +303,17 @@ class _IconBtnState extends State<_IconBtn> {
                   alignment: Alignment.center,
                   clipBehavior: Clip.none,
                   children: [
-                    // Soft circle that grows in behind the icon.
-                    AnimatedContainer(
+                    AnimatedScale(
                       duration: const Duration(milliseconds: 260),
-                      curve: Curves.easeOutBack,
-                      width: lit ? box - 6 : 0,
-                      height: lit ? box - 6 : 0,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: SpPal.green.withValues(alpha: 0.12),
+                      curve: lit ? Curves.easeOutBack : Curves.easeIn,
+                      scale: lit ? 1 : 0,
+                      child: Container(
+                        width: box - 6,
+                        height: box - 6,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: SpPal.green.withValues(alpha: 0.12),
+                        ),
                       ),
                     ),
                     SpIconPlay(
@@ -402,8 +394,6 @@ class _IconBtnState extends State<_IconBtn> {
   }
 }
 
-/// The profile initials in a ring of the app's colours that turns under
-/// the mouse.
 class _Avatar extends StatefulWidget {
   const _Avatar({
     super.key,

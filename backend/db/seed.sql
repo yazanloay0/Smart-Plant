@@ -1,13 +1,3 @@
--- SmartPlant sample data. Built from the app's demo data, so the app
--- and the database start out the same. Run it after schema.sql.
---
--- Demo passwords (hashed below with bcrypt):
---   admins   ahmad@ / yazan@smartplant.com      Admin@123
---   engineer engineer@smartplant.com            Engineer@123
---   couriers baraa@ / mohammad@smartplant.com   Delivery@123
---   companies greenroots@ / ceramics@ / olive@  Vendor@123
---   customer elena.rossi@botanica.io            BotanicaBloom2024
-
 BEGIN;
 
 -- Users
@@ -125,11 +115,9 @@ INSERT INTO product_reviews (product_id, user_id, stars, body, created_at, reply
   ('peace-lily', (SELECT id FROM users WHERE full_name = 'Huda Ali'), 2, 'وصلت وفي ورقتين صفر. إن شاء الله تتحسن.', now() - interval '3 days', NULL, NULL),
   ('nordic-pot', (SELECT id FROM users WHERE full_name = 'Sami Hamdan'), 5, 'الفخار ثقيل ومتين، ولونه أحلى من الصورة.', now() - interval '15 days', NULL, NULL);
 
--- Coupons
--- Offers apply on their own at checkout (the best one the order qualifies for).
 INSERT INTO coupons (code, title_en, title_ar, percent, amount, min_subtotal, starts_at, expires_at, first_order_only) VALUES
-  ('OLIVE10', '10% off during the olive harvest', 'خصم 10% بموسم قطف الزيتون', 10, NULL, 0, '2026-10-01', '2026-11-30', false),
-  ('WELCOME5', '$5 off your first order over $30', '5$ خصم على أول طلب إلك فوق 30$', NULL, 5, 30, '2026-01-01', '2027-03-31', true),
+  ('OLIVE10', '10% off during the olive harvest', 'خصم 10% في موسم قطف الزيتون', 10, NULL, 0, '2026-10-01', '2026-11-30', false),
+  ('WELCOME5', '$5 off your first order over $30', '5$ خصم على أول طلب لك فوق 30$', NULL, 5, 30, '2026-01-01', '2027-03-31', true),
   ('BALCONY15', '15% off orders over $60', 'خصم 15% على الطلب فوق 60$', 15, NULL, 60, '2026-11-01', '2027-01-15', false);
 
 -- Couriers and the cities they cover
@@ -177,8 +165,6 @@ INSERT INTO order_items (order_id, product_id, name, image_asset, unit_price, qu
   ((SELECT id FROM orders WHERE code = 'SP-1041'), 'monstera', 'Monstera Deliciosa', 'assets/images/store_monstera.jpg', 34.00, 1),
   ((SELECT id FROM orders WHERE code = 'SP-1041'), 'nordic-pot', 'Nordic Pot (8")', 'assets/images/store_nordic_pot.jpg', 22.00, 1);
 
--- Other customers' orders: one waiting for a courier, one assigned to
--- Mohammad, and one he already delivered.
 INSERT INTO orders (code, customer_id, status, payment, ship_label, ship_city, ship_street, ship_phone,
                     ship_lat, ship_lng, delivery_fee, courier_id, created_at, picked_up_at, delivered_at) VALUES
   ('SP-1043', (SELECT id FROM users WHERE full_name = 'Omar Khaled'), 'processing', 'cash_on_delivery',

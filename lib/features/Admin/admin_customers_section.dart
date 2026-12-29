@@ -1,17 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/format/counts.dart';
 import '../../core/geo/places.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/sp_sub_page.dart' show ltr;
 import '../../core/widgets/sp_tatreez.dart';
-import 'application/home_admin_controller.dart';
+import 'application/admin_section_controller.dart';
 import '../../core/widgets/sp_motion.dart';
 
 enum _Filter { all, buyers, blocked }
 
-/// Admin → Customers: every real customer account, with how many orders
-/// they made and how much they paid, search, and block / unblock.
 class AdminCustomersSection extends ConsumerStatefulWidget {
   const AdminCustomersSection({super.key});
 
@@ -384,7 +383,7 @@ class _CustomerCard extends StatelessWidget {
                     _Tag(
                       c.orders == 0
                           ? t('No orders yet', 'لم يطلب بعد')
-                          : t('${c.orders} orders', '${c.orders} طلبات'),
+                          : t(enCount(c.orders, 'order'), arOrders(c.orders)),
                       c.orders == 0 ? SpPal.muted : SpPal.green,
                       icon: Icons.shopping_bag_outlined,
                     ),

@@ -1,9 +1,3 @@
--- SmartPlant database (PostgreSQL).
---
--- Running this file drops and recreates every table, so it wipes the data.
--- Run it with `npm run db:setup` from the backend folder, or paste it into
--- pgAdmin's Query Tool while connected to the `smartplant` database.
-
 DROP SCHEMA IF EXISTS public CASCADE;
 CREATE SCHEMA public;
 
@@ -19,8 +13,6 @@ CREATE TYPE garden_event   AS ENUM ('watered', 'diagnosis', 'note');
 
 -- ───────────────────────────── People ─────────────────────────────
 
--- Everyone who signs in: customers, admins, the engineer, couriers and
--- company accounts. `role` decides which part of the app they see.
 CREATE TABLE users (
   id            BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   role          user_role   NOT NULL DEFAULT 'customer',
@@ -63,8 +55,6 @@ CREATE UNIQUE INDEX addresses_one_default ON addresses (user_id) WHERE is_defaul
 
 -- ───────────────────────────── Companies and products ─────────────────────────────
 
--- Nurseries and shops that sell on SmartPlant. `user_id` is the company's
--- login; older suppliers without a dashboard have none.
 CREATE TABLE companies (
   id           BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   name         TEXT    NOT NULL UNIQUE,
@@ -94,8 +84,6 @@ CREATE TABLE products (
   water_every_days INTEGER       CHECK (water_every_days > 0),
   difficulty       difficulty,
   pet_safe         BOOLEAN,
-  -- What it treats, for the plant doctor's suggestions:
-  -- fungus, pests, bacteria, rot, nutrients, water, sun.
   treats           TEXT[]        NOT NULL DEFAULT '{}',
   created_at       TIMESTAMPTZ   NOT NULL DEFAULT now()
 );
@@ -170,9 +158,6 @@ CREATE TABLE courier_cities (
   PRIMARY KEY (courier_id, city)
 );
 
--- The delivery address is copied into the order, so editing or deleting an
--- address later never changes where an old order went.
--- Order codes people see: SP-1050, SP-1051, ...
 CREATE SEQUENCE order_code_seq START 1050;
 
 CREATE TABLE orders (

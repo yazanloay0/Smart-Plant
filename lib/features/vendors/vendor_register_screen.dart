@@ -6,16 +6,13 @@ import 'package:latlong2/latlong.dart';
 import '../../core/geo/device_location.dart';
 import '../../core/geo/places.dart';
 import '../../core/router/app_router.dart';
-import '../../core/session/accounts.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/sp_sub_page.dart';
 import '../auth/presentation/widgets/auth_brand_panel.dart';
 import '../auth/presentation/widgets/auth_form_kit.dart';
 import '../../core/widgets/sp_tatreez.dart';
 import '../../l10n/generated/app_localizations.dart';
-import '../delivery/application/couriers_controller.dart';
 import '../delivery/delivery_map.dart';
-import '../experts/application/experts_controller.dart';
 import 'application/vendors_controller.dart';
 
 /// "Sell on SmartPlanet": a company asks to join; an admin approves it.
@@ -99,7 +96,10 @@ class _VendorRegisterScreenState extends ConsumerState<VendorRegisterScreen> {
           'name_taken' => ar
               ? 'توجد شركة مسجّلة بهذا الاسم.'
               : 'A company with this name exists.',
-          'network' => ar
+          'too_many' => ar
+              ? 'محاولات كثيرة. انتظر قليلاً ثم حاول مرة أخرى.'
+              : 'Too many tries. Wait a little, then try again.',
+          'network' || 'db_down' => ar
               ? 'تعذّر الاتصال بالخادم. يرجى المحاولة بعد قليل.'
               : 'Could not reach the server. Try again.',
           _ => l10n.vendorFillAll,
@@ -127,7 +127,7 @@ class _VendorRegisterScreenState extends ConsumerState<VendorRegisterScreen> {
                 ),
                 const SizedBox(height: 14),
                 Text(
-                  l10n.vendorRequestSent(email, kVendorDemoPassword),
+                  l10n.vendorRequestSent(email),
                   textAlign: TextAlign.center,
                   style: SpTypography.bodyMd.copyWith(
                     color: SpPal.ink,
@@ -205,14 +205,6 @@ class _VendorRegisterScreenState extends ConsumerState<VendorRegisterScreen> {
           return _t('Password must be at least 8 characters.',
               'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.');
         }
-        final taken = findStaffAccount(
-              email: email,
-              experts: ref.read(expertsProvider),
-              couriers: ref.read(couriersProvider),
-              companies: ref.read(companiesProvider),
-            ) !=
-            null;
-        if (taken) return l10n.vendorEmailTaken;
       case 2:
         if (_pin == null) {
           return _t('Put your shop on the map: tap where it is.',
@@ -512,8 +504,6 @@ class _VendorRegisterScreenState extends ConsumerState<VendorRegisterScreen> {
       );
 }
 
-/// Company → account → location: done steps get a tick, and the bar under
-/// them fills as the company moves on.
 class _StepBar extends StatelessWidget {
   const _StepBar({required this.steps, required this.current});
 

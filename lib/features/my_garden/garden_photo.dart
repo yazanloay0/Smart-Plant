@@ -6,8 +6,6 @@ import '../../core/widgets/sp_image.dart';
 import '../store/application/store_controller.dart';
 import 'my_garden_controller.dart';
 
-/// The photo of a garden plant: its own photo, else the photo of the same
-/// plant in our store, else its icon on its colour.
 class GardenPlantPhoto extends ConsumerWidget {
   const GardenPlantPhoto({super.key, required this.plant, this.iconSize = 40});
 
@@ -35,8 +33,6 @@ class GardenPlantPhoto extends ConsumerWidget {
   }
 }
 
-/// A store product with the same name as the plant ("مونستيرا" finds
-/// "مونستيرا ألبو"), for its photo.
 String? storePhotoFor(List<StoreProduct> products, GardenPlant plant) {
   String norm(String s) => s
       .toLowerCase()

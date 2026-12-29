@@ -3,8 +3,6 @@ import 'package:flutter/material.dart';
 import '../theme/app_typography.dart';
 import 'sp_tatreez.dart';
 
-/// Shows an AI reply written in simple Markdown: "#" headings, "**bold**",
-/// "-"/"*" bullets and "---" rules. Anything else is plain text.
 class SpRichReply extends StatelessWidget {
   const SpRichReply(this.text, {super.key, this.color = SpPal.ink});
 

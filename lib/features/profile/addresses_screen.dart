@@ -7,6 +7,7 @@ import '../../core/widgets/sp_sub_page.dart';
 import '../../core/widgets/sp_tatreez.dart';
 import '../delivery/delivery_map.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../orders/application/order_errors.dart';
 import 'application/account_controllers.dart';
 import 'address_form.dart';
 
@@ -32,6 +33,13 @@ class AddressesScreen extends ConsumerWidget {
     final controller = ref.read(addressesProvider.notifier);
     final ar = Localizations.localeOf(context).languageCode == 'ar';
     String t(String en, String a) => ar ? a : en;
+
+    Future<void> check(Future<String?> saving) async {
+      final error = await saving;
+      if (error != null && context.mounted) {
+        spSnack(context, orderErrorText(context, error));
+      }
+    }
 
     return SpSubPage(
       eyebrow: l10n.addressesEyebrow,
@@ -175,8 +183,8 @@ class AddressesScreen extends ConsumerWidget {
                       icon: const Icon(Icons.more_vert, color: SpPal.ink),
                       onSelected: (v) => switch (v) {
                         'edit' => _edit(context, ref, a),
-                        'default' => controller.setDefault(a.id),
-                        _ => controller.remove(a.id),
+                        'default' => check(controller.setDefault(a.id)),
+                        _ => check(controller.remove(a.id)),
                       },
                       itemBuilder: (_) => [
                         PopupMenuItem(

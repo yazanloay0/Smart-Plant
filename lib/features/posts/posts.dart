@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../core/format/counts.dart';
 import '../../core/api/api_client.dart';
 import '../../core/router/app_router.dart';
 import '../../core/session/session_provider.dart';
@@ -14,9 +15,6 @@ import '../experts/application/experts_controller.dart';
 import 'dart:typed_data';
 import '../../core/widgets/sp_auto_grid.dart';
 import '../auth/presentation/account_gate.dart';
-
-// Posts: companies and engineers share updates (text and a photo) that
-// customers see on the home page and on each company's page.
 
 bool _ar(BuildContext c) => Localizations.localeOf(c).languageCode == 'ar';
 String _t(BuildContext c, String en, String ar) => _ar(c) ? ar : en;
@@ -93,8 +91,6 @@ Future<List<Post>> _fetch(String path, [String? token]) async {
   }
 }
 
-/// The latest posts from everyone (home page). Sent with the token so each
-/// post says whether this user liked it.
 final feedProvider = FutureProvider<List<Post>>(
     (ref) => _fetch('/posts', ref.watch(sessionProvider).token));
 
@@ -123,21 +119,9 @@ void refreshPosts(WidgetRef ref) {
   ref.invalidate(expertPostsProvider);
 }
 
-String _ago(BuildContext context, DateTime t) {
-  final d = DateTime.now().difference(t);
-  if (d.inMinutes < 1) return _t(context, 'now', 'الآن');
-  if (d.inHours < 1) {
-    return _t(context, '${d.inMinutes} min', 'منذ ${d.inMinutes} دقيقة');
-  }
-  if (d.inDays < 1) {
-    return _t(context, '${d.inHours} h', 'منذ ${d.inHours} ساعة');
-  }
-  if (d.inDays < 7) return _t(context, '${d.inDays} d', 'منذ ${d.inDays} يوم');
-  return MaterialLocalizations.of(context).formatMediumDate(t);
-}
+String _ago(BuildContext context, DateTime t) =>
+    agoText(context, t, maxDays: 7);
 
-/// One post: who (logo or engineer badge), when, the text, the photo, and
-/// under it likes and comments. Tapping a company's name opens its page.
 class PostCard extends ConsumerStatefulWidget {
   const PostCard({
     super.key,
@@ -310,8 +294,6 @@ class _PostCardState extends ConsumerState<PostCard> {
             ),
           ),
           if (p.imageUrl != null)
-            // 4:3 on phones, never taller than 380 on wide screens; the
-            // whole photo stays visible on the stone backdrop.
             LayoutBuilder(
               builder: (context, c) => SizedBox(
                 height: (c.maxWidth * 3 / 4).clamp(0, 380).toDouble(),
@@ -911,7 +893,7 @@ class MyPostsSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final posts = ref.watch(myPostsProvider).value ?? const <Post>[];
+    final posts = ref.watch(myPostsProvider).valueOrNull ?? const <Post>[];
     final token = ref.watch(sessionProvider).token;
     final intro = Text(
       _t(context,
@@ -985,7 +967,7 @@ class FeedPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final posts = ref.watch(feedProvider).value ?? const <Post>[];
+    final posts = ref.watch(feedProvider).valueOrNull ?? const <Post>[];
     return SpSubPage(
       title: _t(context, 'Posts', 'المنشورات'),
       children: [

@@ -12,9 +12,6 @@ import '../store/application/store_controller.dart';
 bool _ar(BuildContext c) => Localizations.localeOf(c).languageCode == 'ar';
 String _t(BuildContext c, String en, String ar) => _ar(c) ? ar : en;
 
-/// Opens the sizes (or weights) of [product]: each with its own price and
-/// stock. With sizes, the product's price is the cheapest one and its
-/// stock all of them together.
 Future<void> showProductSizes(BuildContext context, StoreProduct product) =>
     showSpPopover<void>(
       context,

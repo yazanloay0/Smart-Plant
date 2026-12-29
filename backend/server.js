@@ -1,11 +1,3 @@
-// SmartPlant AI server (Node.js + Express).
-//
-// Two routes used by the Flutter app:
-//   POST /analyze  photo of a plant  -> Plant.id health assessment (JSON)
-//   POST /chat     { message }       -> { reply } from Groq
-//
-// Keys live in backend/.env (see .env.example). Run with `npm start`.
-
 require('dotenv').config();
 
 const express = require('express');
@@ -23,8 +15,10 @@ const account = require('./routes/account');
 const expertRoutes = require('./routes/experts');
 const companies = require('./routes/companies');
 const plantcare = require('./routes/plantcare');
-const perf = require('./perf');
+const { aiLimit } = require('./routes/rate_limit');
+const perf = require('./slow_requests');
 const { loadCatalog, catalogBrief, pickProducts } = require('./routes/ai_products');
+const { askAi, AiBusy } = require('./routes/ai_chat');
 
 const PORT = Number(process.env.PORT) || 8000;
 const HOST = process.env.HOST || '127.0.0.1';
@@ -33,26 +27,28 @@ const PLANT_ID_API_KEY = process.env.PLANT_ID_API_KEY;
 const PLANT_ID_API_URL = 'https://api.plant.id/v3/health_assessment';
 
 const GROQ_API_KEY = process.env.GROQ_API_KEY;
-const GROQ_MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
-const SYSTEM_PROMPT =
-  'You are SmartPlant Assistant, a helpful gardening assistant. Answer ' +
-  'questions about plants, watering, plant care, soil, fertilizers, and ' +
-  'common plant diseases, and help people choose plants, gifts and supplies ' +
-  'from the SmartPlant store. Reply in the same language as the user (clear Modern Standard ' +
-  'Arabic if they write Arabic, polite and formal). Give ' +
-  'clear, practical advice. Do not claim to have diagnosed a specific plant ' +
-  'disease from text alone. If a visual diagnosis is needed, invite the ' +
-  'user to upload a plant photo for the separate Plant.id analysis feature. ' +
-  'Keep answers clear and concise.';
+function assistantPrompt(lang) {
+  return [
+    plantcare.doctorPrompt(lang),
+    '',
+    'You are also the SmartPlanet app assistant: besides plant problems you help ' +
+      'people choose plants, gifts and supplies from the SmartPlanet store and use ' +
+      'the app. A plant problem described in text is diagnosed like any other: ' +
+      'give the most likely diagnosis with its cause and treatment, say how sure ' +
+      'you are, and ask ONE short question when it would change the answer. ' +
+      'When a photo would settle it, say so and point to the "Plant doctor" tab, ' +
+      'where a photo is checked by Plant.id. Use the diagnosis headings only for ' +
+      'a plant problem; answer anything else (a gift, a choice, a question) ' +
+      'directly, without them.',
+  ].join('\n');
+}
 
 const app = express();
 
-// The Flutter web build runs on another port, so allow cross-origin calls.
-// Fine for local development; restrict the origin before going online.
 app.use(cors());
 app.use(express.json({ limit: '1mb' }));
 app.use(compression());
@@ -118,7 +114,7 @@ app.get('/db/health', async (_req, res) => {
 
 // ───────────────────────── Plant.id: photo check ─────────────────────────
 
-app.post('/analyze', (req, res) => {
+app.post('/analyze', auth.requireAuth, aiLimit, (req, res) => {
   upload.single('image')(req, res, async (uploadError) => {
     if (uploadError) {
       if (uploadError.code === 'LIMIT_FILE_SIZE') {
@@ -176,7 +172,7 @@ app.post('/analyze', (req, res) => {
 
 // ───────────────────────── Groq: gardening chat ─────────────────────────
 
-app.post('/chat', async (req, res) => {
+app.post('/chat', auth.optionalAuth, aiLimit, async (req, res) => {
   if (!groq) {
     return fail(res, 500, 'Groq API key is not configured.');
   }
@@ -188,40 +184,51 @@ app.post('/chat', async (req, res) => {
   if (message.length > 4000) {
     return fail(res, 400, 'Message is too long (4000 characters at most).');
   }
+  const lang = req.body?.lang === 'en' ? 'en' : 'ar';
+  // Earlier turns, so follow-ups ("and how often?") know what was said.
+  const rawHistory = req.body?.history;
+  const history = plantcare.readHistory(
+    typeof rawHistory === 'string' ? rawHistory : JSON.stringify(rawHistory || []));
+  // What the app knows about the user (garden, cart, page).
+  const appContext = typeof req.body?.context === 'string'
+    ? req.body.context.slice(0, 6000) : '';
 
-  // The assistant suggests real products from our store (gifts, plants,
-  // seeds, tools, treatments) and says which ones in "products".
   const items = await loadCatalog().catch((e) => {
     console.error('Store catalog:', e.message);
     return [];
   });
-  const brief = catalogBrief(items);
+  const brief = catalogBrief(items, lang,
+    [message, ...history.map((h) => (h.role === 'user' ? h.content : ''))].join(' '));
 
   try {
-    const completion = await groq.chat.completions.create({
-      model: GROQ_MODEL,
-      messages: [
-        { role: 'system', content: brief ? `${SYSTEM_PROMPT}\n\n${brief}` : SYSTEM_PROMPT },
-        { role: 'user', content: message },
-      ],
-    });
-
-    const raw = completion.choices?.[0]?.message?.content;
+    const raw = await askAi(groq, [
+      {
+        role: 'system',
+        content: [assistantPrompt(lang), brief, appContext && `About this user:\n${appContext}`]
+          .filter(Boolean)
+          .join('\n\n'),
+      },
+      ...history,
+      { role: 'user', content: message },
+    ]);
     if (!raw) {
       console.warn('Groq returned an empty response.');
       return fail(res, 502, 'The AI returned an empty response. Please try again.');
     }
-    const { text, ids } = pickProducts(raw.trim(), items);
+    const { text, ids } = pickProducts(raw, items, lang);
     return res.json({ reply: text, products: ids });
   } catch (error) {
     console.error(`Groq request failed (${error.name}): ${error.message}`);
+    if (error instanceof AiBusy) return fail(res, 429, error.message);
     return fail(res, 502, 'The AI service request failed. Check the backend terminal for details.');
   }
 });
 
 app.listen(PORT, HOST, () => {
   console.log(`SmartPlant backend running at http://${HOST}:${PORT}`);
-  if (!PLANT_ID_API_KEY) console.warn('PLANT_ID_API_KEY is missing in backend/.env');
+  if (!PLANT_ID_API_KEY && !process.env.PLANTNET_API_KEY) {
+    console.warn('No photo checker key (PLANT_ID_API_KEY or PLANTNET_API_KEY) in backend/.env');
+  }
   if (!GROQ_API_KEY) console.warn('GROQ_API_KEY is missing in backend/.env');
   if (!process.env.JWT_SECRET) console.warn('JWT_SECRET is missing in backend/.env; sign-in will fail');
 });

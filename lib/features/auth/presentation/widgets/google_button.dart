@@ -4,10 +4,6 @@ import '../../../../core/api/auth_api.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/sp_tatreez.dart';
 
-/// After a Google sign-in, tells the person what happened: a new account
-/// was made for them, or they are back in their existing one. From the
-/// sign-up page ([fromSignUp]) an existing account is said plainly, since
-/// they meant to make a new one.
 void showGoogleWelcome(
   ScaffoldMessengerState messenger,
   BuildContext context,
@@ -63,8 +59,6 @@ void showGoogleWelcome(
     );
 }
 
-/// "Continue with Google": white button with the coloured G, as Google asks
-/// sign-in buttons to look.
 class GoogleSignInButton extends StatelessWidget {
   const GoogleSignInButton({
     super.key,

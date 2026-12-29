@@ -1,27 +1,3 @@
-// The signed-in user's own things.
-//
-//   PATCH  /me                      { name, phone, city }
-//   GET    /me/prefs                { settings, readNotifications }
-//   PUT    /me/prefs                { settings?, readNotifications? }
-//   GET    /addresses               my addresses
-//   POST   /addresses               { label, city, street, phone, lat?, lng?, isDefault? }
-//   PATCH  /addresses/:id           same fields as POST (edit, move the pin)
-//   PATCH  /addresses/:id/default
-//   DELETE /addresses/:id
-//   GET    /favorites               product ids
-//   PUT    /favorites/:productId
-//   DELETE /favorites/:productId
-//   GET    /cart                    { productId: quantity }
-//   PUT    /cart                    { productId: quantity } replaces the cart
-//   GET    /coupons                 everyone: offers running today. They apply
-//                                   on their own at checkout, nothing to type.
-//                                   (?all=1 for the admin: upcoming and ended
-//                                   too, with how many orders used each)
-//   POST   /coupons                 admin: { titleEn, titleAr, percent | amount,
-//                                   minSubtotal, starts, expires, firstOrderOnly }
-//   PATCH  /coupons/:code           admin: same fields
-//   DELETE /coupons/:code           admin: removed, or ended today when orders used it
-
 const express = require('express');
 const db = require('../db');
 const { requireAuth, requireRole, optionalAuth } = require('./auth');
@@ -99,8 +75,6 @@ router.post('/addresses', requireAuth, handle('Adding address', async (req, res)
   res.status(201).json(await myAddresses(req.auth.userId));
 }));
 
-// Edit an address: its name, city, street, phone and map pin (lat/lng
-// null clears the pin).
 router.patch('/addresses/:id', requireAuth, handle('Editing address', async (req, res) => {
   if (!Number.isInteger(Number(req.params.id))) throw new Refuse(404, 'not_found');
   const b = req.body || {};

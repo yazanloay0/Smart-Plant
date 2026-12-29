@@ -29,17 +29,15 @@ class UserProfile {
 }
 
 class ProfileController extends Notifier<UserProfile> {
-  /// Follows whoever is signed in (name, phone and city from the server);
-  /// the demo customer when nobody is.
   @override
   UserProfile build() {
     final s = ref.watch(sessionProvider);
     if (s.token != null) Future.microtask(() => _load(s.token!));
     return UserProfile(
       name: s.signedIn ? s.name : '',
-      email: s.email ?? 'elena@smartplanet.app',
-      phone: s.signedIn ? '' : '+970 59 123 4567',
-      city: s.signedIn ? '' : 'Nablus',
+      email: s.email ?? '',
+      phone: '',
+      city: '',
     );
   }
 
@@ -121,10 +119,7 @@ class AddressBook {
 }
 
 class AddressesController extends Notifier<AddressBook> {
-  int _nextId = 3;
-
-  /// True once the addresses came from the server (/addresses).
-  bool fromServer = false;
+  static const _none = AddressBook(addresses: [], defaultId: null);
 
   String? get _token => ref.read(sessionProvider).token;
 
@@ -133,18 +128,14 @@ class AddressesController extends Notifier<AddressBook> {
     ref.listen<Session>(sessionProvider, (prev, next) {
       if (prev?.token != next.token) {
         if (next.token == null) {
-          fromServer = false;
-          state = _sample();
+          state = _none;
           return;
         }
         load();
       }
     });
     Future.microtask(load);
-    if (ref.read(sessionProvider).token != null) {
-      return const AddressBook(addresses: [], defaultId: null);
-    }
-    return _sample();
+    return _none;
   }
 
   Future<void> load() async {
@@ -152,9 +143,8 @@ class AddressesController extends Notifier<AddressBook> {
     if (token == null) return;
     try {
       _apply(await apiSend('GET', '/addresses', token: token));
-      fromServer = true;
     } on ApiException catch (e) {
-      debugPrint('Addresses: using sample addresses (${e.code}).');
+      debugPrint('Addresses: not loaded (${e.code}).');
     }
   }
 
@@ -183,107 +173,37 @@ class AddressesController extends Notifier<AddressBook> {
     );
   }
 
-  Future<void> _save(String method, String path, [Object? body]) async {
-    if (!fromServer || _token == null) return;
+  Future<String?> _save(String method, String path, [Object? body]) async {
+    final token = _token;
+    if (token == null) return 'no_token';
     try {
-      _apply(await apiSend(method, path, token: _token, body: body));
+      _apply(await apiSend(method, path, token: token, body: body));
+      return null;
     } on ApiException catch (e) {
-      debugPrint('Addresses: save failed (${e.code}), reloading.');
-      await load();
+      return e.code;
     }
   }
 
-  static AddressBook _sample() => const AddressBook(
-        addresses: [
-          Address(
-            id: 'a1',
-            label: 'Home',
-            city: 'Nablus',
-            street: 'Rafidia St. 14',
-            phone: '+970 59 123 4567',
-            location: LatLng(32.2262, 35.2381),
-          ),
-          Address(
-            id: 'a2',
-            label: 'Work',
-            city: 'Ramallah',
-            street: 'Al-Irsal St., Building 3',
-            phone: '+970 59 123 4567',
-            location: LatLng(31.9073, 35.2069),
-          ),
-        ],
-        defaultId: 'a1',
-      );
-
-  Address add({
-    required String label,
-    required String city,
-    required String street,
-    required String phone,
-    LatLng? location,
-    bool makeDefault = false,
-  }) {
-    final address = Address(
-      id: 'a${_nextId++}',
-      label: label,
-      city: city,
-      street: street,
-      phone: phone,
-      location: location,
-    );
-    state = AddressBook(
-      addresses: [...state.addresses, address],
-      defaultId: makeDefault ? address.id : (state.defaultId ?? address.id),
-    );
-    // The server gives the real id; the list is replaced by its answer.
-    _save('POST', '/addresses', {
-      'isDefault': makeDefault,
-      'label': label,
-      'city': city,
-      'street': street,
-      'phone': phone,
-      'lat': location?.latitude,
-      'lng': location?.longitude,
-    });
-    return address;
-  }
+  Future<String?> add(Address a, {bool makeDefault = false}) =>
+      _save('POST', '/addresses', {'isDefault': makeDefault, ..._body(a)});
 
   /// Edits a saved address (name, city, street, phone, map pin).
-  void update(Address address) {
-    state = AddressBook(
-      addresses: [
-        for (final a in state.addresses) a.id == address.id ? address : a,
-      ],
-      defaultId: state.defaultId,
-    );
-    _save('PATCH', '/addresses/${address.id}', {
-      'label': address.label,
-      'city': address.city,
-      'street': address.street,
-      'phone': address.phone,
-      'lat': address.location?.latitude,
-      'lng': address.location?.longitude,
-    });
-  }
+  Future<String?> update(Address a) =>
+      _save('PATCH', '/addresses/${a.id}', _body(a));
 
-  void remove(String id) {
-    final rest = [
-      for (final a in state.addresses)
-        if (a.id != id) a,
-    ];
-    state = AddressBook(
-      addresses: rest,
-      defaultId: state.defaultId == id
-          ? (rest.isEmpty ? null : rest.first.id)
-          : state.defaultId,
-    );
-    _save('DELETE', '/addresses/$id');
-  }
+  static Map<String, Object?> _body(Address a) => {
+        'label': a.label,
+        'city': a.city,
+        'street': a.street,
+        'phone': a.phone,
+        'lat': a.location?.latitude,
+        'lng': a.location?.longitude,
+      };
 
-  void setDefault(String id) {
-    state = AddressBook(addresses: state.addresses, defaultId: id);
-    _save('PATCH', '/addresses/$id/default');
-  }
+  Future<String?> remove(String id) => _save('DELETE', '/addresses/$id');
+
+  Future<String?> setDefault(String id) =>
+      _save('PATCH', '/addresses/$id/default');
 }
 
 final addressesProvider =
