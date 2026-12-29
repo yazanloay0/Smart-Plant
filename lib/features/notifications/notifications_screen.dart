@@ -58,8 +58,6 @@ class NotificationsScreen extends StatelessWidget {
   }
 }
 
-/// The notifications, newest first. Showing them counts as reading them;
-/// the ones that were new stay highlighted while they're on screen.
 class NotificationsList extends ConsumerStatefulWidget {
   const NotificationsList({super.key, this.inPanel = false});
 
@@ -210,7 +208,7 @@ class _NotificationCard extends ConsumerWidget {
           _offerOf(ref, n.couponCode!) == null
               ? ''
               : '${offerCondition(context, _offerOf(ref, n.couponCode!)!)} · '
-                  '${Localizations.localeOf(context).languageCode == 'ar' ? 'بينطبق لحاله بالسلة' : 'applies on its own in the cart'}',
+                  '${Localizations.localeOf(context).languageCode == 'ar' ? 'يُطبَّق تلقائياً في السلة' : 'applies on its own in the cart'}',
         ),
     };
 

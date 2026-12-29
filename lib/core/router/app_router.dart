@@ -3,7 +3,7 @@ import 'package:flutter/widgets.dart'
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../features/Admin/home_admin.dart';
+import '../../features/Admin/admin_dashboard_screen.dart';
 import '../../features/ar/application/ar_model_registry.dart';
 import '../../features/ar/presentation/screens/ar_preview_screen.dart';
 import '../../features/auth/presentation/screens/forgot_password_screen.dart';
@@ -73,8 +73,6 @@ abstract final class AppRoutes {
   static String bookVisit(String expertId) => '/experts/$expertId/book';
 }
 
-/// The app's top navigator: for a dialog that must open over whatever page
-/// comes next (e.g. right after signing in).
 final rootNavigatorKey = GlobalKey<NavigatorState>();
 
 /// Each staff area and the one role that may open it.
@@ -105,6 +103,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   ref.listen<Session>(sessionProvider, (prev, next) {
     if (prev?.token != next.token) sessionChanged.value++;
   });
+  // The server ended the session: the sign-in page says why.
+  ref.listen<String?>(sessionEndedProvider, (_, code) {
+    if (code != null) sessionChanged.value++;
+  });
   ref.onDispose(sessionChanged.dispose);
 
   return GoRouter(
@@ -114,16 +116,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final session = ref.read(sessionProvider);
       final path = state.uri.path;
-      // Someone remembered on this device skips the welcome and sign-in
-      // pages and lands on their own home (shop, admin panel, ...).
+      if (!session.signedIn && ref.read(sessionEndedProvider) != null) {
+        return path == AppRoutes.signIn ? null : AppRoutes.signIn;
+      }
       if (session.signedIn &&
           (path == '/' ||
               path == AppRoutes.welcome ||
               path == AppRoutes.signIn)) {
         return homeRouteFor(session.role);
       }
-      // Staff areas: only their own role. After signing out (or with the
-      // browser's back button) they can't be opened again.
       for (final MapEntry(key: root, value: role) in _staffAreas.entries) {
         // A company signs up at /vendor/register before it has an account.
         if (path == AppRoutes.vendorRegister) break;

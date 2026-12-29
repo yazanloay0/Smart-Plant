@@ -21,10 +21,6 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/api/api_client.dart';
 import '../../../../core/widgets/sp_motion.dart';
 
-// The lively part of the home page: a moving banner of ads on top, the
-// store's products in colour, the running offers, and "Eye on the land"
-// about what the occupation does to Palestinian farmers.
-
 bool _ar(BuildContext c) => Localizations.localeOf(c).languageCode == 'ar';
 String _t(BuildContext c, String en, String ar) => _ar(c) ? ar : en;
 
@@ -85,8 +81,6 @@ Widget _heading(
 
 // ───────────────────────────── Moving banner ─────────────────────────────
 
-/// Pages that slide on their own every few seconds (and by swiping), with
-/// dots under them.
 class _AutoCarousel extends StatefulWidget {
   const _AutoCarousel({
     required this.count,
@@ -200,9 +194,6 @@ class _AutoCarouselState extends State<_AutoCarousel> {
   }
 }
 
-/// One banner page, like a real ad: a photo fills the slide and a deep
-/// colour shade on the text side keeps the words readable. A product
-/// packshot ([product]) sits whole on a white card instead.
 class _Banner extends StatelessWidget {
   const _Banner({
     required this.color,
@@ -236,8 +227,6 @@ class _Banner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // A small slide (a phone, or a narrow window beside the side rail)
-    // gets smaller words so everything fits.
     return LayoutBuilder(
       builder: (context, box) => _slide(box.maxWidth < 600),
     );
@@ -345,16 +334,18 @@ class _Banner extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 6),
-                        Text(
-                          body,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: (narrow
-                                  ? SpTypography.labelMd
-                                  : SpTypography.bodyMd)
-                              .copyWith(
-                            color: Colors.white.withValues(alpha: 0.92),
-                            height: 1.4,
+                        Flexible(
+                          child: Text(
+                            body,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: (narrow
+                                    ? SpTypography.labelMd
+                                    : SpTypography.bodyMd)
+                                .copyWith(
+                              color: Colors.white.withValues(alpha: 0.92),
+                              height: 1.4,
+                            ),
                           ),
                         ),
                         SizedBox(height: narrow ? 8 : 12),
@@ -459,9 +450,6 @@ class _Blob extends StatelessWidget {
       );
 }
 
-/// The ads banner above the weather: the running offers, a product on
-/// sale, the plant doctor, engineers and what to plant this month. Built
-/// from live data, so it changes with the store.
 class HomeAdsCarousel extends ConsumerWidget {
   const HomeAdsCarousel({super.key, this.onOpenDoctor});
 
@@ -489,7 +477,7 @@ class HomeAdsCarousel extends ConsumerWidget {
           tagIcon: Icons.local_offer,
           title: c.title.of(context),
           body: '${offerCondition(context, c)} · '
-              '${_t(context, 'applies on its own', 'بينطبق لحاله بالسلة')}',
+              '${_t(context, 'applies on its own', 'يُطبَّق تلقائياً في السلة')}',
           cta: _t(context, 'Shop now', 'تسوّق الآن'),
           photo: 'assets/images/ad_offers.jpg',
           onTap: () => ref.read(shellTabProvider.notifier).go(ShellTab.store),
@@ -576,8 +564,6 @@ Color _tint(StoreProduct p) {
   return const Color(0xFFDDEBDF);
 }
 
-/// GET /products/best-sellers: product id -> pieces sold (orders that were
-/// not cancelled), most sold first. Empty when it can't load.
 final bestSellersProvider = FutureProvider<Map<String, int>>((ref) async {
   try {
     final rows = await apiSend('GET', '/products/best-sellers') as List;
@@ -593,9 +579,6 @@ final bestSellersProvider = FutureProvider<Map<String, int>>((ref) async {
 /// Which products a home row shows.
 enum HomeRow { all, rare, bestSellers }
 
-/// One row of products on the home page, with its own heading. The page
-/// spreads the rows out between its other sections. Rows go left and right
-/// (swipe, drag, Shift + wheel or the arrows).
 class HomeProductsShowcase extends ConsumerWidget {
   const HomeProductsShowcase({super.key, this.kind = HomeRow.all});
 
@@ -611,7 +594,7 @@ class HomeProductsShowcase extends ConsumerWidget {
         .average
         .compareTo(ref.read(productRatingProvider(a.id)).average));
     final sold = kind == HomeRow.bestSellers
-        ? ref.watch(bestSellersProvider).value ?? const <String, int>{}
+        ? ref.watch(bestSellersProvider).valueOrNull ?? const <String, int>{}
         : const <String, int>{};
 
     final List<StoreProduct> list;
@@ -693,8 +676,6 @@ class HomeProductsShowcase extends ConsumerWidget {
   }
 }
 
-/// A product card: coloured stage with a round photo, name, rating, price
-/// and an add button. Used on the home page and in the store.
 class ProductTileCard extends ConsumerWidget {
   const ProductTileCard(
       {super.key,
@@ -927,9 +908,6 @@ class ProductTileCard extends ConsumerWidget {
 
 // ───────────────────────────── Offers ─────────────────────────────
 
-/// The running offers as colourful tickets side by side: cart offers (they
-/// apply on their own) and products whose price dropped. Hidden when
-/// there are none.
 class HomeOffersStrip extends ConsumerWidget {
   const HomeOffersStrip({super.key});
 
@@ -1156,9 +1134,6 @@ class _Ticket extends StatelessWidget {
 
 // ───────────────────────────── Eye on the land ─────────────────────────────
 
-/// What the occupation does to Palestinian farmers and their land, as
-/// documented by the UN and human-rights groups. Each card names where it
-/// comes from.
 class HomeLandWatch extends ConsumerWidget {
   const HomeLandWatch({super.key});
 
@@ -1225,7 +1200,7 @@ class HomeLandWatch extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ar = _ar(context);
-    final news = ref.watch(landNewsProvider).value ?? const <LandNews>[];
+    final news = ref.watch(landNewsProvider).valueOrNull ?? const <LandNews>[];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1243,8 +1218,6 @@ class HomeLandWatch extends ConsumerWidget {
                   'اعتداءات الاحتلال على المزارع الفلسطيني وأرضه',
                 ),
         ),
-        // Live news from an official source; the facts below are the
-        // fallback when the news can't load.
         if (news.isNotEmpty)
           LayoutBuilder(
             builder: (context, c) => _AutoCarousel(
@@ -1382,8 +1355,6 @@ class LandNews {
   final String source;
 }
 
-/// GET /news from our server: the 3 latest stories about Palestinian
-/// farming and agricultural wells, from any outlet. Empty when it can't load.
 final landNewsProvider = FutureProvider<List<LandNews>>((ref) async {
   try {
     final rows = await apiSend('GET', '/news') as List;
@@ -1403,8 +1374,6 @@ final landNewsProvider = FutureProvider<List<LandNews>>((ref) async {
   }
 });
 
-/// A story: photo, title, two lines of summary, date and source. A tap opens
-/// the full story on the source's website.
 class _NewsCard extends StatelessWidget {
   const _NewsCard({required this.item});
 

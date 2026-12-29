@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/format/counts.dart';
 import '../../core/api/api_client.dart';
 import '../../core/models/plant_care.dart';
 import '../../core/session/session_provider.dart';
@@ -10,6 +11,7 @@ import '../../core/theme/app_typography.dart';
 import '../../core/widgets/sp_sub_page.dart';
 import '../../core/widgets/sp_tatreez.dart';
 import '../my_garden/my_garden_controller.dart';
+import '../orders/application/order_errors.dart';
 
 /// One guess of which plant is in the photo (from POST /doctor).
 class PlantGuess {
@@ -53,8 +55,6 @@ class PlantGuess {
       );
 }
 
-/// "This is a Monstera": the plant's name, how to care for it, and a button
-/// that adds it to My garden with the photo. Tap another guess to switch.
 class PlantIdCard extends ConsumerStatefulWidget {
   const PlantIdCard({super.key, required this.guesses, this.photo});
 
@@ -83,7 +83,7 @@ class _PlantIdCardState extends ConsumerState<PlantIdCard> {
         imagePath = null; // still added, without the photo
       }
     }
-    ref.read(gardenProvider.notifier).addPlant(
+    final error = await ref.read(gardenProvider.notifier).addPlant(
           name: g.title,
           type: g.name,
           waterEveryDays: g.waterEveryDays ?? 7,
@@ -93,8 +93,12 @@ class _PlantIdCardState extends ConsumerState<PlantIdCard> {
     if (!mounted) return;
     setState(() {
       _adding = false;
-      _added = true;
+      _added = error == null;
     });
+    if (error != null) {
+      spSnack(context, orderErrorText(context, error));
+      return;
+    }
     spSnack(context,
         _ar ? 'تمت إضافة ${g.title} إلى حديقتك' : '${g.title} is in your garden');
   }
@@ -159,7 +163,7 @@ class _PlantIdCardState extends ConsumerState<PlantIdCard> {
                   icon: Icons.water_drop_outlined,
                   iconColor: SpPal.green,
                   label: ar
-                      ? 'الري كل ${g.waterEveryDays} أيام'
+                      ? 'الري كل ${arDays(g.waterEveryDays!)}'
                       : 'Water every ${g.waterEveryDays} days',
                 ),
               if (g.light != null)

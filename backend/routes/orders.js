@@ -1,22 +1,3 @@
-// Orders and delivery.
-//
-//   POST  /orders                 customer: place an order from the cart
-//   GET   /orders                 customer: own orders; admin: all;
-//                                 courier: assigned to them; company: orders
-//                                 that include its products
-//   POST  /orders/:code/cancel    customer (own, still processing) or admin
-//   PATCH /orders/:code/assign    admin: { courierEmail } or null to unassign
-//   PATCH /orders/:code/status    admin: { status }
-//   POST  /orders/:code/pickup    the assigned courier: on the way
-//   POST  /orders/:code/deliver   the assigned courier (or admin): delivered
-//   POST  /orders/:code/ready     company: { ready } its part is packed (or not)
-//   POST  /orders/:code/items/:id/unavailable
-//                                 company: { note? } it can't supply this line;
-//                                 the line leaves the bill (all lines -> cancelled)
-//
-// Prices, discount and delivery fee are worked out here from the database,
-// never taken from the app, and stock moves in the same transaction.
-
 const express = require('express');
 const db = require('../db');
 const { requireAuth, requireRole } = require('./auth');
@@ -190,7 +171,7 @@ router.post('/', requireAuth, requireRole('customer'), (req, res) => {
     const { rows: products } = await client.query(
       `SELECT p.id, COALESCE(p.name_ar, p.name) AS name, p.image_asset,
               (${SALE_PRICE})::float AS price, p.stock, so.percent,
-              p.approved AND NOT p.archived AS approved, c.user_id AS company_user
+              p.approved AND c.approved AND NOT p.archived AS approved, c.user_id AS company_user
        FROM products p ${SALE_JOIN}
        JOIN companies c ON c.id = p.company_id
        WHERE p.id = ANY($1) FOR UPDATE OF p`,
@@ -224,8 +205,6 @@ router.post('/', requireAuth, requireRole('customer'), (req, res) => {
     }
     subtotal = money(subtotal);
 
-    // Offers apply on their own: the best running offer this order
-    // qualifies for (minimum total, first order only). Nothing to type.
     let discount = 0;
     let couponCode = null;
     const { rows: offers } = await client.query(
@@ -277,6 +256,13 @@ router.post('/', requireAuth, requireRole('customer'), (req, res) => {
       }
       // The product's stock counts all its sizes together.
       await client.query('UPDATE products SET stock = GREATEST(stock - $1, 0) WHERE id = $2', [l.n, p.id]);
+    }
+    // What was ordered leaves the saved cart, together with the order.
+    for (const l of lines) {
+      await client.query(
+        `DELETE FROM cart_items WHERE user_id = $1 AND product_id = $2
+           AND COALESCE(variant_id, 0) = $3`,
+        [req.auth.userId, l.productId, l.variantId || 0]);
     }
     // Each company in the order hears about it, and so does the admin.
     await notify(client, products.map((p) => p.company_user), {
@@ -344,12 +330,6 @@ async function nameOf(client, id) {
   return rows[0] ? { en: rows[0].full_name, ar: rows[0].full_name_ar || rows[0].full_name } : '';
 }
 
-/**
- * Tells the companies (and, on delivery, the admin) that order [o] moved
- * on. The customer's app already shows each status change of their order.
- *  - 'shipped': each company with a product in it (the courier took it).
- *  - 'delivered': each company and the admin.
- */
 async function announceStep(client, o, step) {
   const link = `order:${o.code}`;
   const courier = await nameOf(client, o.courier_id);
@@ -443,6 +423,13 @@ router.post('/:code/pickup', requireAuth, requireRole('courier'), (req, res) =>
       throw new Refuse(403, 'forbidden', 'This order is assigned to another courier.');
     }
     if (o.status !== 'processing') throw new Refuse(409, 'too_late', 'Already picked up.');
+    const { rowCount: notReady } = await client.query(
+      `SELECT 1 FROM order_items i JOIN products p ON p.id = i.product_id
+       WHERE i.order_id = $1 AND i.unavailable_at IS NULL AND p.company_id IS NOT NULL
+         AND NOT EXISTS (SELECT 1 FROM order_company_ready r
+                         WHERE r.order_id = i.order_id AND r.company_id = p.company_id)
+       LIMIT 1`, [o.id]);
+    if (notReady) throw new Refuse(409, 'not_ready', 'The companies have not packed this order yet.');
     await client.query(
       "UPDATE orders SET status = 'shipped', picked_up_at = now() WHERE id = $1",
       [o.id],

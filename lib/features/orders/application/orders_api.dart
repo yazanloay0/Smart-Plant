@@ -1,6 +1,3 @@
-import 'dart:convert';
-
-import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 
 import '../../../core/api/api_client.dart';
@@ -8,8 +5,6 @@ import '../../profile/application/account_controllers.dart';
 import 'orders_controller.dart';
 import '../../../core/models/localized_text.dart';
 
-/// An order from the server, plus the courier's email (the app maps it to
-/// its own courier id).
 typedef ServerOrder = ({Order order, String? courierEmail});
 
 /// Calls to /orders on the backend. All of them throw [ApiException].
@@ -166,29 +161,6 @@ abstract final class OrdersApi {
     String path,
     String token, [
     Map<String, dynamic>? body,
-  ]) async {
-    final http.Response res;
-    try {
-      final req = http.Request(method, Uri.parse('$kApiBase$path'))
-        ..headers.addAll({
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $token',
-        });
-      if (body != null) req.body = jsonEncode(body);
-      res = await http.Response.fromStream(
-        await req.send().timeout(const Duration(seconds: 20)),
-      );
-    } catch (_) {
-      throw const ApiException('network', 'Could not reach the server.');
-    }
-    final Object? decoded =
-        res.body.isEmpty ? null : jsonDecode(utf8.decode(res.bodyBytes));
-    if (res.statusCode >= 200 && res.statusCode < 300) return decoded;
-    final m = decoded is Map ? decoded : const {};
-    throw ApiException(
-      m['code']?.toString() ?? 'http_${res.statusCode}',
-      m['detail']?.toString(),
-      res.statusCode,
-    );
-  }
+  ]) =>
+      apiSend(method, path, token: token, body: body);
 }

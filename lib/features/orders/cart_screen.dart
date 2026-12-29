@@ -274,9 +274,6 @@ class _FreeDeliveryHint extends StatelessWidget {
 
 // ───────────────────────────── Quick cart ─────────────────────────────
 
-/// The cart as a small list over the current screen (drops down from the
-/// header on wide screens, slides up on phones): change amounts, remove,
-/// see the total and go to checkout without leaving the page.
 Future<void> showCartPopover(BuildContext context) {
   final l10n = AppLocalizations.of(context)!;
   return showSpPopover<void>(

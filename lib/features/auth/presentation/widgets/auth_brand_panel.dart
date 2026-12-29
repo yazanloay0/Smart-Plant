@@ -6,9 +6,6 @@ import '../../../../core/widgets/sp_tatreez.dart';
 
 const String _kLogoAsset = 'assets/images/logo_smart_planet.png';
 
-/// The photo side of the sign-in and sign-up pages: a photo from Palestine
-/// under a green shade, the logo, a welcome line and what the app gives.
-/// [compact] is the short strip at the top on phones.
 class AuthBrandPanel extends StatelessWidget {
   const AuthBrandPanel({
     super.key,
@@ -29,8 +26,6 @@ class AuthBrandPanel extends StatelessWidget {
   final String lineEn;
   final String lineAr;
 
-  /// What the page offers, as (icon, English, Arabic); by default what the
-  /// app gives a customer.
   final List<(IconData, String, String)>? features;
 
   @override

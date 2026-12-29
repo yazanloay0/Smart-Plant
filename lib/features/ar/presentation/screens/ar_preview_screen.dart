@@ -19,10 +19,6 @@ import '../../../../core/perf/sp_frame_meter.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 
-/// Interactive AR preview.
-///
-/// On a supported phone the rear camera opens and the bundled plant model can
-/// be placed on a detected floor plane. Desktop and web show a still preview.
 class ArPreviewScreen extends StatelessWidget {
   const ArPreviewScreen({
     super.key,
@@ -149,8 +145,6 @@ class _ArCameraViewState extends State<_ArCameraView> {
   double _modelScale = 1.0;
   bool _showMeter = SpPerfConfig.enabled;
 
-  /// Built once: rebuilding the camera platform view while someone drags a
-  /// slider is what makes AR feel heavy, so the widget stays identical.
   late final Widget _arView = ARView(
     onARViewCreated: _onViewCreated,
     planeDetectionConfig: PlaneDetectionConfig.horizontalAndVertical,

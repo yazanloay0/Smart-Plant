@@ -36,8 +36,6 @@ class StaffSection {
   final String? keyName;
 }
 
-/// A shortcut in the staff top bar (messages, questions, orders...), with
-/// a red count when something waits.
 class StaffTopAction {
   const StaffTopAction({
     required this.icon,
@@ -64,15 +62,8 @@ class StaffTopAction {
   final String? keyName;
 }
 
-/// Deep green of the staff headers (a shade darker than the buttons, so
-/// white text and the tatreez stitches read well on it).
 const Color _kHeader = Color(0xFF24543A);
 
-/// The same frame for every staff role, in the app's own look (paper
-/// background, green header with a tatreez band, flat hairline cards):
-/// on wide screens a sidebar with the sections; on phones a green header
-/// and the floating bottom bar the customer app uses (or a row of pills
-/// when there are many sections).
 class StaffShell extends StatefulWidget {
   const StaffShell({
     super.key,
@@ -88,12 +79,8 @@ class StaffShell extends StatefulWidget {
     this.maxContentWidth = 1800,
   });
 
-  /// Logo or photo for the header circle ('/uploads/...', an asset...);
-  /// initials when null.
   final String? photo;
 
-  /// Shortcuts always in reach: a bar over every page (wide screens) or a
-  /// row in the header (phones).
   final List<StaffTopAction> topActions;
 
   /// How wide the pages may grow (pass a big number to fill the screen).
@@ -108,19 +95,12 @@ class StaffShell extends StatefulWidget {
   final List<StaffSection> sections;
   final VoidCallback onLogout;
 
-  /// Controlled selection (the admin keeps it in a provider); when null the
-  /// shell keeps it itself.
   final int? index;
   final ValueChanged<int>? onSelect;
 
   @override
   State<StaffShell> createState() => _StaffShellState();
 
-  /// Opens the section with [keyName] from anywhere inside the shell (a
-  /// "go to orders" button on the overview...).
-  ///
-  /// From a panel or dialog over the shell (outside it in the widget tree)
-  /// it uses the shell on screen.
   static void goTo(BuildContext context, String keyName) {
     final shell =
         context.findAncestorStateOfType<_StaffShellState>() ?? _onScreen;
@@ -521,8 +501,6 @@ class _Sidebar extends StatelessWidget {
   }
 }
 
-/// Sidebar entry, styled like the customer app's sidebar: the open one is a
-/// solid green pill with its icon in a paper circle.
 class _NavTile extends StatelessWidget {
   const _NavTile({
     required this.section,
@@ -706,9 +684,6 @@ class _PhoneHeader extends StatelessWidget {
   }
 }
 
-/// Wide screens: a calm bar over every page. On the start side a greeting;
-/// on the end side round shortcuts (a red count when
-/// something waits, and then its name too) and the main action.
 class _TopBar extends StatelessWidget {
   const _TopBar({required this.shell});
 
@@ -764,8 +739,6 @@ class _TopBar extends StatelessWidget {
 void _runTopAction(BuildContext context, StaffTopAction a) =>
     a.section != null ? StaffShell.goTo(context, a.section!) : a.onTap!();
 
-/// A round shortcut; when something waits it grows to show its name and
-/// the count, so it is seen without being loud the rest of the time.
 class _TopIcon extends StatelessWidget {
   const _TopIcon({required this.action});
 
@@ -1130,8 +1103,6 @@ class _SectionPills extends StatelessWidget {
   }
 }
 
-/// Number tile used on the staff overview pages: a coloured stitch on the
-/// side, the icon in a soft square, the number big.
 class StaffStat extends StatelessWidget {
   const StaffStat({
     super.key,
@@ -1182,24 +1153,30 @@ class StaffStat extends StatelessWidget {
                         ),
                         const SizedBox(width: 12),
                         Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                value,
-                                style: SpTypography.titleMd.copyWith(
-                                  color: SpPal.ink,
-                                  fontWeight: FontWeight.w900,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerStart,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  value,
+                                  maxLines: 1,
+                                  style: SpTypography.titleMd.copyWith(
+                                    color: SpPal.ink,
+                                    fontWeight: FontWeight.w900,
+                                    height: 1.15,
+                                  ),
                                 ),
-                              ),
-                              Text(
-                                label,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: SpTypography.labelSm
-                                    .copyWith(color: SpPal.muted),
-                              ),
-                            ],
+                                Text(
+                                  label,
+                                  maxLines: 1,
+                                  style: SpTypography.labelSm
+                                      .copyWith(color: SpPal.muted),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ],
@@ -1215,8 +1192,6 @@ class StaffStat extends StatelessWidget {
   }
 }
 
-/// Stat tiles in a grid: 2 per row on phones (an odd last one fills its
-/// row), up to 4 on wide screens.
 class StaffStatGrid extends StatelessWidget {
   const StaffStatGrid({super.key, required this.children});
 
@@ -1309,8 +1284,6 @@ class StaffPanel extends StatelessWidget {
   }
 }
 
-/// On / off as two big halves ("On shift" / "Off") instead of a small
-/// switch, so it is clear which one is on.
 class StaffToggle extends StatelessWidget {
   const StaffToggle({
     super.key,

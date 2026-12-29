@@ -9,13 +9,6 @@ import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/sp_tatreez.dart';
 import 'auth_errors.dart';
 
-/// "Change password" for any signed-in account (customer, company,
-/// engineer, courier, admin), in two steps: first the current password
-/// (checked by the server), then the new one. An account made with Google
-/// that has no password yet skips straight to setting its first one.
-///
-/// [required]: for a Google account with no password, right after signing
-/// in. The dialog can't be closed until a password is saved.
 Future<void> showChangePassword(BuildContext context, {bool required = false}) {
   return showDialog<void>(
     context: context,
@@ -127,7 +120,9 @@ class _ChangePasswordDialogState extends ConsumerState<_ChangePasswordDialog> {
       _error = null;
     });
     try {
-      await AuthApi.changePassword(_token, _current.text, _next.text);
+      await ref
+          .read(sessionProvider.notifier)
+          .changePassword(_current.text, _next.text);
       if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);
       Navigator.of(context).pop();
@@ -473,9 +468,6 @@ class _ChangePasswordDialogState extends ConsumerState<_ChangePasswordDialog> {
   }
 }
 
-/// Watches the signed-in account: one made with Google that has no
-/// password yet (a new account, a sign-in, or a reopened app) gets the
-/// required "choose a password" dialog. Call from the app's root build.
 void askForMissingPassword(WidgetRef ref) {
   ref.listen<Session>(sessionProvider, (prev, next) {
     final token = next.token;

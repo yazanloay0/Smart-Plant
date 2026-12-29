@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/geo/places.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/sp_sub_page.dart';
 import '../../core/widgets/sp_tatreez.dart';
@@ -90,7 +91,7 @@ class CourierAssignButton extends ConsumerWidget {
                         !c.onShift
                             ? l10n.adminOffShift
                             : c.id == suggested?.id
-                                ? l10n.adminSuggested(order.address.city)
+                                ? l10n.adminSuggested(cityIn(context, order.address.city))
                                 : c.zoneName.of(context),
                         style: SpTypography.labelSm.copyWith(
                           color:
@@ -117,8 +118,6 @@ class CourierAssignButton extends ConsumerWidget {
   }
 }
 
-/// Admin "Delivery" section: live map, team, and orders waiting for a
-/// courier.
 class AdminDeliverySection extends ConsumerWidget {
   const AdminDeliverySection({super.key});
 
@@ -150,7 +149,7 @@ class AdminDeliverySection extends ConsumerWidget {
               MapPin(
                 point: o.destination,
                 kind: MapPinKind.customer,
-                label: '${o.id} · ${o.address.city}',
+                label: '${o.id} · ${cityIn(context, o.address.city)}',
               ),
           ],
         ),
@@ -205,16 +204,21 @@ class AdminDeliverySection extends ConsumerWidget {
                             ),
                           ),
                           Text(
-                            '${o.address.street}, ${o.address.city}',
+                            '${o.address.street}, ${cityIn(context, o.address.city)}',
                             style: SpTypography.labelSm.copyWith(
                               color: SpPal.muted,
                             ),
                           ),
                           OrderReadyLine(order: o),
+                          if (MediaQuery.sizeOf(context).width < 600) ...[
+                            const SizedBox(height: 8),
+                            CourierAssignButton(order: o),
+                          ],
                         ],
                       ),
                     ),
-                    CourierAssignButton(order: o),
+                    if (MediaQuery.sizeOf(context).width >= 600)
+                      CourierAssignButton(order: o),
                   ],
                 ),
               ),
@@ -309,7 +313,7 @@ class _CourierRow extends StatelessWidget {
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      '${ltr(o.id)} · ${o.address.city} · '
+                      '${ltr(o.id)} · ${cityIn(context, o.address.city)} · '
                       '${deliveryStageLabel(l10n, o)}',
                       style: SpTypography.labelSm.copyWith(color: SpPal.ink),
                     ),
@@ -463,7 +467,7 @@ class AdminCompaniesSection extends ConsumerWidget {
                           ),
                         ),
                         Text(
-                          '${c.contactName} · ${c.city} · ${c.email}',
+                          '${c.contactName} · ${cityIn(context, c.city)} · ${c.email}',
                           style: SpTypography.labelSm.copyWith(
                             color: SpPal.muted,
                           ),
@@ -517,8 +521,6 @@ double _commissionFrom(
   return sales * kCommissionRate;
 }
 
-/// The company's logo with a button to upload it (or a shop icon until
-/// there is one). The admin adds the official logo the company sends.
 class _CompanyLogo extends ConsumerWidget {
   const _CompanyLogo({required this.company});
 

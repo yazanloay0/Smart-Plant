@@ -6,15 +6,13 @@ import '../../../../core/widgets/sp_popover.dart';
 import '../../../../core/widgets/sp_tatreez.dart';
 import '../../../posts/posts.dart';
 
-/// The latest posts from companies and engineers, on the home page. Hidden
-/// when there are none.
 class HomePosts extends ConsumerWidget {
   const HomePosts({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ar = Localizations.localeOf(context).languageCode == 'ar';
-    final posts = ref.watch(feedProvider).value ?? const <Post>[];
+    final posts = ref.watch(feedProvider).valueOrNull ?? const <Post>[];
     if (posts.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 28, 20, 0),

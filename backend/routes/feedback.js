@@ -1,14 +1,3 @@
-// Complaints, suggestions and thanks sent to the SmartPlant admin. Anyone
-// with an account (customer, company, engineer, courier) can write one;
-// the admin reads them all, replies, and closes them.
-//
-//   GET    /feedback/mine       the user's own, newest first
-//   POST   /feedback            { kind, subject, body, orderId? }
-//   GET    /feedback            admin: all (?open=1 for not closed only)
-//   POST   /feedback/:id/reply  admin: { reply, close? }
-//   PATCH  /feedback/:id        admin: { closed }
-//   DELETE /feedback/:id        the writer before a reply, or the admin
-
 const express = require('express');
 const db = require('../db');
 const { requireAuth, requireRole } = require('./auth');

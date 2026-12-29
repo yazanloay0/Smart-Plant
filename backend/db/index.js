@@ -1,9 +1,3 @@
-// Shared PostgreSQL connection pool.
-//
-// Connection settings come from backend/.env (see .env.example):
-//   PGHOST, PGPORT, PGUSER, PGPASSWORD, PGDATABASE
-// The `pg` library reads those variable names by itself.
-
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
 
 const { Pool } = require('pg');

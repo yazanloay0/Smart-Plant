@@ -48,8 +48,6 @@ flutter:
     - assets/images/logos/
     - assets/models/
 
-  # Cairo ships with the app so text paints immediately on phones and the
-  # web, with no font download during the first frame.
   fonts:
     - family: Cairo
       fonts:

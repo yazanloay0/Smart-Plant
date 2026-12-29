@@ -23,9 +23,6 @@ class _NewPlant {
   final String? note;
 }
 
-/// "Add plant": take or pick a photo and the AI fills in the name, the kind,
-/// how often to water and the light it needs (POST /garden/identify). All of
-/// it can still be changed by hand, or typed without a photo.
 class _AddPlantDialog extends ConsumerStatefulWidget {
   const _AddPlantDialog();
 
@@ -77,8 +74,6 @@ class _AddPlantDialogState extends ConsumerState<_AddPlantDialog> {
       return;
     }
     try {
-      // The photo is kept for the plant's card; the check runs at the same
-      // time.
       final upload = apiUploadPhoto(token, bytes);
       final req =
           http.MultipartRequest('POST', Uri.parse('$kApiBase/garden/identify'))

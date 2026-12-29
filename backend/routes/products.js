@@ -1,17 +1,3 @@
-// Store products.
-//
-//   GET    /products                 everyone: approved products
-//   GET    /products?all=1           admin: every product; company: approved + its own
-//   POST   /products                 admin or company: add one
-//   PATCH  /products/:id             admin: any product; company: its own
-//   DELETE /products/:id             admin: any product; company: its own
-//   POST   /products/uploads         admin or company: product photo -> { path }
-//   PUT    /products/:id/variants    admin or company (its own): the sizes, each
-//                                    [{ id?, label, price, stock }]; [] removes them
-//
-// A company's new product waits for an admin (approved = false). Only an
-// admin can approve, and a company can't move a product to another company.
-
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
@@ -45,7 +31,7 @@ const SELECT = `
          (${SALE_PRICE})::float AS price,
          (CASE WHEN so.percent IS NULL THEN p.old_price ELSE p.price END)::float AS old_price,
          p.price::float AS base_price, so.percent AS sale_percent, so.ends_at AS sale_ends,
-         p.badge_label, p.stock, p.approved,
+         p.badge_label, p.stock, p.approved, c.approved AS company_approved,
          p.light, p.water_every_days, p.difficulty, p.pet_safe, p.treats,
          COALESCE(array_agg(DISTINCT pc.category)
                   FILTER (WHERE pc.category IS NOT NULL), '{}') AS categories,
@@ -62,7 +48,7 @@ const SELECT = `
   JOIN companies c ON c.id = p.company_id${SALE_JOIN}
   LEFT JOIN product_categories pc ON pc.product_id = p.id
   LEFT JOIN product_reviews r ON r.product_id = p.id`;
-const GROUP = ' GROUP BY p.id, c.name, c.id, c.logo_url, so.percent, so.ends_at';
+const GROUP = ' GROUP BY p.id, c.name, c.id, c.approved, c.logo_url, so.percent, so.ends_at';
 
 const one = async (id) =>
   (await db.query(`${SELECT} WHERE p.id = $1 ${GROUP}`, [id])).rows[0];
@@ -135,13 +121,12 @@ async function setCategories(client, id, categories) {
 router.get('/', optionalAuth, async (req, res) => {
   try {
     const role = req.auth?.role;
-    // Archived products never show; they only stay for old bills.
-    let where = 'WHERE p.approved AND NOT p.archived';
+    let where = 'WHERE p.approved AND c.approved AND NOT p.archived';
     const params = [];
     if (req.query.all && role === 'admin') {
       where = 'WHERE NOT p.archived';
     } else if (req.query.all && role === 'vendor') {
-      where = 'WHERE NOT p.archived AND (p.approved OR c.user_id = $1)';
+      where = 'WHERE NOT p.archived AND ((p.approved AND c.approved) OR c.user_id = $1)';
       params.push(req.auth.userId);
     }
     const { rows } = await db.query(`${SELECT} ${where} ${GROUP} ORDER BY p.created_at, p.id`, params);
@@ -152,8 +137,6 @@ router.get('/', optionalAuth, async (req, res) => {
   }
 });
 
-// GET /products/best-sellers: products on sale, most pieces sold first
-// (orders that weren't cancelled). [{ id, sold }]
 router.get('/best-sellers', async (_req, res) => {
   try {
     const { rows } = await db.query(
@@ -161,6 +144,7 @@ router.get('/best-sellers', async (_req, res) => {
        FROM order_items i
        JOIN orders o ON o.id = i.order_id AND o.status <> 'cancelled'
        JOIN products p ON p.id = i.product_id AND p.approved AND NOT p.archived
+       JOIN companies c ON c.id = p.company_id AND c.approved
        GROUP BY i.product_id
        ORDER BY sold DESC, i.product_id
        LIMIT 20`);
@@ -174,7 +158,7 @@ router.get('/best-sellers', async (_req, res) => {
 router.get('/:id', async (req, res) => {
   try {
     const p = await one(req.params.id);
-    if (!p || !p.approved) return fail(res, 404, 'not_found', 'Product not found.');
+    if (!p || !p.approved || !p.company_approved) return fail(res, 404, 'not_found', 'Product not found.');
     return res.json(p);
   } catch (error) {
     console.error('Loading product failed:', error.message);
@@ -240,6 +224,8 @@ router.post('/', ...staff, async (req, res) => {
   }
 });
 
+const KEEP_OLD_PRICE = (price) => `old_price = CASE WHEN old_price > ${price} THEN old_price END`;
+
 /** Loads the product and checks the caller may change it. */
 async function editable(req, res) {
   const p = await one(req.params.id);
@@ -279,8 +265,6 @@ router.patch('/:id', ...staff, async (req, res) => {
       pet_safe: f.petSafe,
       treats: f.treats,
     };
-    // Only the admin approves; a company editing its product sends it back
-    // for review only if the admin had not approved it yet (no change here).
     if (req.auth.role === 'admin' && typeof f.approved === 'boolean') cols.approved = f.approved;
 
     await client.query('BEGIN');
@@ -294,8 +278,10 @@ router.patch('/:id', ...staff, async (req, res) => {
     }
     const entries = Object.entries(cols).filter(([, v]) => v !== undefined);
     if (entries.length) {
-      const sets = entries.map(([k], i) => `${k} = $${i + 2}`).join(', ');
-      await client.query(`UPDATE products SET ${sets} WHERE id = $1`, [
+      const sets = entries.map(([k], i) => `${k} = $${i + 2}`);
+      const price = entries.findIndex(([k]) => k === 'price');
+      if (price >= 0) sets.push(KEEP_OLD_PRICE(`$${price + 2}::numeric`));
+      await client.query(`UPDATE products SET ${sets.join(', ')} WHERE id = $1`, [
         p.id,
         ...entries.map(([, v]) => v),
       ]);
@@ -351,9 +337,6 @@ function photoUpload(req, res) {
 
 router.post('/uploads', ...staff, photoUpload);
 
-// The sizes (or weights) of a product. Sizes left out are archived, so old
-// bills keep them. With sizes, the product's price is the cheapest size
-// and its stock is all the sizes together.
 router.put('/:id/variants', ...staff, async (req, res) => {
   const list = Array.isArray(req.body) ? req.body : req.body?.variants;
   if (!Array.isArray(list) || list.length > 12) return fail(res, 400, 'bad_variants', 'Check the sizes.');
@@ -397,7 +380,7 @@ router.put('/:id/variants', ...staff, async (req, res) => {
       `DELETE FROM cart_items WHERE product_id = $1 AND variant_id IS NOT NULL
          AND NOT (variant_id = ANY($2::bigint[]))`, [p.id, keep]);
     if (clean.length) {
-      await client.query('UPDATE products SET price = $2, stock = $3 WHERE id = $1', [
+      await client.query(`UPDATE products SET price = $2, stock = $3, ${KEEP_OLD_PRICE('$2::numeric')} WHERE id = $1`, [
         p.id, Math.min(...clean.map((v) => v.price)), clean.reduce((n, v) => n + v.stock, 0)]);
     }
     await client.query('COMMIT');

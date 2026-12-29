@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart' hide Path;
 
+import '../../core/format/counts.dart';
 import '../../core/geo/places.dart';
 import '../../core/router/app_router.dart';
 import '../../core/theme/app_typography.dart';
@@ -18,9 +19,6 @@ String _t(BuildContext c, String en, String ar) => _ar(c) ? ar : en;
 /// Palestine, for when there is nothing to frame yet.
 const LatLng _westBank = LatLng(32.0, 35.2);
 
-/// "Companies on the map": every company and nursery selling on
-/// SmartPlant as a pin with its logo. A tap on a pin or on the list shows
-/// the company and opens its page. `?id=` opens with that company chosen.
 class CompaniesMapScreen extends ConsumerStatefulWidget {
   const CompaniesMapScreen({super.key});
 
@@ -65,23 +63,21 @@ class _CompaniesMapScreenState extends ConsumerState<CompaniesMapScreen> {
   @override
   Widget build(BuildContext context) {
     final async = ref.watch(companiesProvider);
-    final all = async.value ?? const <CompanyProfile>[];
+    final all = async.valueOrNull ?? const <CompanyProfile>[];
     final cities = <String>{
       for (final c in all)
-        if ((c.city ?? '').trim().isNotEmpty) c.city!.trim(),
+        if ((c.city ?? '').trim().isNotEmpty) _cityKey(c),
     }.toList()
       ..sort();
     final shown = _city.isEmpty
         ? all
-        : all.where((c) => (c.city ?? '').trim() == _city).toList();
+        : all.where((c) => _cityKey(c) == _city).toList();
     final onMap = [
       for (final c in shown)
         if (c.point != null) c
     ];
     final selected = all.where((c) => c.id == _selected).firstOrNull;
 
-    // Once the map and the companies are both there: open on the company
-    // from ?id=, or frame them all.
     if (!_usedQuery && _ready && all.isNotEmpty) {
       _usedQuery = true;
       final id = GoRouterState.of(context).uri.queryParameters['id'];
@@ -127,7 +123,7 @@ class _CompaniesMapScreenState extends ConsumerState<CompaniesMapScreen> {
                   });
                   _frame([
                     for (final c in all)
-                      if (city.isEmpty || (c.city ?? '').trim() == city) c
+                      if (city.isEmpty || _cityKey(c) == city) c
                   ]);
                 },
                 selectedColor: SpPal.green,
@@ -541,8 +537,8 @@ class _CompanyRow extends StatelessWidget {
                       c.point == null
                           ? _t(context, 'No place on the map yet',
                               'لم يُحدَّد موقعه على الخريطة بعد')
-                          : _t(context, '${c.products} products',
-                              '${c.products} منتج'),
+                          : _t(context, enCount(c.products, 'product'),
+                              arProducts(c.products)),
                       style: SpTypography.labelSm.copyWith(
                         color: c.point == null ? SpPal.amber : SpPal.green,
                         fontWeight: FontWeight.w700,
@@ -611,8 +607,10 @@ class _SelectedCard extends StatelessWidget {
                     ),
                   const SizedBox(height: 4),
                   Text(
-                    _t(context, '${c.products} products · ${c.posts} posts',
-                        '${c.products} منتج · ${c.posts} منشور'),
+                    _t(
+                        context,
+                        '${enCount(c.products, 'product')} · ${enCount(c.posts, 'post')}',
+                        '${arProducts(c.products)} · ${arPosts(c.posts)}'),
                     style: SpTypography.labelMd.copyWith(
                       color: SpPal.green,
                       fontWeight: FontWeight.w700,
@@ -634,3 +632,6 @@ class _SelectedCard extends StatelessWidget {
     );
   }
 }
+
+String _cityKey(CompanyProfile c) =>
+    cityName((c.city ?? '').trim(), arabic: false);

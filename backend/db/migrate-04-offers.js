@@ -1,11 +1,3 @@
-// Offers that make sense: each has a start and an end day, a "first order
-// only" option, and they apply on their own at checkout (no codes to type).
-// Also fixes the sample offers (the olive season ends with November, and
-// the welcome offer is for a first order). Keeps every row; safe to run more
-// than once.
-//
-//   node db/migrate-4.js
-
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
 const db = require('./index');
 

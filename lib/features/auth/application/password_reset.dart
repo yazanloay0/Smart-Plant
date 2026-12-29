@@ -3,11 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/auth_api.dart';
 
-// Forgot password, backed by the server:
-//   POST /auth/forgot       -> a 6-digit code (hashed in password_resets)
-//   POST /auth/verify-code  -> checks it
-//   POST /auth/reset        -> saves the new password
-
 enum ResetStep { email, code, newPassword, done }
 
 class ResetState {
@@ -23,12 +18,8 @@ class ResetState {
   final ResetStep step;
   final String email;
 
-  /// The demo code the server returns while there is no mail service.
-  /// Null when the server sent none (for example, no account uses the email).
   final String? code;
 
-  /// The code the user typed and the server accepted; sent again with the
-  /// new password.
   final String? verifiedCode;
 
   /// Error code; the screen turns it into text (see auth_errors.dart).

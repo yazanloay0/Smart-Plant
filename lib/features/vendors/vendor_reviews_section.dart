@@ -9,8 +9,6 @@ import '../store/application/store_controller.dart';
 import '../../core/widgets/sp_auto_grid.dart';
 import '../store/presentation/widgets/product_reviews.dart';
 
-/// Company dashboard: reviews of this company's products, with a reply
-/// button. Unanswered reviews come first.
 class VendorReviewsSection extends ConsumerWidget {
   const VendorReviewsSection({
     super.key,

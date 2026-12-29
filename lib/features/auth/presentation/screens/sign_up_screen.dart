@@ -15,8 +15,6 @@ import '../../../../core/widgets/sp_tatreez.dart';
 import '../widgets/google_button.dart';
 import '../../application/auth_controller.dart';
 
-/// Maps every text on this screen to the ARB keys that already exist in
-/// the project (app_en.arb / app_ar.arb). No new keys are needed.
 class _Tx {
   const _Tx(this._l);
   final AppLocalizations _l;
@@ -79,8 +77,6 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     super.dispose();
   }
 
-  /// Success beat: the controller holds the welcome state for ~0.9 s, then
-  /// this listener replaces the auth stack with the home shell.
   void _onFormChanged(SignUpFormData? prev, SignUpFormData next) {
     if (prev?.status != SignUpStatus.success &&
         next.status == SignUpStatus.success) {
@@ -116,8 +112,6 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
   @override
   Widget build(BuildContext context) {
     ref.listen<SignUpFormData>(signUpControllerProvider, _onFormChanged);
-    // "Continue with Google" signs in (or makes the account) the same way
-    // as on the sign-in page.
     ref.listen<SignInFormData>(authControllerProvider, (prev, next) {
       if (prev?.status == SignInStatus.success ||
           next.status != SignInStatus.success) {
@@ -129,7 +123,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
         final result = auth.lastResult;
         if (result == null) return;
         ref.read(sessionProvider.notifier).signInWith(result,
-            appId: auth.staffAccountFor(result.user.email)?.id);
+            appId: auth.appIdFor(result.user.email));
         final messenger = ScaffoldMessenger.of(context);
         context.pushReplacement(homeRouteFor(roleFromApi(result.user.role)));
         showGoogleWelcome(messenger, context, result, fromSignUp: true);
@@ -148,7 +142,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     return AuthPage(
       panel: const AuthBrandPanel(
         photo: photo,
-        titleEn: 'Join SmartPlant',
+        titleEn: 'Join SmartPlanet',
         titleAr: 'أهلاً بك في سمارت بلانت',
         lineEn: 'A free account: your garden, your orders and an engineer '
             'who answers you.',
@@ -250,9 +244,6 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
   }
 }
 
-// -----------------------------------------------------------------------------
-// Password strength: localised label, flag-inspired colours
-// -----------------------------------------------------------------------------
 class _StrengthMeter extends StatelessWidget {
   const _StrengthMeter({required this.strength});
 
@@ -315,9 +306,6 @@ class _StrengthMeter extends StatelessWidget {
   }
 }
 
-// -----------------------------------------------------------------------------
-// Terms row
-// -----------------------------------------------------------------------------
 class _TermsRow extends StatefulWidget {
   const _TermsRow({
     required this.agreed,

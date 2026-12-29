@@ -17,8 +17,6 @@ class SpBottomNavBar extends StatelessWidget {
 
   final ValueChanged<int> onTap;
 
-  /// Optional localized labels, in destination order. Falls back to the
-  /// English labels defined on [destinations].
   final List<String>? labels;
 
   static const double _totalHeight = 106;
@@ -198,9 +196,6 @@ class SpNavDestination {
   final bool isCenter;
 }
 
-/// A tab: its icon turns filled and white with a pop and a jump when it
-/// opens (the green capsule slides in behind it), and squeezes when
-/// pressed.
 class _NavDestination extends StatefulWidget {
   const _NavDestination({
     required this.destination,
@@ -281,8 +276,6 @@ class _NavDestinationState extends State<_NavDestination> {
   }
 }
 
-/// The raised plant-doctor button in the middle: a ring keeps pulsing out
-/// of it, it squeezes when pressed, and its icon spins when it opens.
 class _AiDoctorSlot extends StatefulWidget {
   const _AiDoctorSlot({
     required this.destination,

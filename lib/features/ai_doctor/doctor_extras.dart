@@ -9,9 +9,6 @@ import '../my_garden/garden_photo.dart';
 import '../my_garden/my_garden_controller.dart';
 import '../store/application/store_controller.dart';
 
-// Extra parts of the plant doctor's start page and side panel: how it
-// works, common questions, "check one of my plants" and our treatments.
-
 bool _ar(BuildContext c) => Localizations.localeOf(c).languageCode == 'ar';
 String _t(BuildContext c, String en, String ar) => _ar(c) ? ar : en;
 
@@ -50,6 +47,7 @@ class DoctorSteps extends StatelessWidget {
             icon: steps[i].$1,
             title: steps[i].$2,
             body: steps[i].$3,
+            background: !row,
           ),
       ];
       if (!row) {
@@ -60,16 +58,25 @@ class DoctorSteps extends StatelessWidget {
           ],
         );
       }
-      return IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (var i = 0; i < cards.length; i++) ...[
-              if (i > 0) const SizedBox(width: 14),
-              Expanded(child: cards[i]),
+      Widget spread(CrossAxisAlignment align, List<Widget> items) => Row(
+            crossAxisAlignment: align,
+            children: [
+              for (var i = 0; i < items.length; i++) ...[
+                if (i > 0) const SizedBox(width: 14),
+                Expanded(child: items[i]),
+              ],
             ],
-          ],
-        ),
+          );
+      return Stack(
+        children: [
+          Positioned.fill(
+            child: spread(CrossAxisAlignment.stretch, [
+              for (final _ in cards)
+                DecoratedBox(decoration: spInkCard(radius: 16)),
+            ]),
+          ),
+          spread(CrossAxisAlignment.start, cards),
+        ],
       );
     });
   }
@@ -81,6 +88,7 @@ class _Step extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.body,
+    this.background = true,
   });
 
   final int number;
@@ -88,11 +96,14 @@ class _Step extends StatelessWidget {
   final String title;
   final String body;
 
+  /// False when the parent paints the card behind it.
+  final bool background;
+
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: spInkCard(radius: 16),
+      decoration: background ? spInkCard(radius: 16) : null,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -233,8 +244,6 @@ class DoctorQuickQuestions extends StatelessWidget {
   }
 }
 
-/// "Check one of your plants": the user's garden plants; a tap asks about
-/// that plant with a new photo.
 class DoctorMyPlants extends ConsumerWidget {
   const DoctorMyPlants({super.key, required this.onCheck});
 

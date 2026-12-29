@@ -16,13 +16,11 @@ import '../widgets/product_reviews.dart';
 import '../widgets/product_questions.dart';
 import '../widgets/product_traits.dart';
 import '../../../orders/cart_screen.dart';
+import '../../../shell/presentation/server_notice.dart';
 
 bool _isAr(BuildContext c) => Localizations.localeOf(c).languageCode == 'ar';
 String _t(BuildContext c, String en, String ar) => _isAr(c) ? ar : en;
 
-/// Products that go with [p]: the same kinds first (shared categories),
-/// then the same company, and for a plant its pots and treatments. Only
-/// what can be bought now.
 List<StoreProduct> relatedProducts(StoreProduct p, List<StoreProduct> all) {
   final tags = {...p.categoryTags}..remove(StoreCategory.allPlants);
   int score(StoreProduct o) {
@@ -47,9 +45,6 @@ List<StoreProduct> relatedProducts(StoreProduct p, List<StoreProduct> all) {
   return [for (final (o, _) in scored) o];
 }
 
-/// One product: photo and buying on top (side by side on wide screens),
-/// then what it is, how to care for it, ratings and comments, and related
-/// products.
 class ProductDetailsScreen extends ConsumerStatefulWidget {
   const ProductDetailsScreen({super.key, required this.productId});
 
@@ -94,7 +89,7 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
     if (p == null && !ref.read(storeControllerProvider.notifier).fromServer) {
       return const Scaffold(
         backgroundColor: SpPal.paper,
-        body: Center(child: CircularProgressIndicator(color: SpPal.green)),
+        body: Center(child: LoadingOrRetry()),
       );
     }
     if (p == null) {
@@ -925,8 +920,6 @@ class _CareGrid extends StatelessWidget {
   }
 }
 
-/// Related products: one row that scrolls sideways on phones (small cards),
-/// a grid of 4 per row on wide screens.
 class _RelatedGrid extends StatelessWidget {
   const _RelatedGrid({required this.products});
 

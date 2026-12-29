@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Cairo covers Arabic and Latin, so both languages share one typeface.
-/// No letter spacing: it breaks the joins between Arabic letters.
 abstract final class SpTypography {
   static TextStyle _base(double size, double lineHeight, FontWeight weight) {
     return TextStyle(

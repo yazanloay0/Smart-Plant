@@ -2,9 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 
-/// The approved SmartPlanet logo, the same artwork used on the welcome,
-/// sign-in and sign-up screens. The image already contains the app name,
-/// so don't place an extra name label next to it.
 class SpBrandMark extends StatelessWidget {
   const SpBrandMark({super.key, this.height = 38});
 

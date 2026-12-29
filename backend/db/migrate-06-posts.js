@@ -1,13 +1,3 @@
-// Posts and company pages:
-//  - posts: companies and engineers share updates (text and a photo) that
-//    customers see on the home page and on the company's page,
-//  - companies get a bio and an address for their public page,
-//  - logins for Agricare (Sabi) and Agrimatco (Miqdadi),
-//  - the two leftover demo companies (no products for sale) are removed.
-// Safe to run more than once.
-//
-//   node db/migrate-6.js
-
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
 const bcrypt = require('bcryptjs');
 const db = require('./index');
@@ -65,8 +55,6 @@ const ABOUT = {
        WHERE name = $1`, [name, about, address]);
   }
 
-  // Leftover demo companies: drop their old products that no bill uses, then
-  // the company itself once nothing points to it.
   for (const name of ['Flora Botanics', 'Desert Bloom Co.']) {
     const { rows: [c] } = await db.query('SELECT id FROM companies WHERE name = $1', [name]);
     if (!c) continue;

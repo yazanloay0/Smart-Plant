@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/geo/places.dart';
 import '../../core/router/app_router.dart';
 import '../../core/session/session_provider.dart';
+import '../shell/presentation/server_notice.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/staff_shell.dart';
 import '../../core/widgets/sp_sub_page.dart';
@@ -21,14 +22,9 @@ import '../vendors/vendor_orders.dart';
 import '../orders/application/order_errors.dart';
 import '../../core/widgets/sp_motion.dart';
 
-/// Label for an order's delivery stage, including "ready for pickup".
 String deliveryStageLabel(AppLocalizations l10n, Order o) =>
-    o.isAssigned ? l10n.statusAssigned : orderStatusLabel(l10n, o.status);
+    o.isAssigned && o.allReady ? l10n.statusAssigned : orderStatusLabel(l10n, o.status);
 
-/// The courier's app. The job has two taps per order and nothing moves by
-/// itself:
-///  1. at the warehouse, load the order → "Loaded, on my way" (on the way);
-///  2. at the customer's door → "Delivered".
 class CourierDashboardScreen extends ConsumerWidget {
   const CourierDashboardScreen({super.key});
 
@@ -43,6 +39,14 @@ class CourierDashboardScreen extends ConsumerWidget {
     ref.watch(couriersProvider);
 
     if (courier == null) {
+      // Their page needs the list from the server first.
+      if (session.role == SessionRole.courier &&
+          !ref.read(couriersProvider.notifier).fromServer) {
+        return const Scaffold(
+          backgroundColor: SpPal.paper,
+          body: Center(child: LoadingOrRetry()),
+        );
+      }
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (context.mounted) context.go(AppRoutes.signIn);
       });
@@ -350,7 +354,27 @@ class _DeliveryCard extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 12),
-          if (o.isAssigned)
+          if (o.isAssigned && !o.allReady)
+            SpInkButton(
+              key: Key('pickup-wait-${o.id}'),
+              label: t('Not packed yet · check again',
+                  'لم يُجهَّز بعد · تحقق مجدداً'),
+              icon: Icons.refresh_rounded,
+              color: SpPal.card,
+              textColor: SpPal.ink,
+              expand: true,
+              onPressed: () async {
+                await orders.load();
+                if (!context.mounted) return;
+                final now = ref
+                    .read(ordersProvider)
+                    .where((x) => x.id == o.id)
+                    .firstOrNull;
+                if (now == null || now.allReady) return;
+                spSnack(context, orderErrorText(context, 'not_ready'));
+              },
+            )
+          else if (o.isAssigned)
             SpInkButton(
               key: Key('pickup-${o.id}'),
               label: t('Loaded, on my way', 'تم الاستلام'),

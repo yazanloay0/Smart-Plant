@@ -7,8 +7,6 @@ import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
 
-/// Pictures picked on the device (product photos) live here until the
-/// backend can store them. Their "path" looks like `upload:3`.
 final Map<String, Uint8List> _uploads = {};
 
 /// Keeps [bytes] and returns a path that [spImage] can show.
@@ -18,8 +16,6 @@ String registerUpload(Uint8List bytes) {
   return path;
 }
 
-/// Image for a bundled asset, a picture picked on this device, or a photo
-/// stored on the backend.
 Image spImage(
   String path, {
   BoxFit? fit,
@@ -80,8 +76,6 @@ Image spImage(
   );
 }
 
-/// Paints [icon] on a soft green square, as an image, so every place that
-/// shows product photos (cards, carts, orders) can show it the same way.
 class _IconImage extends ImageProvider<_IconImage> {
   const _IconImage(this.icon);
 

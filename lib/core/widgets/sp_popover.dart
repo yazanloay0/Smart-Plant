@@ -4,11 +4,6 @@ import '../theme/app_typography.dart';
 import 'sp_sub_page.dart';
 import 'sp_tatreez.dart';
 
-/// A quick panel over the current screen, for things that don't need a
-/// page of their own (my orders, notifications...). On phones it slides up
-/// from the bottom; on wide screens it drops down at the top corner, under
-/// the header buttons. Close it by tapping outside, dragging it down or the
-/// ✕ button.
 Future<T?> showSpPopover<T>(
   BuildContext context, {
   required String title,
@@ -37,8 +32,6 @@ Future<T?> showSpPopover<T>(
       constraints: BoxConstraints(
         maxHeight: MediaQuery.sizeOf(context).height * 0.85,
       ),
-      // `useSafeArea` only keeps clear of the top system bar; lift the panel
-      // above the phone's navigation bar too so the footer stays tappable.
       builder: (ctx) => SafeArea(
         top: false,
         child: panel(ctx, sheet: true),
@@ -174,9 +167,6 @@ class _Panel extends StatelessWidget {
   }
 }
 
-/// Shows a whole page (one built with SpSubPage: offers, favourites,
-/// addresses...) as a quick panel over the current screen instead of
-/// opening it as a new page.
 Future<void> showPageAsPanel(
   BuildContext context, {
   required String title,

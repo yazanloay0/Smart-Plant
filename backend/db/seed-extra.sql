@@ -1,7 +1,3 @@
--- More sample data: Elena's third plant and watering history, the
--- engineer's reviews, visits and chats. Part of `npm run db:setup`, and
--- added to older databases by `node db/migrate-2.js`.
-
 -- Elena's garden: Peace Lily, and a watering history for every plant.
 INSERT INTO garden_plants (user_id, name, plant_type, light, water_every_days, last_watered, image_path)
 SELECT u.id, 'Peace Lily', 'Spathiphyllum', 'medium', 5, now() - interval '6 days',

@@ -4,8 +4,6 @@ import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
-/// Client for Neural4D's image-to-3D API.
-/// https://docs.neural4d.com
 class ImageTo3DService {
   ImageTo3DService({required this.token});
 

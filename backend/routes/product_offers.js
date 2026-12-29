@@ -1,13 +1,3 @@
-// Price offers a company asks for on its own products. The admin approves
-// (or turns down) each one; an approved offer lowers the product's price
-// in the store on its days, with the old price shown crossed out.
-//
-//   GET    /product-offers/mine   company: its offers, newest first
-//   POST   /product-offers        company: { productId, percent, startsAt, endsAt, note? }
-//   DELETE /product-offers/:id    company: withdraw a waiting one, or end a running one today
-//   GET    /product-offers        admin: all (?pending=1 for waiting only)
-//   PATCH  /product-offers/:id    admin: { status: 'approved' | 'rejected', adminNote? }
-
 const express = require('express');
 const db = require('../db');
 const { requireAuth, requireRole } = require('./auth');
@@ -15,10 +5,6 @@ const { Refuse, handle, str } = require('./util');
 
 const router = express.Router();
 
-/**
- * The offer running today on product `p` (as `so`), for joins: the best
- * approved one whose days include today.
- */
 const SALE_JOIN = `
   LEFT JOIN LATERAL (
     SELECT po.percent, po.ends_at FROM product_offers po
@@ -136,8 +122,6 @@ router.delete('/product-offers/:id', requireAuth, requireRole('vendor', 'admin')
       const companyId = await myCompanyId(req.auth.userId);
       if (String(o.company_id) !== String(companyId)) throw new Refuse(404, 'not_found');
     }
-    // An approved offer that already ran on earlier days is kept as history
-    // and just ends yesterday. Orders keep the price they were bought at.
     const { rows: [t] } = await db.query(
       'SELECT $1::date < current_date AS ran_before', [day(o.starts_at)]);
     if (o.status === 'approved' && t.ran_before) {
@@ -165,6 +149,8 @@ router.patch('/product-offers/:id', requireAuth, requireRole('admin'),
     const adminNote = str(req.body?.adminNote).slice(0, 300) || null;
     const o = await one(req.params.id);
     if (status === 'approved') {
+      const { rows: [d] } = await db.query('SELECT $1::date < current_date AS over', [day(o.ends_at)]);
+      if (d.over) throw new Refuse(409, 'offer_over', 'The days of this offer have already passed.');
       const { rowCount: clash } = await db.query(
         `SELECT 1 FROM product_offers
          WHERE product_id = $1 AND id <> $2 AND status = 'approved'

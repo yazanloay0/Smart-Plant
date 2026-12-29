@@ -7,7 +7,6 @@ import '../../core/theme/app_typography.dart';
 import '../../core/widgets/sp_sub_page.dart';
 import '../../core/widgets/sp_tatreez.dart';
 import '../../l10n/generated/app_localizations.dart';
-import '../../core/session/session_provider.dart';
 import '../profile/application/account_controllers.dart';
 import '../store/application/store_controller.dart';
 import 'application/coupons.dart';
@@ -49,8 +48,6 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     if (_placing) return;
     setState(() => _placing = true);
     final (placed, error) = await ref.read(ordersProvider.notifier).placeOrder(
-          customerName: ref.read(sessionProvider).name,
-          coupon: ref.read(cartOfferProvider),
           lines: lines,
           address: address,
           payment: _payment,
@@ -125,8 +122,6 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     if (!mounted) return;
     final overlay = Navigator.of(context, rootNavigator: true).overlay!;
     context.go(AppRoutes.home);
-    // The new order in the quick panel, over the home page (once this page
-    // is gone).
     if (goToOrders == true) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (overlay.mounted) showMyOrders(overlay.context);
@@ -192,16 +187,18 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             SpSectionTitle(
               title: l10n.checkoutAddress,
               icon: Icons.location_on_outlined,
-              trailing: TextButton(
-                onPressed: _newAddress,
-                child: Text(
-                  l10n.checkoutAddAddress,
-                  style: SpTypography.labelLg.copyWith(
-                    color: SpPal.red,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
+              trailing: book.addresses.isEmpty
+                  ? null
+                  : TextButton(
+                      onPressed: _newAddress,
+                      child: Text(
+                        l10n.checkoutAddAddress,
+                        style: SpTypography.labelLg.copyWith(
+                          color: SpPal.red,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
             ),
             const SizedBox(height: 10),
             if (book.addresses.isEmpty)

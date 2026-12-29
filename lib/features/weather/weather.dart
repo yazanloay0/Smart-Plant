@@ -10,9 +10,6 @@ import '../../core/theme/app_typography.dart';
 import '../../core/widgets/sp_tatreez.dart';
 import '../profile/application/account_controllers.dart';
 
-// Live weather for the customer's default address, from Open-Meteo
-// (free, no API key). It turns the forecast into one plant-care tip.
-
 class DayForecast {
   const DayForecast({
     required this.date,
@@ -447,9 +444,6 @@ class _Fact extends StatelessWidget {
   }
 }
 
-/// The weather in one line for the phone home's top card (light text on a
-/// dark card): sky, temperature, city and today's plant tip. Tapping it
-/// opens the full forecast.
 class WeatherStrip extends ConsumerWidget {
   const WeatherStrip({super.key, this.onTap});
 
@@ -458,7 +452,7 @@ class WeatherStrip extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ar = _ar(context);
-    final w = ref.watch(weatherProvider).value;
+    final w = ref.watch(weatherProvider).valueOrNull;
     const fg = _kOnNight;
     final muted = fg.withValues(alpha: 0.72);
     if (w == null) {

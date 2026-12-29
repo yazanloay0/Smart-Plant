@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/router/app_router.dart';
+import '../../core/geo/places.dart';
+import '../../core/format/counts.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/sp_auto_grid.dart';
 import '../../core/widgets/sp_image.dart';
@@ -62,9 +64,6 @@ Future<void> openVisitsRoute(List<Visit> stops) async {
 
 // ───────────────────────────── Today ─────────────────────────────
 
-/// The engineer's day at a glance: the four working slots as a timeline
-/// (what's booked, closed or free, and where "now" is), the next visit with
-/// a countdown, and one tap to the route through today's gardens.
 class ExpertTodayCard extends ConsumerWidget {
   const ExpertTodayCard({super.key, required this.expert});
 
@@ -78,7 +77,8 @@ class ExpertTodayCard extends ConsumerWidget {
       for (final v in ref.watch(myVisitsProvider))
         if (_sameDay(v.day, today) && v.status != VisitStatus.declined) v,
     ];
-    final busy = ref.watch(expertBusyProvider(expert.id)).value ?? const {};
+    final busy =
+        ref.watch(expertBusyProvider(expert.id)).valueOrNull ?? const {};
     final todayKey = visitDayKey(today);
 
     Visit? at(String slot) {
@@ -140,7 +140,7 @@ class ExpertTodayCard extends ConsumerWidget {
                       const SizedBox(height: 2),
                       Text(
                         '${MaterialLocalizations.of(context).formatFullDate(today)}'
-                        ' · ${expert.worksOn(today) ? _t(context, '$booked of ${expert.workSlots.length} slots booked', '$booked من ${expert.workSlots.length} أوقات محجوزة') : _t(context, 'Day off', 'يوم عطلة')}',
+                        '\n${expert.worksOn(today) ? _t(context, '$booked of ${expert.workSlots.length} slots booked', '$booked من ${expert.workSlots.length} أوقات محجوزة') : _t(context, 'Day off', 'يوم عطلة')}',
                         style: SpTypography.labelMd
                             .copyWith(color: Colors.white70),
                       ),
@@ -209,8 +209,8 @@ class ExpertTodayCard extends ConsumerWidget {
                             'لا توجد زيارات أخرى اليوم.')
                         : _t(
                             context,
-                            'Next: ${next.customerName} in ${next.address.city} · ${countdown(next)}',
-                            'التالي: ${next.customerName} في ${next.address.city} · ${countdown(next)}',
+                            'Next: ${next.customerName} in ${cityIn(context, next.address.city)} · ${countdown(next)}',
+                            'التالي: ${next.customerName} في ${cityIn(context, next.address.city)} · ${countdown(next)}',
                           ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -232,7 +232,7 @@ class ExpertTodayCard extends ConsumerWidget {
                     icon: Icons.route_outlined,
                     label: upcoming.length > 1
                         ? _t(context, 'Route (${upcoming.length})',
-                            'المسار (${upcoming.length} زيارات)')
+                            'المسار (${arCount(upcoming.length, 'زيارة', 'زيارتان', 'زيارات', 'زيارة', 'زيارة')})')
                         : _t(context, 'Directions', 'فتح المسار'),
                     filled: true,
                     onTap: () => openVisitsRoute(upcoming),
@@ -375,7 +375,7 @@ class _SlotTile extends StatelessWidget {
     final (String title, String sub, IconData icon, Color tint) = switch (v) {
       Visit(status: VisitStatus.accepted) => (
           v.customerName,
-          v.address.city,
+          cityIn(context, v.address.city),
           Icons.home_work_outlined,
           SpPal.amber,
         ),
@@ -399,9 +399,7 @@ class _SlotTile extends StatelessWidget {
         ),
       _ => (
           _t(context, 'Free', 'متاح'),
-          past
-              ? ''
-              : _t(context, 'Customers can book', 'متاح للحجز'),
+          past ? '' : _t(context, 'Customers can book', 'متاح للحجز'),
           Icons.event_available_outlined,
           Colors.white54,
         ),
@@ -597,8 +595,7 @@ class _RequestCard extends ConsumerWidget {
                 Text(
                   waited.inHours < 1
                       ? _t(context, 'new', 'جديد')
-                      : _t(context, '${waited.inHours}h ago',
-                          'منذ ${waited.inHours} ساعة'),
+                      : agoText(context, v.createdAt!),
                   style: SpTypography.labelSm.copyWith(color: SpPal.muted),
                 ),
             ],
@@ -610,7 +607,7 @@ class _RequestCard extends ConsumerWidget {
               const SizedBox(width: 4),
               Expanded(
                 child: Text(
-                  '${v.address.street}، ${v.address.city}',
+                  '${v.address.street}، ${cityIn(context, v.address.city)}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: SpTypography.labelMd.copyWith(color: SpPal.muted),
@@ -634,7 +631,19 @@ class _RequestCard extends ConsumerWidget {
               ),
             ),
           ],
-          if (clash) ...[
+          if (v.expired) ...[
+            const SizedBox(height: 8),
+            Text(
+              _t(
+                  context,
+                  'Its time has passed. Decline it so the customer can book another.',
+                  'مضى موعدها دون رد. اعتذر عنها ليحجز الزبون موعداً آخر.'),
+              style: SpTypography.labelSm.copyWith(
+                color: SpPal.red,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ] else if (clash) ...[
             const SizedBox(height: 8),
             Row(
               children: [
@@ -674,21 +683,22 @@ class _RequestCard extends ConsumerWidget {
                       notifier.setStatus(v.id, VisitStatus.declined),
                 ),
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: SpInkButton(
-                  key: Key('visit-accept-${v.id}'),
-                  label: _t(context, 'Accept', 'قبول'),
-                  icon: Icons.check,
-                  expand: true,
-                  onPressed: clash
-                      ? () => spSnack(
-                          context,
-                          _t(context, 'Free that time first.',
-                              'افتح هذا الوقت أولاً.'))
-                      : () => notifier.setStatus(v.id, VisitStatus.accepted),
+              if (!v.expired) const SizedBox(width: 8),
+              if (!v.expired)
+                Expanded(
+                  child: SpInkButton(
+                    key: Key('visit-accept-${v.id}'),
+                    label: _t(context, 'Accept', 'قبول'),
+                    icon: Icons.check,
+                    expand: true,
+                    onPressed: clash
+                        ? () => spSnack(
+                            context,
+                            _t(context, 'Free that time first.',
+                                'افتح هذا الوقت أولاً.'))
+                        : () => notifier.setStatus(v.id, VisitStatus.accepted),
+                  ),
                 ),
-              ),
             ],
           ),
         ],
@@ -699,8 +709,6 @@ class _RequestCard extends ConsumerWidget {
 
 // ───────────────────────────── Impact ─────────────────────────────
 
-/// What the engineer's work added up to: gardens visited, people helped,
-/// how often they say yes, and a leaf for every visit this month.
 class ExpertImpactCard extends ConsumerWidget {
   const ExpertImpactCard({super.key, required this.expert});
 
@@ -748,10 +756,12 @@ class ExpertImpactCard extends ConsumerWidget {
         children: [
           Row(
             children: [
-              number('${done.length}',
-                  _t(context, 'gardens visited', 'حديقة تمت زيارتها'), SpPal.green),
-              number('$helped', _t(context, 'people helped', 'شخصاً تمت مساعدته'),
-                  SpPal.ink),
+              number(
+                  '${done.length}',
+                  _t(context, 'gardens visited', 'حديقة تمت زيارتها'),
+                  SpPal.green),
+              number('$helped',
+                  _t(context, 'people helped', 'شخصاً تمت مساعدته'), SpPal.ink),
               number(
                   rate == null ? '—' : '$rate%',
                   _t(context, 'requests accepted', 'من الطلبات تم قبولها'),
@@ -798,9 +808,6 @@ class ExpertImpactCard extends ConsumerWidget {
 
 // ───────────────────────────── Week calendar ─────────────────────────────
 
-/// The engineer's week: every day × working slot. Booked visits show who
-/// and where; a free slot closes with a tap (customers can't book it) and
-/// a closed one opens again. A whole day closes from its header.
 class ExpertWeekCalendar extends ConsumerStatefulWidget {
   const ExpertWeekCalendar({super.key, required this.expert});
 
@@ -838,7 +845,7 @@ class _ExpertWeekCalendarState extends ConsumerState<ExpertWeekCalendar> {
     final start = today.add(Duration(days: _week * 7));
     final days = [for (var i = 0; i < 7; i++) start.add(Duration(days: i))];
     final busy =
-        ref.watch(expertBusyProvider(widget.expert.id)).value ?? const {};
+        ref.watch(expertBusyProvider(widget.expert.id)).valueOrNull ?? const {};
     final visits = ref.watch(myVisitsProvider);
 
     Visit? visitAt(DateTime d, String s) {
@@ -1218,9 +1225,10 @@ class _WorkHoursFormState extends ConsumerState<_WorkHoursForm> {
   Future<void> _save() async {
     if (_days.isEmpty || _slots.isEmpty) {
       setState(() => _error = _days.isEmpty
-          ? _t(context, 'Pick at least one day.', 'اختر يوماً واحداً على الأقل.')
-          : _t(
-              context, 'Pick at least one time.', 'اختر وقتاً واحداً على الأقل.'));
+          ? _t(
+              context, 'Pick at least one day.', 'اختر يوماً واحداً على الأقل.')
+          : _t(context, 'Pick at least one time.',
+              'اختر وقتاً واحداً على الأقل.'));
       return;
     }
     setState(() {
@@ -1247,8 +1255,8 @@ class _WorkHoursFormState extends ConsumerState<_WorkHoursForm> {
     } else {
       setState(() {
         _busy = false;
-        _error = _t(
-            context, 'Could not save. Try again.', 'تعذّر الحفظ. يرجى المحاولة مرة أخرى.');
+        _error = _t(context, 'Could not save. Try again.',
+            'تعذّر الحفظ. يرجى المحاولة مرة أخرى.');
       });
     }
   }
@@ -1399,7 +1407,7 @@ class _CalendarCell extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            v.address.city,
+                            cityIn(context, v.address.city),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: SpTypography.labelSm.copyWith(
@@ -1429,9 +1437,6 @@ class _CalendarCell extends StatelessWidget {
 
 // ───────────────────────────── Visit report ─────────────────────────────
 
-/// Closes a visit with a short report: what was wrong, what to do (one
-/// step a line), products from the store and when to come back. The
-/// customer sees it on their visit.
 Future<void> showVisitReport(BuildContext context, Visit visit) {
   return showSpPopover<void>(
     context,
@@ -1619,8 +1624,9 @@ class _VisitReportFormState extends ConsumerState<_VisitReportForm> {
           key: const Key('report-product-search'),
           controller: _search,
           onChanged: (_) => setState(() {}),
-          decoration: _field(_t(context, 'Search the store…', 'ابحث في المتجر…'))
-              .copyWith(prefixIcon: const Icon(Icons.search)),
+          decoration:
+              _field(_t(context, 'Search the store…', 'ابحث في المتجر…'))
+                  .copyWith(prefixIcon: const Icon(Icons.search)),
         ),
         for (final p in suggestions)
           ListTile(
@@ -1644,7 +1650,8 @@ class _VisitReportFormState extends ConsumerState<_VisitReportForm> {
             }),
           ),
         const SizedBox(height: 14),
-        _label(_t(context, 'Come back to check?', 'هل تحتاج إلى زيارة متابعة؟')),
+        _label(
+            _t(context, 'Come back to check?', 'هل تحتاج إلى زيارة متابعة؟')),
         const SizedBox(height: 6),
         Wrap(
           spacing: 6,
@@ -1672,8 +1679,6 @@ class _VisitReportFormState extends ConsumerState<_VisitReportForm> {
   }
 }
 
-/// The report on a finished visit, for the customer (with the products
-/// to add to the cart and a follow-up to book) and the engineer.
 class VisitReportView extends ConsumerWidget {
   const VisitReportView({
     super.key,
@@ -1817,7 +1822,8 @@ class VisitReportView extends ConsumerWidget {
                             ),
                             if (!forEngineer)
                               IconButton(
-                                tooltip: _t(context, 'Add to cart', 'إلى السلة'),
+                                tooltip:
+                                    _t(context, 'Add to cart', 'إلى السلة'),
                                 onPressed: () {
                                   final ok = ref
                                       .read(storeControllerProvider.notifier)
@@ -1877,8 +1883,6 @@ class VisitReportView extends ConsumerWidget {
 
 // ───────────────────────────── Reviews ─────────────────────────────
 
-/// What customers said about the engineer: the rating with a bar per star,
-/// and each review with a place to answer it.
 class ExpertReviewsSection extends ConsumerWidget {
   const ExpertReviewsSection({super.key, required this.expert});
 
@@ -2083,8 +2087,8 @@ class _ReviewTileState extends ConsumerState<_ReviewTile> {
               minLines: 2,
               maxLines: 4,
               decoration: InputDecoration(
-                hintText:
-                    _t(context, 'Thank them, or explain…', 'اشكر العميل أو وضّح له…'),
+                hintText: _t(context, 'Thank them, or explain…',
+                    'اشكر العميل أو وضّح له…'),
                 filled: true,
                 fillColor: SpPal.paper,
                 border: OutlineInputBorder(
@@ -2152,8 +2156,6 @@ class _ReviewTileState extends ConsumerState<_ReviewTile> {
 void openExpertPublicPage(BuildContext context, Expert expert) =>
     context.push(AppRoutes.expert(expert.id));
 
-/// A visit card that follows the visit as it changes (accepted, closed
-/// with a report...) while it stays open in a panel.
 class _LiveVisitCard extends ConsumerWidget {
   const _LiveVisitCard({required this.id});
 

@@ -1,8 +1,3 @@
-// Complaints and feedback to the admin, and where each company is on the map.
-// Safe to run more than once.
-//
-//   node db/migrate-10.js
-
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
 const db = require('./index');
 
@@ -23,8 +18,6 @@ const steps = [
   'CREATE INDEX IF NOT EXISTS feedback_user_idx ON feedback (user_id, created_at DESC)',
   'ALTER TABLE companies ADD COLUMN IF NOT EXISTS lat DOUBLE PRECISION',
   'ALTER TABLE companies ADD COLUMN IF NOT EXISTS lng DOUBLE PRECISION',
-  // Rough pins for the companies we already have, from their addresses.
-  // Each company can move its own pin from its profile.
   ...[
     ['مشتل عرفة – نابلس', 32.2228, 35.2712],
     ['محلات خلفة للمواد الزراعية وتنسيق الحدائق', 32.2219, 35.2610],
@@ -40,9 +33,9 @@ const steps = [
 (async () => {
   try {
     for (const sql of steps) await db.query(sql);
-    console.log('migrate-10: feedback and company locations ready.');
+    console.log('migrate-10-feedback: feedback and company locations ready.');
   } catch (e) {
-    console.error('migrate-10 failed:', e.message);
+    console.error('migrate-10-feedback failed:', e.message);
     process.exitCode = 1;
   } finally {
     await db.pool.end();

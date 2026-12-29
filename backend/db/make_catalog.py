@@ -1,16 +1,6 @@
-# Builds catalog.json, the store's real catalog (prices in shekels).
-# Edit the lists below, then:  python db/make_catalog.py  and  node db/load-catalog.js
-#
-# Each product: (id, company, name_ar, name_en, desc_ar, desc_en, price,
-#                stock, categories, care, treats, badge, photo search)
-# care = (light, water_every_days, difficulty, pet_safe) or None.
 import json
 import os
 
-# The five real companies, from their own Facebook pages (name, city, phone,
-# address, logo). Products marked "seen on their page" are the ones they post
-# about; the rest are the kind of thing each one sells. Prices are our
-# estimates: ask each company for its real price list.
 COMPANIES = {
     # key: name, city, phone, address, logo, account email (demo login) or None
     'arafeh': dict(name='مشتل عرفة – نابلس', city='Nablus', phone='',
@@ -57,15 +47,15 @@ add('olive-mature', 'arafeh', 'زيتونة معمّرة للحديقة (15 سن
 add('fig-khdari', 'arafeh', 'تين خضاري', 'Khdari fig',
     'تين أخضر حلو، من أطيب أصناف بلادنا. بيحمل بالصيف.',
     'A sweet green fig, one of our finest. Fruits in summer.',
-    30, 40, T, ('bright', 7, E, True), [], 'Baladi', 'Ficus carica green fig fruit')
+    30, 40, T, ('bright', 7, E, False), [], 'Baladi', 'Ficus carica green fig fruit')
 add('fig-swadi', 'arafeh', 'تين سوادي', 'Swadi fig',
     'تين أسود عسلي، بيصلح للأكل والتجفيف.',
     'A dark honey-sweet fig, for eating fresh or drying.',
-    30, 35, T, ('bright', 7, E, True), [], 'Baladi', 'Ficus carica black figs')
+    30, 35, T, ('bright', 7, E, False), [], 'Baladi', 'Ficus carica black figs')
 add('fig-mwazi', 'arafeh', 'تين موازي', 'Mwazi fig',
     'صنف فلسطيني قديم، ثمره كبير ولونه بنفسجي.',
     'An old Palestinian variety with large purple fruit.',
-    30, 25, T, ('bright', 7, E, True), [], 'Heritage', 'fig tree with fruits')
+    30, 25, T, ('bright', 7, E, False), [], 'Heritage', 'fig tree with fruits')
 add('prickly-pear', 'arafeh', 'صبر (تين شوكي)', 'Prickly pear (sabr)',
     'رمز الصمود بأرضنا، ما بدّه مي تقريباً وثمره بيطلع آخر الصيف.',
     'A symbol of steadfastness on our land: needs almost no water, fruits in late summer.',
@@ -73,7 +63,7 @@ add('prickly-pear', 'arafeh', 'صبر (تين شوكي)', 'Prickly pear (sabr)',
 add('lemon-baladi', 'arafeh', 'ليمون بلدي', 'Baladi lemon',
     'ليمون بلدي عصيري، بيحمل أكثر من مرة بالسنة.',
     'Juicy local lemon that fruits more than once a year.',
-    45, 30, T, ('bright', 4, M, True), [], 'Baladi', 'Citrus limon tree fruit')
+    45, 30, T, ('bright', 4, M, False), [], 'Baladi', 'Citrus limon tree fruit')
 add('pomegranate', 'arafeh', 'رمان', 'Pomegranate',
     'رمان أحمر حامض-حلو، بيتحمّل الحر والعطش.',
     'Red sweet-sour pomegranate that handles heat and dry spells.',
@@ -81,11 +71,11 @@ add('pomegranate', 'arafeh', 'رمان', 'Pomegranate',
 add('grape-dabouki', 'arafeh', 'دالية عنب دابوقي (خليلي)', 'Dabouki grapevine (Hebron)',
     'صنف عنب الخليل المشهور، بيصلح للأكل وورقه للمحاشي.',
     "Hebron's famous grape: for eating, and its leaves for stuffing.",
-    30, 35, T, ('bright', 5, M, True), [], 'Hebron', 'Vitis vinifera grapes vine')
+    30, 35, T, ('bright', 5, M, False), [], 'Hebron', 'Vitis vinifera grapes vine')
 add('apricot-mestkawi', 'arafeh', 'مشمش مستكاوي', 'Mestkawi apricot',
     'مشمش بلدي عطري، بيطلع بأيار.',
     'Fragrant local apricot, ripe in May.',
-    35, 25, T, ('bright', 7, M, True), [], 'Baladi', 'apricot tree fruits')
+    35, 25, T, ('bright', 7, M, False), [], 'Baladi', 'apricot tree fruits')
 add('almond', 'arafeh', 'لوز', 'Almond',
     'لوز بيزهر بشباط وبيتحمّل الأرض الصخرية.',
     'Blooms in February and grows in rocky ground.',
@@ -108,7 +98,7 @@ add('herb-maramia', 'arafeh', 'ميرمية (شتلة)', 'Sage plant',
 add('herb-naana', 'arafeh', 'نعنع (شتلة)', 'Mint plant',
     'نعنع للشاي والسلطة، بيكبر بسرعة.',
     'Mint for tea and salads; grows fast.',
-    6, 80, H, ('medium', 3, E, True), [], 'Herb', 'Mentha spicata plant')
+    6, 80, ['outdoor'], ('medium', 3, E, False), [], 'Herb', 'Mentha spicata plant')
 add('herb-rosemary', 'arafeh', 'حصالبان (إكليل الجبل)', 'Rosemary',
     'نبتة عطرية دائمة الخضرة، ريحتها حلوة بالحديقة.',
     'An evergreen fragrant herb for the garden.',
@@ -283,8 +273,6 @@ add('brandt-biomaster', 'sabi', 'بايوماستر (سماد سائل) – BRAN
     'Liquid fertilizer for stronger growth and roots, for vegetables and trees. 1 L.',
     50, 40, ['fertilizers'], None, ['nutrients'], 'BRANDT', 'liquid fertilizer')
 
-# ── Seen on the companies' own pages ──
-# Agricare – Sabi International
 add('carial-flex', 'sabi', 'كاريال فليكس (سينجنتا)', 'Carial Flex (Syngenta)',
     'حماية مزدوجة ضد البياض الزغبي واللفحة المتأخرة على البندورة والبطاطا والخيار.',
     'Two-way protection against downy mildew and late blight on tomatoes, potatoes and cucumbers.',
@@ -357,8 +345,6 @@ for wid, ar, en, q in [
         'شتلات شتوية جاهزة للزراعة قبل المنخفض.', 'Winter seedlings ready to plant before the rain.',
         15, 40, ['outdoor'], ('bright', 3, E, True), [], 'Winter', q)
 
-# ── More from the companies' pages (with their own photos, used with permission) ──
-# Agricare – Sabi International
 add('actigard', 'sabi', 'أكتيجارد 50WG (سينجنتا)', 'Actigard 50WG (Syngenta)',
     'منشّط مناعة النبات، بيقوّي دفاع النبتة ضد الأمراض الفطرية والبكتيرية.',
     "A plant activator that strengthens the plant's own defence against fungal and bacterial disease.",
@@ -407,7 +393,7 @@ for aid, ar, en in [
     ('raspberry', 'شتلة توت عليق', 'Raspberry plant'),
 ]:
     add(aid, 'arafeh', ar, en, 'شتلة مثمرة من مشتل عرفة بنابلس.', 'A fruiting plant from Arafeh Nursery, Nablus.',
-        35, 20, ['outdoor', 'trees'], ('bright', 7, E, True), [], 'Fruit', aid)
+        35, 20, ['outdoor', 'trees'], ('bright', 7, E, aid != 'apple'), [], 'Fruit', aid)
 
 # Agricare – Sabi International (more, from its photos)
 add('leili-2000', 'sabi', 'ليلي 2000 (مستخلص طحالب)', 'LEILI 2000 (seaweed extract)',

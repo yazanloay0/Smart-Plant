@@ -8,7 +8,7 @@ import '../../core/widgets/sp_rich_reply.dart';
 import '../../core/widgets/sp_sub_page.dart';
 import '../../core/widgets/sp_tatreez.dart';
 import '../../l10n/generated/app_localizations.dart';
-import '../my_garden/my_garden_controller.dart';
+import '../orders/application/order_errors.dart';
 import 'application/chat_controller.dart';
 import 'application/expert_reviews.dart';
 import 'application/visits_controller.dart';
@@ -139,8 +139,6 @@ Future<void> showReviewSheet(
     ),
   );
   if (ok == true) onSubmit(stars, text.text.trim());
-  // The sheet is still animating closed and its field still listens to
-  // the controller, so dispose it once the animation is over.
   Future<void>.delayed(const Duration(milliseconds: 500), text.dispose);
 }
 
@@ -155,24 +153,17 @@ Future<void> rateExpert(
   return showReviewSheet(
     context,
     title: l10n.rateExpertTitle(expertName),
-    onSubmit: (stars, text) {
-      ref.read(expertReviewsProvider.notifier).add(
-            ExpertReview(
-              expertId: expertId,
-              author: ref.read(sessionProvider).name,
-              stars: stars,
-              text: text,
-              date: DateTime.now(),
-              isNew: true,
-            ),
-          );
-      spSnack(context, l10n.reviewThanks);
+    onSubmit: (stars, text) async {
+      final error = await ref
+          .read(expertReviewsProvider.notifier)
+          .add(expertId, stars, text);
+      if (!context.mounted) return;
+      spSnack(context,
+          error == null ? l10n.reviewThanks : orderErrorText(context, error));
     },
   );
 }
 
-/// The engineer asks for a short brief about the customer before replying:
-/// their plants, past check-ups, the conversation and booked visits.
 Future<void> showCustomerBrief(
   BuildContext context,
   WidgetRef ref,
@@ -183,22 +174,6 @@ Future<void> showCustomerBrief(
     'Customer: ${thread.withName}.',
   ];
 
-  // Garden data is only on this device for the demo customer.
-  if (thread.withName == 'Elena Haddad') {
-    for (final p in ref.read(gardenProvider)) {
-      final events = p.history
-          .where((e) => e.kind != GardenEventKind.watered)
-          .take(3)
-          .map((e) => '${e.kind.name}: ${e.text ?? ''}')
-          .join('; ');
-      lines.add(
-        'Plant ${p.name}${p.type == null ? '' : ' (${p.type})'}, '
-        'water every ${p.waterEveryDays ?? '?'} days, '
-        'next watering in ${p.waterInDays() ?? '?'} days'
-        '${events.isEmpty ? '' : ', history: $events'}.',
-      );
-    }
-  }
   for (final v in ref.read(visitsProvider)) {
     if (v.customerName == thread.withName) {
       lines.add(
@@ -241,15 +216,20 @@ Future<void> showCustomerBrief(
         constraints: BoxConstraints(
           maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.75,
         ),
-        child: _BriefBody(title: thread.withName, prompt: prompt),
+        child: _BriefBody(
+          title: thread.withName,
+          prompt: prompt,
+          token: ref.read(sessionProvider).token,
+        ),
       ),
     ),
   );
 }
 
 class _BriefBody extends StatefulWidget {
-  const _BriefBody({required this.title, required this.prompt});
+  const _BriefBody({required this.title, required this.prompt, this.token});
 
+  final String? token;
   final String title;
   final String prompt;
 
@@ -258,7 +238,7 @@ class _BriefBody extends StatefulWidget {
 }
 
 class _BriefBodyState extends State<_BriefBody> {
-  late final Future<String> _reply = askAi(widget.prompt);
+  late final Future<String> _reply = askAi(widget.prompt, token: widget.token);
 
   @override
   Widget build(BuildContext context) {

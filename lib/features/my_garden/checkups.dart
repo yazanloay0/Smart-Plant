@@ -12,10 +12,6 @@ import '../ai_doctor/ai_doctor_controller.dart';
 import 'my_garden_controller.dart';
 import '../../core/widgets/sp_motion.dart';
 
-// A plant's photo check-ups: the plant doctor saves the photo and the result
-// (POST /garden/:id/checkups), and the plant page shows them as a timeline,
-// so you can see the plant get better week after week.
-
 class Checkup {
   const Checkup({
     required this.id,
@@ -62,8 +58,6 @@ final checkupsProvider =
   ];
 });
 
-/// Saves a doctor result with its photo to [plantId]. Without the server it
-/// only adds a line to the plant's history. Returns an error code or null.
 Future<String?> saveCheckup(
   WidgetRef ref,
   String plantId,
@@ -73,10 +67,7 @@ Future<String?> saveCheckup(
 ) async {
   final token = ref.read(sessionProvider).token;
   final garden = ref.read(gardenProvider.notifier);
-  if (token == null || !garden.fromServer) {
-    garden.addEvent(plantId, GardenEventKind.diagnosis, summary);
-    return null;
-  }
+  if (token == null) return 'no_token';
   try {
     final imagePath = photo == null ? null : await apiUploadPhoto(token, photo);
     await apiSend('POST', '/garden/$plantId/checkups', token: token, body: {

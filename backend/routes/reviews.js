@@ -1,15 +1,3 @@
-// Product reviews.
-//
-//   GET    /reviews                 everyone: all product reviews
-//   POST   /reviews                 any signed-in customer (one review each):
-//                                   { productId, stars, body }
-//                                   Reviews from people who received the
-//                                   product are marked verified.
-//   PATCH  /reviews/:id             author: { stars, body }
-//   DELETE /reviews/:id             author or admin
-//   PUT    /reviews/:id/reply       company that sells the product, or admin: { body }
-//   DELETE /reviews/:id/reply       same
-
 const express = require('express');
 const db = require('../db');
 const { requireAuth, requireRole } = require('./auth');

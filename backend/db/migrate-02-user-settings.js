@@ -1,10 +1,3 @@
-// Updates a database built from an older schema.sql to the current one,
-// keeping every row. Safe to run more than once.
-//
-//   node db/migrate-2.js
-//
-// (A database built from the current schema.sql already has all of this.)
-
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
 const db = require('./index');
 
@@ -41,8 +34,6 @@ const steps = [
 
 (async () => {
   for (const sql of steps) await db.query(sql);
-  // Sample garden history, engineer reviews, visits and chats (skips rows
-  // that are already there).
   const extra = require('fs').readFileSync(require('path').join(__dirname, 'seed-extra.sql'), 'utf8');
   await db.query(extra);
   console.log(`Database is up to date (${steps.length} steps checked).`);

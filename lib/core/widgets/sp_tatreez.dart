@@ -4,8 +4,6 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_typography.dart';
 
-/// Palestinian-inspired palette shared by the auth screens:
-/// warm limestone paper, tatreez red, flag/olive green and ink black.
 class SpPal {
   static const paper = Color(0xFFF7F1E5);
   static const card = Color(0xFFFFFBF2);
@@ -82,8 +80,6 @@ const Map<SpTatreezPattern, List<String>> _kPatterns = {
   ],
 };
 
-/// A horizontal tatreez strip. Fills the available width and centres the
-/// repeating motif (symmetrical, so it looks right in LTR and RTL).
 class SpTatreezBand extends StatelessWidget {
   const SpTatreezBand({
     super.key,
@@ -92,8 +88,6 @@ class SpTatreezBand extends StatelessWidget {
     this.tint,
   }) : subtle = false;
 
-  /// Thin, pale stitch line for the inside of the app; the full band is
-  /// kept for the welcome and sign-in screens. [cell] is ignored.
   const SpTatreezBand.subtle({
     super.key,
     double cell = 0,
@@ -282,16 +276,9 @@ class SpArchBorderPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-// ───────────────────────── Shared page kit ─────────────────────────
-// Quiet building blocks: flat paper cards with a hairline edge, plain icons,
-// one weight of heading. Tatreez is kept for the welcome / sign-in screens
-// and a thin line at the top of pages.
-
 /// Hairline used for card edges and dividers.
 const Color kSpLine = Color(0x26201B16);
 
-/// Flat card with a hairline edge. [width] and [shadow] are accepted for
-/// older call sites but cards no longer carry heavy outlines or shadows.
 BoxDecoration spInkCard({
   Color color = SpPal.card,
   double radius = 12,
@@ -465,9 +452,6 @@ class SpInkChip extends StatelessWidget {
   }
 }
 
-/// Icon in a fixed-size box. With the default background it is just the
-/// icon; with a custom [background] it sits in a filled circle (avatars,
-/// status marks).
 class SpIconBadge extends StatelessWidget {
   const SpIconBadge({
     super.key,
@@ -500,8 +484,6 @@ class SpIconBadge extends StatelessWidget {
   }
 }
 
-/// Button: filled for the main action, outlined when [color] is the card
-/// colour (secondary action).
 class SpInkButton extends StatelessWidget {
   const SpInkButton({
     super.key,

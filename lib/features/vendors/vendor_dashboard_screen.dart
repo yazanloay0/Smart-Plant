@@ -1,3 +1,5 @@
+import '../../core/geo/places.dart';
+import '../../core/format/counts.dart';
 import '../feedback/feedback.dart';
 import 'package:flutter/material.dart';
 import 'vendor_sizes.dart';
@@ -7,6 +9,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/router/app_router.dart';
 import '../../core/session/session_provider.dart';
+import '../shell/presentation/server_notice.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/staff_shell.dart';
 import '../../core/widgets/sp_sub_page.dart';
@@ -28,8 +31,6 @@ import 'vendor_orders.dart';
 import '../../core/widgets/sp_auto_grid.dart';
 import 'vendor_sales.dart';
 
-/// Portal for companies that sell through SmartPlanet: their products
-/// (live or waiting for approval), stock, sales and orders.
 class VendorDashboardScreen extends ConsumerWidget {
   const VendorDashboardScreen({super.key});
 
@@ -45,6 +46,14 @@ class VendorDashboardScreen extends ConsumerWidget {
             : null);
 
     if (company == null) {
+      // Their page needs the list from the server first.
+      if (session.role == SessionRole.vendor &&
+          !ref.read(companiesProvider.notifier).fromServer) {
+        return const Scaffold(
+          backgroundColor: SpPal.paper,
+          body: Center(child: LoadingOrRetry()),
+        );
+      }
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (context.mounted) context.go(AppRoutes.signIn);
       });
@@ -80,7 +89,7 @@ class VendorDashboardScreen extends ConsumerWidget {
     final toPack = orders
         .where((o) => vendorStage(o, company.name) == VendorOrderStage.toPack)
         .length;
-    final offers = ref.watch(myCompanyOffersProvider).value ?? const [];
+    final offers = ref.watch(myCompanyOffersProvider).valueOrNull ?? const [];
     final runningOffers = offers.where((o) => o.running).length;
 
     final ar = Localizations.localeOf(context).languageCode == 'ar';
@@ -104,7 +113,7 @@ class VendorDashboardScreen extends ConsumerWidget {
     return StaffShell(
       roleLabel: ar ? 'شركة' : 'Company',
       userName: company.name,
-      subtitle: company.city,
+      subtitle: cityIn(context, company.city),
       photo: company.logo,
       maxContentWidth: 1800,
       topActions: [
@@ -224,8 +233,8 @@ class VendorDashboardScreen extends ConsumerWidget {
                   icon: Icons.inventory_2_outlined,
                   color: SpPal.amber,
                   text: ar
-                      ? 'لديكم $toPack طلب بانتظار التجهيز. جهّزوها ثم اضغطوا «جاهز للاستلام».'
-                      : '$toPack orders to pack. Pack them and mark them ready.',
+                      ? 'بانتظار التجهيز: ${arOrders(toPack)}. بعد التجهيز اضغطوا «جاهز للاستلام».'
+                      : '${enCount(toPack, 'order')} to pack. Pack and mark as ready.',
                   action: ar ? 'للطلبات' : 'Orders',
                   section: 'orders',
                 ),
@@ -467,9 +476,6 @@ class _Alert extends StatelessWidget {
   }
 }
 
-/// One product: price (and a running offer), live or waiting, and its
-/// stock with − / + and a quick "+10". [compact] for the overview's
-/// "running low" list.
 class _VendorProductRow extends ConsumerWidget {
   const _VendorProductRow({required this.product, this.compact = false});
 
@@ -633,8 +639,6 @@ class _VendorProductRow extends ConsumerWidget {
   }
 }
 
-/// Monthly statement: sales of this company's items in delivered orders,
-/// SmartPlanet's commission and what the company receives.
 class _Statement extends StatelessWidget {
   const _Statement({required this.orders, required this.productIds});
 

@@ -1,9 +1,3 @@
-// Real catalog, step 1: Arabic product names, archiving old products
-// (they leave the store but stay on old bills), and the new kinds
-// (rare plants, fruit trees, seeds, farm tools). Safe to run more than once.
-//
-//   node db/migrate-5.js
-
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
 const db = require('./index');
 

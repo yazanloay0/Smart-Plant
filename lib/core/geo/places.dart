@@ -1,7 +1,6 @@
+import 'package:flutter/widgets.dart' show BuildContext, Localizations;
 import 'package:latlong2/latlong.dart';
 
-/// SmartPlanet's warehouse, where couriers pick up orders (Nablus,
-/// eastern industrial zone).
 const LatLng kWarehouse = LatLng(32.2180, 35.2760);
 
 /// City centres used when an address has no pin yet.
@@ -32,8 +31,6 @@ const Map<String, LatLng> kCityCenters = {
   'القدس': LatLng(31.7784, 35.2350),
 };
 
-/// The cities above as (English, Arabic) pairs, for pickers. Addresses store
-/// the English name; screens show the one for the current language.
 final List<(String en, String ar)> kCities = [
   for (var i = 0; i + 1 < kCityCenters.length; i += 2)
     (kCityCenters.keys.elementAt(i), kCityCenters.keys.elementAt(i + 1)),
@@ -47,14 +44,18 @@ String cityName(String city, {required bool arabic}) {
   return city;
 }
 
+/// [cityName] in the language of the page.
+String cityIn(BuildContext context, String? city) => cityName(
+      (city ?? '').trim(),
+      arabic: Localizations.localeOf(context).languageCode == 'ar',
+    );
+
 /// Best guess for a typed city name; falls back to Nablus.
 LatLng centerFor(String city) =>
     kCityCenters[city.trim()] ?? kCityCenters['Nablus']!;
 
 const Distance _distance = Distance();
 
-/// The city in [kCities] closest to [point] (English name), e.g. to fill
-/// the city when the person uses their device location.
 String nearestCity(LatLng point) {
   var best = kCities.first.$1;
   var bestKm = double.infinity;
@@ -68,8 +69,6 @@ String nearestCity(LatLng point) {
   return best;
 }
 
-/// True when [point] is roughly in Palestine (the area the cities cover),
-/// so a far-away device location is not used as a delivery pin.
 bool nearOurCities(LatLng point) =>
     _distance.as(LengthUnit.Kilometer, point,
         kCityCenters[nearestCity(point)]!) <

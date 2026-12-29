@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/format/counts.dart';
 import '../../core/api/api_client.dart';
 import '../../core/session/session_provider.dart';
 import '../../core/theme/app_typography.dart';
@@ -9,10 +10,6 @@ import '../../core/widgets/sp_sub_page.dart';
 import '../../core/widgets/sp_tatreez.dart';
 import '../orders/application/orders_controller.dart';
 import '../../core/widgets/sp_motion.dart';
-
-// Complaints, suggestions and thanks to the SmartPlant admin. Anyone with an
-// account writes one from "Complaints & feedback"; the admin reads them in
-// its panel, replies and closes them, and the writer sees the reply here.
 
 bool _ar(BuildContext c) => Localizations.localeOf(c).languageCode == 'ar';
 String _t(BuildContext c, String en, String ar) => _ar(c) ? ar : en;
@@ -126,24 +123,12 @@ final adminFeedbackProvider = FutureProvider<List<FeedbackItem>>((ref) {
 
 /// Admin: how many still wait for a reply (badge on the panel).
 final openFeedbackCountProvider = Provider<int>((ref) =>
-    (ref.watch(adminFeedbackProvider).value ?? const <FeedbackItem>[])
+    (ref.watch(adminFeedbackProvider).valueOrNull ?? const <FeedbackItem>[])
         .where((f) => !f.closed && !f.replied)
         .length);
 
-String _when(BuildContext context, DateTime t) {
-  final d = DateTime.now().difference(t);
-  if (d.inMinutes < 1) return _t(context, 'now', 'الآن');
-  if (d.inHours < 1) {
-    return _t(context, '${d.inMinutes} min ago', 'منذ ${d.inMinutes} دقيقة');
-  }
-  if (d.inDays < 1) {
-    return _t(context, '${d.inHours} h ago', 'منذ ${d.inHours} ساعة');
-  }
-  if (d.inDays < 30) {
-    return _t(context, '${d.inDays} d ago', 'منذ ${d.inDays} يوم');
-  }
-  return MaterialLocalizations.of(context).formatMediumDate(t);
-}
+String _when(BuildContext context, DateTime t) =>
+    agoText(context, t);
 
 InputDecoration _input(String hint) => InputDecoration(
       hintText: hint,
@@ -173,7 +158,7 @@ class FeedbackScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final list = ref.watch(myFeedbackProvider).value ?? const <FeedbackItem>[];
+    final list = ref.watch(myFeedbackProvider).valueOrNull ?? const <FeedbackItem>[];
     final waiting = list.where((f) => !f.closed && !f.replied).length;
     final answered = list.where((f) => f.replied).length;
     return SpSubPage(
@@ -184,7 +169,7 @@ class FeedbackScreen extends ConsumerWidget {
         title: _t(context, 'Complaints & feedback', 'الشكاوى والملاحظات'),
         subtitle: _t(
             context,
-            'Tell the SmartPlant team about a problem, an idea or something '
+            'Tell the SmartPlanet team about a problem, an idea or something '
                 'you liked. We read everything and reply here.',
             'أخبرنا عن مشكلة أو فكرة أو شيء أعجبك. يقرأ فريق سمارت بلانت كل '
                 'الرسائل ويرد عليك هنا.'),
@@ -203,16 +188,13 @@ class FeedbackScreen extends ConsumerWidget {
   }
 }
 
-/// The form and the list of what this person sent: side by side on wide
-/// screens, one under the other on phones. Also used as a section in the
-/// company, engineer and courier dashboards.
 class FeedbackPanel extends ConsumerWidget {
   const FeedbackPanel({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final mine = ref.watch(myFeedbackProvider);
-    final list = mine.value ?? const <FeedbackItem>[];
+    final list = mine.valueOrNull ?? const <FeedbackItem>[];
 
     final history = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -720,8 +702,6 @@ class _KindTile extends StatelessWidget {
 
 // ───────────────────────────── Card ─────────────────────────────
 
-/// One complaint or note with its status and the team's reply. For the
-/// admin it also shows who sent it, a reply box and close / reopen.
 class FeedbackCard extends ConsumerStatefulWidget {
   const FeedbackCard({super.key, required this.item, this.admin = false});
 
@@ -913,7 +893,7 @@ class _FeedbackCardState extends ConsumerState<FeedbackCard> {
                           size: 18, color: SpPal.green),
                       const SizedBox(width: 6),
                       Text(
-                        _t(context, 'SmartPlant team', 'إدارة سمارت بلانت'),
+                        _t(context, 'SmartPlanet team', 'إدارة سمارت بلانت'),
                         style: SpTypography.labelLg.copyWith(
                           color: SpPal.green,
                           fontWeight: FontWeight.w800,
@@ -1023,7 +1003,7 @@ class _AdminFeedbackSectionState extends ConsumerState<AdminFeedbackSection> {
   @override
   Widget build(BuildContext context) {
     final async = ref.watch(adminFeedbackProvider);
-    final all = async.value ?? const <FeedbackItem>[];
+    final all = async.valueOrNull ?? const <FeedbackItem>[];
     final open = all.where((f) => !f.closed).toList();
     final shown = switch (_filter) {
       'open' => open,
