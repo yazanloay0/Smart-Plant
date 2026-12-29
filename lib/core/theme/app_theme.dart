@@ -36,8 +36,6 @@ ThemeData buildSpTheme() {
     colorScheme: scheme,
     scaffoldBackgroundColor: SpColors.surface,
     fontFamily: 'Cairo',
-    // A light ripple keeps taps smooth on low-end phones and the web;
-    // InkSparkle recompiles a shader for every touch.
     splashFactory: InkRipple.splashFactory,
     // Pages fade in while rising a little (see SpPageTransitions).
     pageTransitionsTheme: const PageTransitionsTheme(
@@ -253,8 +251,6 @@ final WidgetStateProperty<double> _hoverLift =
   return s.contains(WidgetState.hovered) ? 5 : 0;
 });
 
-/// Icon buttons: a small turn and grow under the mouse, a squeeze when
-/// pressed.
 Widget _iconWiggle(
     BuildContext context, Set<WidgetState> states, Widget? child) {
   final pressed = states.contains(WidgetState.pressed);

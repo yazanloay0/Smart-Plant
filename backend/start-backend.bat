@@ -1,6 +1,5 @@
 @echo off
-REM Double-click to start the SmartPlant AI server (http://127.0.0.1:8000).
-REM Close this window (or press Ctrl+C) to stop it.
+REM Double-click to start the backend
 
 title SmartPlant backend
 cd /d "%~dp0"
@@ -22,6 +21,12 @@ if not exist ".env" (
 )
 
 if not exist "node_modules" (
+
+
+
+
+
+  
   echo Installing packages for the first time...
   call npm install
 )

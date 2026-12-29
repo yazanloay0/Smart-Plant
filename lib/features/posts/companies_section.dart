@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/geo/places.dart';
 import '../../core/api/api_client.dart';
 import '../../core/router/app_router.dart';
 import '../../core/theme/app_typography.dart';
@@ -26,14 +27,12 @@ final companiesProvider = FutureProvider<List<CompanyProfile>>((ref) async {
   }
 });
 
-/// "Our companies" on the home page: a card per company with its logo,
-/// city and what it has; a tap opens its page.
 class HomeCompanies extends ConsumerWidget {
   const HomeCompanies({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final list = ref.watch(companiesProvider).value ?? const <CompanyProfile>[];
+    final list = ref.watch(companiesProvider).valueOrNull ?? const <CompanyProfile>[];
     if (list.isEmpty) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -55,7 +54,7 @@ class HomeCompanies extends ConsumerWidget {
                       ),
                     ),
                     Text(
-                      _t(context, 'Palestinian companies selling on SmartPlant',
+                      _t(context, 'Palestinian companies selling on SmartPlanet',
                           'شركات فلسطينية تبيع عبر سمارت بلانت'),
                       style: SpTypography.labelMd.copyWith(color: SpPal.muted),
                     ),
@@ -90,8 +89,6 @@ class HomeCompanies extends ConsumerWidget {
   }
 }
 
-/// Company cards in a row that goes left and right (swipe, drag, mouse
-/// wheel or the arrows).
 class CompanyGrid extends StatelessWidget {
   const CompanyGrid({super.key, required this.companies, this.padding = 20});
 
@@ -181,7 +178,7 @@ class CompanyCard extends StatelessWidget {
                           size: 13, color: SpPal.muted),
                       const SizedBox(width: 3),
                       Text(
-                        c.city!,
+                        cityIn(context, c.city),
                         style:
                             SpTypography.labelSm.copyWith(color: SpPal.muted),
                       ),

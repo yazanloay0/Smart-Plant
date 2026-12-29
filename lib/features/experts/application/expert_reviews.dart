@@ -44,14 +44,11 @@ class ExpertReview {
 }
 
 class ExpertReviewsController extends Notifier<List<ExpertReview>> {
-  bool fromServer = false;
-
   Future<void> load() async {
     try {
       await ref.read(expertsProvider.notifier).ready();
       final rows = await apiSend('GET', '/experts/reviews') as List;
       final experts = ref.read(expertsProvider.notifier);
-      fromServer = true;
       state = [
         for (final r in rows.cast<Map<String, dynamic>>())
           ExpertReview(
@@ -65,31 +62,14 @@ class ExpertReviewsController extends Notifier<List<ExpertReview>> {
           ),
       ];
     } on ApiException catch (e) {
-      debugPrint('Engineer reviews: using samples (${e.code}).');
+      debugPrint('Engineer reviews: not loaded (${e.code}).');
     }
   }
 
   @override
   List<ExpertReview> build() {
     Future.microtask(load);
-    final now = DateTime.now();
-    return [
-      ExpertReview(
-        expertId: 'e1',
-        author: 'Lina Saleh',
-        stars: 5,
-        text: 'شخّص مشكلة التينة من الصور وأعطاني برنامج تسميد واضح. '
-            'بعد أسبوعين رجعت الأوراق خضرا.',
-        date: now.subtract(const Duration(days: 6)),
-      ),
-      ExpertReview(
-        expertId: 'e1',
-        author: 'Adam Nasser',
-        stars: 4,
-        text: 'رد بسرعة وكان صبور معي. الزيارة تأخرت نص ساعة بس الشغل منيح.',
-        date: now.subtract(const Duration(days: 19)),
-      ),
-    ];
+    return const [];
   }
 
   /// The engineer answers a review ('' removes the answer).
@@ -100,7 +80,7 @@ class ExpertReviewsController extends Notifier<List<ExpertReview>> {
         if (identical(r, review)) r.withReply(t.isEmpty ? null : t) else r,
     ];
     final token = ref.read(sessionProvider).token;
-    if (!fromServer || review.id == null || token == null) return;
+    if (review.id == null || token == null) return;
     try {
       await apiSend('POST', '/experts/reviews/${review.id}/reply',
           token: token, body: {'reply': t});
@@ -111,22 +91,22 @@ class ExpertReviewsController extends Notifier<List<ExpertReview>> {
     }
   }
 
-  void add(ExpertReview review) {
-    state = [review, ...state];
+  Future<String?> add(String expertId, int stars, String text) async {
     final experts = ref.read(expertsProvider.notifier);
-    final sid = experts.serverIdOf(review.expertId);
+    final sid = experts.serverIdOf(expertId);
     final token = ref.read(sessionProvider).token;
-    if (!fromServer || sid == null || token == null) return;
-    apiSend('POST', '/experts/$sid/reviews',
-        token: token,
-        body: {'stars': review.stars, 'body': review.text}).then((_) async {
-      // The engineer's rating is worked out on the server.
-      await experts.load();
-      await load();
-    }).catchError((Object e) {
-      debugPrint('Engineer review not saved ($e).');
-      load();
-    });
+    if (token == null) return 'no_token';
+    if (sid == null) return 'network';
+    try {
+      await apiSend('POST', '/experts/$sid/reviews',
+          token: token, body: {'stars': stars, 'body': text});
+    } on ApiException catch (e) {
+      return e.code;
+    }
+    // The engineer's rating is worked out on the server.
+    await experts.load();
+    await load();
+    return null;
   }
 }
 

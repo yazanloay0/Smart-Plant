@@ -1,11 +1,3 @@
-// Notifications the server writes when something happens to an account
-// (a new order for a company, an item a company can't supply, a new review...).
-//
-//   GET  /notifications          the signed-in user's latest 100
-//   POST /notifications/read     { ids? } marks them read (all when no ids)
-//
-// Other route files call notify() inside their own work.
-
 const express = require('express');
 const db = require('../db');
 const { requireAuth } = require('./auth');
@@ -23,11 +15,6 @@ const toJson = (n) => ({
   read: n.read_at !== null,
 });
 
-/**
- * Writes one notification to each user in [userIds] (duplicates and nulls
- * are skipped). [client] can be a transaction; a failure is only logged so
- * it never breaks the action that caused it.
- */
 async function notify(client, userIds, { kind, en, ar, body = '', link = null }) {
   const ids = [...new Set((userIds || []).filter((x) => x != null).map(Number))];
   if (!ids.length) return;

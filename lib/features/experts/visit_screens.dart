@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/router/app_router.dart';
+import '../../core/geo/places.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/sp_sub_page.dart';
 import '../../core/widgets/sp_tatreez.dart';
@@ -13,6 +14,9 @@ import '../shell/quick_panels.dart';
 import 'book_visit_sheet.dart';
 import 'expert_studio.dart';
 import '../../core/widgets/sp_motion.dart';
+
+String _t(BuildContext c, String en, String ar) =>
+    Localizations.localeOf(c).languageCode == 'ar' ? ar : en;
 
 String visitStatusLabel(AppLocalizations l10n, VisitStatus s) => switch (s) {
       VisitStatus.pending => l10n.visitPending,
@@ -28,8 +32,16 @@ Color visitStatusColor(VisitStatus s) => switch (s) {
       VisitStatus.done => SpPal.muted,
     };
 
-/// The booking page (for links); the app opens the same form as a quick
-/// panel (see `showBookVisit`).
+/// [visitStatusLabel], knowing that the time of the visit may have passed.
+String visitLabelNow(BuildContext context, Visit v, {bool engineer = false}) {
+  final ar = Localizations.localeOf(context).languageCode == 'ar';
+  if (v.expired) return ar ? 'انتهى موعدها' : 'Time passed';
+  if (engineer && v.status == VisitStatus.accepted && v.isPast) {
+    return ar ? 'بانتظار التقرير' : 'Report missing';
+  }
+  return visitStatusLabel(AppLocalizations.of(context)!, v.status);
+}
+
 class BookVisitScreen extends ConsumerWidget {
   const BookVisitScreen({super.key, required this.expertId});
 
@@ -136,8 +148,8 @@ class VisitCard extends ConsumerWidget {
               ),
               SpInkChip(
                 icon: Icons.circle,
-                iconColor: visitStatusColor(v.status),
-                label: visitStatusLabel(l10n, v.status),
+                iconColor: v.expired ? SpPal.muted : visitStatusColor(v.status),
+                label: visitLabelNow(context, v, engineer: forEngineer),
               ),
             ],
           ),
@@ -150,7 +162,7 @@ class VisitCard extends ConsumerWidget {
             ),
           ),
           Text(
-            '${v.address.street}, ${v.address.city}'
+            '${v.address.street}, ${cityIn(context, v.address.city)}'
             '${forEngineer ? ' · ${ltr(v.address.phone)}' : ''}',
             style: SpTypography.labelMd.copyWith(color: SpPal.muted),
           ),
@@ -159,6 +171,21 @@ class VisitCard extends ConsumerWidget {
             Text(
               '«${v.note}»',
               style: SpTypography.bodyMd.copyWith(color: SpPal.ink),
+            ),
+          ],
+          if (v.expired) ...[
+            const SizedBox(height: 8),
+            Text(
+              forEngineer
+                  ? _t(
+                      context,
+                      'Its time has passed. Decline it so the customer can book another.',
+                      'مضى موعدها دون رد. اعتذر عنها ليحجز الزبون موعداً آخر.')
+                  : _t(
+                      context,
+                      'The engineer did not answer in time. You can book another time.',
+                      'لم يردّ المهندس قبل الموعد. يمكنك حجز موعد آخر.'),
+              style: SpTypography.labelMd.copyWith(color: SpPal.red),
             ),
           ],
           if (forEngineer && v.status == VisitStatus.pending) ...[
@@ -175,16 +202,18 @@ class VisitCard extends ConsumerWidget {
                         visits.setStatus(v.id, VisitStatus.declined),
                   ),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: SpInkButton(
-                    key: Key('visit-accept-${v.id}'),
-                    label: l10n.visitAccept,
-                    expand: true,
-                    onPressed: () =>
-                        visits.setStatus(v.id, VisitStatus.accepted),
+                if (!v.expired) ...[
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: SpInkButton(
+                      key: Key('visit-accept-${v.id}'),
+                      label: l10n.visitAccept,
+                      expand: true,
+                      onPressed: () =>
+                          visits.setStatus(v.id, VisitStatus.accepted),
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ],

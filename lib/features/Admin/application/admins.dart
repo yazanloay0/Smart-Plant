@@ -11,9 +11,6 @@ class AdminAccount {
   final String email;
 }
 
-/// Demo password for both admin accounts.
-const String kAdminDemoPassword = 'Admin@123';
-
 // TODO(data layer): admins come from the users table with role=admin.
 const List<AdminAccount> kAdmins = [
   AdminAccount(id: 'ad1', name: 'Ahmad Al-Jabi', email: 'ahmad@smartplant.com'),

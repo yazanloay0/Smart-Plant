@@ -1,7 +1,5 @@
 import '../../core/models/localized_text.dart';
 
-/// What to plant and a care tip for each month (January = index 0),
-/// for the Palestinian / eastern Mediterranean climate.
 class SeasonMonth {
   const SeasonMonth({required this.plant, required this.care});
 

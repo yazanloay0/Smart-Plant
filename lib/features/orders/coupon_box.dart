@@ -35,8 +35,6 @@ String _until(BuildContext context, DateTime d) =>
     _t(context, 'until ', 'حتى ') +
     MaterialLocalizations.of(context).formatMediumDate(d);
 
-/// In the cart: the offer the cart already gets, or how much more gets a
-/// better one. Offers apply on their own; there is no code to type.
 class CartOfferBox extends ConsumerWidget {
   const CartOfferBox({super.key});
 
@@ -138,8 +136,6 @@ class CartOfferBox extends ConsumerWidget {
   }
 }
 
-/// The offers: products on sale, and the cart offers that apply on their
-/// own (with where this cart stands for each).
 class OffersScreen extends ConsumerWidget {
   const OffersScreen({super.key});
 

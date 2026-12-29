@@ -1,10 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
 import '../../../core/api/api_client.dart';
+import '../../../core/api/server_status.dart';
 import '../../../core/session/session_provider.dart';
 
-/// A company (nursery, pottery, supplier) that sells through SmartPlanet.
-/// Its products are the store products whose `nursery` equals [name].
 class Company {
   const Company({
     required this.id,
@@ -45,14 +44,14 @@ class Company {
 /// SmartPlanet keeps this share of every sale of a company's products.
 const double kCommissionRate = 0.10;
 
-/// Demo password for every company account.
-const String kVendorDemoPassword = 'Vendor@123';
+/// App ids fixed by email; every other company is 'v<server id>'.
+const Map<String, String> kCompanyAppIds = {
+  'greenroots@smartplant.com': 'v1',
+  'ceramics@smartplant.com': 'v2',
+  'olive@smartplant.com': 'v3',
+};
 
 class CompaniesController extends Notifier<List<Company>> {
-  int _nextId = 4;
-
-  /// True once the companies came from the server (/companies): all of
-  /// them for the admin, itself for a company.
   bool fromServer = false;
 
   /// App id ('v1') -> companies.id on the server.
@@ -66,7 +65,7 @@ class CompaniesController extends Notifier<List<Company>> {
       if (prev?.token != next.token) load();
     });
     Future.microtask(load);
-    return _sample;
+    return const [];
   }
 
   Future<void> load() async {
@@ -80,8 +79,7 @@ class CompaniesController extends Notifier<List<Company>> {
       final fromDb = <Company>[];
       for (final j in rows.cast<Map<String, dynamic>>()) {
         final email = (j['email'] as String?) ?? '';
-        final seeded = _sample.where((c) => c.email == email);
-        final appId = seeded.isEmpty ? 'v${j['id']}' : seeded.first.id;
+        final appId = kCompanyAppIds[email] ?? 'v${j['id']}';
         _serverIds[appId] = j['id'] as String;
         fromDb.add(Company(
           id: appId,
@@ -95,45 +93,11 @@ class CompaniesController extends Notifier<List<Company>> {
         ));
       }
       fromServer = true;
-      // A company only gets itself back; keep the others for its pages.
-      state = s.role == SessionRole.admin
-          ? fromDb
-          : [
-              ...fromDb,
-              for (final c in state)
-                if (!fromDb.any((d) => d.id == c.id)) c,
-            ];
+      state = fromDb;
     } on ApiException catch (e) {
-      debugPrint('Companies: using built-in list (${e.code}).');
+      debugPrint('Companies: not loaded (${e.code}).');
     }
   }
-
-  static const List<Company> _sample = [
-    Company(
-      id: 'v1',
-      name: 'GreenRoots Nursery',
-      email: 'greenroots@smartplant.com',
-      city: 'Nablus',
-      phone: '+970 9 238 4411',
-      contactName: 'Samer Odeh',
-    ),
-    Company(
-      id: 'v2',
-      name: 'Studio Ceramics',
-      email: 'ceramics@smartplant.com',
-      city: 'Hebron',
-      phone: '+970 2 222 7788',
-      contactName: 'Rania Tamimi',
-    ),
-    Company(
-      id: 'v3',
-      name: 'Jenin Olive Nursery',
-      email: 'olive@smartplant.com',
-      city: 'Jenin',
-      phone: '+970 4 250 3399',
-      contactName: 'Khaled Jarrar',
-    ),
-  ];
 
   /// Uploads [bytes] as the company's logo. Returns an error code, or null.
   Future<String?> setLogo(String id, List<int> bytes) async {
@@ -168,8 +132,6 @@ class CompaniesController extends Notifier<List<Company>> {
     return null;
   }
 
-  /// Sign-up on the server (POST /companies/register): makes the company's
-  /// account, which waits for the admin. Returns an error code or null.
   Future<String?> registerOnline({
     required String name,
     required String email,
@@ -197,27 +159,6 @@ class CompaniesController extends Notifier<List<Company>> {
     }
   }
 
-  /// Sign-up from the "Sell on SmartPlanet" page; waits for approval.
-  Company register({
-    required String name,
-    required String email,
-    required String city,
-    required String phone,
-    required String contactName,
-  }) {
-    final company = Company(
-      id: 'v${_nextId++}',
-      name: name.trim(),
-      email: email.trim().toLowerCase(),
-      city: city.trim(),
-      phone: phone.trim(),
-      contactName: contactName.trim(),
-      approved: false,
-    );
-    state = [...state, company];
-    return company;
-  }
-
   void setApproved(String id, bool value) {
     state = [
       for (final c in state)
@@ -228,6 +169,7 @@ class CompaniesController extends Notifier<List<Company>> {
     apiSend('PATCH', '/companies/$sid',
         token: _token, body: {'approved': value}).catchError((Object e) {
       debugPrint('Companies: approval not saved ($e), reloading.');
+      noteUnsaved();
       load();
       return null;
     });

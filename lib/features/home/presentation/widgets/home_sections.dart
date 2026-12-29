@@ -13,15 +13,9 @@ import '../../../shell/quick_panels.dart';
 import '../../../ai_assistant/ai_assistant.dart';
 import '../../../experts/book_visit_sheet.dart';
 
-// Home page sections that fill the page with things that change with the
-// user's own data: their order on the way, shortcuts, the store by need and
-// the season's offer.
-
 bool _ar(BuildContext context) =>
     Localizations.localeOf(context).languageCode == 'ar';
 
-/// The user's latest order that is still moving: where it is now. Hidden
-/// when nothing is on its way.
 class HomeActiveOrder extends ConsumerWidget {
   const HomeActiveOrder({super.key});
 

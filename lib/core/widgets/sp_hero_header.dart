@@ -12,9 +12,6 @@ class SpHeroStat {
   final IconData? icon;
 }
 
-/// A rounded colour banner at the top of a page: back button (under the
-/// app's top bar), a big icon, title, a line under it, a few numbers and
-/// an optional action. Used by the engineers, messages and complaints pages.
 class SpHeroHeader extends StatelessWidget {
   const SpHeroHeader({
     super.key,

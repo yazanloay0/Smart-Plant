@@ -11,8 +11,7 @@ import '../../core/widgets/sp_auto_grid.dart';
 import '../../core/widgets/staff_shell.dart';
 import '../../core/widgets/sp_tatreez.dart';
 import '../../l10n/generated/app_localizations.dart';
-import '../Admin/application/admins.dart';
-import '../Admin/application/home_admin_controller.dart';
+import '../shell/presentation/server_notice.dart';
 import 'application/chat_controller.dart';
 import 'application/expert_reviews.dart';
 import 'application/experts_controller.dart';
@@ -25,9 +24,6 @@ import 'visit_screens.dart';
 import '../posts/posts.dart';
 import 'expert_profile_form.dart';
 
-/// The engineer's dashboard: their day as a timeline, requests to answer
-/// in place, a week calendar to close times, visits with reports, reviews
-/// to answer, messages, posts and the public profile.
 class ExpertDashboardScreen extends ConsumerWidget {
   const ExpertDashboardScreen({super.key});
 
@@ -45,6 +41,14 @@ class ExpertDashboardScreen extends ConsumerWidget {
     final unread = ref.watch(myUnreadChatsProvider);
 
     if (me == null) {
+      // Their page needs the list from the server first.
+      if (session.role == SessionRole.expert &&
+          !ref.read(expertsProvider.notifier).fromServer) {
+        return const Scaffold(
+          backgroundColor: SpPal.paper,
+          body: Center(child: LoadingOrRetry()),
+        );
+      }
       // Opened without an engineer session (e.g. a direct link).
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (context.mounted) context.go(AppRoutes.signIn);
@@ -211,12 +215,6 @@ class ExpertDashboardScreen extends ConsumerWidget {
           label: ar ? 'الرسائل' : 'Messages',
           keyName: 'messages',
           badge: unread,
-          action: SpInkButton(
-            key: const Key('expert-new-chat'),
-            label: l10n.expertNewChat,
-            icon: Icons.edit_outlined,
-            onPressed: () => _startChat(context, ref, expert.id),
-          ),
           builder: (context) => InboxTwoPane(
             threads: threads,
             empty: muted(l10n.chatsEmptyTitle),
@@ -256,8 +254,6 @@ class ExpertDashboardScreen extends ConsumerWidget {
 
 enum _VisitFilter { waiting, upcoming, done, all }
 
-/// All the engineer's visits: filter chips, the map of the open ones and
-/// the cards (accept, decline, write the report).
 class _VisitsBoard extends StatefulWidget {
   const _VisitsBoard({required this.visits});
 
@@ -277,8 +273,11 @@ class _VisitsBoardState extends State<_VisitsBoard> {
     List<Visit> of(_VisitFilter f) => [
           for (final v in visits)
             if (switch (f) {
-              _VisitFilter.waiting => v.status == VisitStatus.pending,
-              _VisitFilter.upcoming => v.status == VisitStatus.accepted,
+              // Requests to answer, and past visits without their report.
+              _VisitFilter.waiting => v.status == VisitStatus.pending ||
+                  (v.status == VisitStatus.accepted && v.isPast),
+              _VisitFilter.upcoming =>
+                v.status == VisitStatus.accepted && !v.isPast,
               _VisitFilter.done => v.status == VisitStatus.done,
               _VisitFilter.all => true,
             })
@@ -294,7 +293,9 @@ class _VisitsBoardState extends State<_VisitsBoard> {
     }
     final open = [
       for (final v in visits)
-        if (v.status == VisitStatus.pending || v.status == VisitStatus.accepted)
+        if ((v.status == VisitStatus.pending ||
+                v.status == VisitStatus.accepted) &&
+            !v.isPast)
           v,
     ];
 
@@ -363,128 +364,4 @@ class _VisitsBoardState extends State<_VisitsBoard> {
       ],
     );
   }
-}
-
-/// Lets the engineer pick the admin or a customer and opens that chat.
-Future<void> _startChat(
-  BuildContext context,
-  WidgetRef ref,
-  String expertId,
-) async {
-  final l10n = AppLocalizations.of(context)!;
-  final customers = [
-    for (final c in ref.read(customersProvider))
-      if (c.isActive) c,
-  ];
-
-  Widget option(
-    BuildContext sheetContext,
-    IconData icon,
-    String title,
-    String subtitle,
-    (ChatSender, String) value,
-  ) =>
-      Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: InkWell(
-          onTap: () => Navigator.pop(sheetContext, value),
-          borderRadius: BorderRadius.circular(10),
-          child: Ink(
-            padding: const EdgeInsets.all(10),
-            decoration: spInkCard(radius: 10, width: 1.2),
-            child: Row(
-              children: [
-                SpIconBadge(icon: icon, size: 36),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: SpTypography.labelLg.copyWith(
-                          color: SpPal.ink,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      Text(
-                        subtitle,
-                        style: SpTypography.labelSm.copyWith(
-                          color: SpPal.muted,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const Icon(Icons.chevron_right, color: SpPal.ink),
-              ],
-            ),
-          ),
-        ),
-      );
-
-  final picked = await showModalBottomSheet<(ChatSender, String)>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: SpPal.paper,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      side: BorderSide(color: Color(0x4D201B16)),
-    ),
-    builder: (sheetContext) => SafeArea(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.8,
-        ),
-        child: ListView(
-          shrinkWrap: true,
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-          children: [
-            const SpTatreezBand.subtle(cell: 2),
-            const SizedBox(height: 14),
-            Text(
-              l10n.expertChooseRecipient,
-              style: SpTypography.titleMd.copyWith(
-                color: SpPal.ink,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-            const SizedBox(height: 12),
-            option(
-              sheetContext,
-              Icons.admin_panel_settings_outlined,
-              l10n.chatAdmin,
-              kAdmins.map((a) => a.name).join(' · '),
-              (ChatSender.admin, 'Admin'),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              l10n.expertCustomers,
-              style: SpTypography.labelMd.copyWith(
-                color: SpPal.red,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: 8),
-            for (final c in customers)
-              option(
-                sheetContext,
-                Icons.person_outline,
-                c.name,
-                '${c.email} · ${c.city}',
-                (ChatSender.customer, c.name),
-              ),
-          ],
-        ),
-      ),
-    ),
-  );
-
-  if (picked == null || !context.mounted) return;
-  final id = ref.read(chatProvider.notifier).openThread(
-        expertId: expertId,
-        withRole: picked.$1,
-        withName: picked.$2,
-      );
-  context.push(AppRoutes.chat(id));
 }

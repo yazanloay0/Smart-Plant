@@ -18,6 +18,7 @@ enum DoctorError {
   unexpectedResponse,
   emptyReply,
   serverError,
+  tooMany,
   unknown,
 }
 
@@ -58,8 +59,6 @@ class PlantDiagnosis {
   /// Photos of the same plant checked together for this result.
   final int photoCount;
 
-  /// How sure the check is: of the top problem when there is one, else of
-  /// the health verdict.
   double? get certainty => hasProblem && diseases.isNotEmpty
       ? diseases.first.probability
       : healthConfidence;
@@ -73,8 +72,6 @@ class PlantDiagnosis {
   final List<DiseaseSuggestion> diseases;
   final bool hasDiseaseSection;
 
-  /// The photo that was checked (saved with the result in the plant's
-  /// check-up history).
   final Uint8List? photo;
 
   PlantDiagnosis withPhoto(Uint8List bytes, {int count = 1}) => PlantDiagnosis(
@@ -142,6 +139,11 @@ class _DoctorException implements Exception {
 }
 
 class AiDoctorController extends ChangeNotifier {
+  AiDoctorController({this.readToken});
+
+  /// The signed-in account's token, if any: visitors may ask only a little.
+  final String? Function()? readToken;
+
   /// Photo and/or question, answered in one go (backend/routes/plantcare.js).
   static const String _doctorUrl = '$kApiBase/doctor';
 
@@ -153,19 +155,13 @@ class AiDoctorController extends ChangeNotifier {
   bool isAnalyzing = false;
   bool isSendingMessage = false;
 
-  /// Photos of the plant being checked, sent again with a new photo of the
-  /// same plant so they're checked together (at most 4).
   final List<(Uint8List, String, MediaType)> _samePlant = [];
 
-  /// The next photo is another one of the same plant (after an unsure
-  /// result), not a new plant.
   bool addingToSamePlant = false;
 
   /// Photos already checked for the current plant.
   int get samePlantPhotos => _samePlant.length;
 
-  /// Picks another photo of the plant just checked; it's sent together with
-  /// the earlier ones.
   Future<void> addPhotoOfSamePlant(ImageSource source) async {
     addingToSamePlant = true;
     await pickImage(source);
@@ -217,12 +213,6 @@ class AiDoctorController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Sends what the user wrote and/or the attached photo in one message.
-  /// The server says which plant it is, checks its health, and answers the
-  /// question using that check (POST /doctor).
-  ///
-  /// The earlier turns go along, so a follow-up ("and how often do I water
-  /// it?") is about the same plant. [lang] is the app language ('ar'/'en').
   Future<void> send(String text, {String lang = 'ar'}) async {
     final String message = text.trim();
     final XFile? image = selectedImage;
@@ -271,12 +261,12 @@ class AiDoctorController extends ChangeNotifier {
       notifyListeners();
 
       final request = http.MultipartRequest('POST', Uri.parse(_doctorUrl));
+      final token = readToken?.call();
+      if (token != null) request.headers['Authorization'] = 'Bearer $token';
       if (message.isNotEmpty) request.fields['message'] = message;
       request.fields['lang'] = lang;
       if (history.isNotEmpty) request.fields['history'] = jsonEncode(history);
       if (imageBytes != null) {
-        // A new plant starts a new set; another photo of the same plant
-        // joins the earlier ones (the oldest drops after 4).
         if (!addingToSamePlant) _samePlant.clear();
         _samePlant.add((imageBytes, image!.name, mediaType!));
         if (_samePlant.length > 4) _samePlant.removeAt(0);
@@ -343,8 +333,6 @@ class AiDoctorController extends ChangeNotifier {
     }
   }
 
-  /// The last turns for the server: { role: user|assistant, text }. A photo
-  /// turn is written as what the check found, so later questions know it.
   List<Map<String, String>> _history() {
     final out = <Map<String, String>>[];
     for (final m in messages) {
@@ -374,6 +362,9 @@ class AiDoctorController extends ChangeNotifier {
   }
 
   void _checkStatus(http.Response response) {
+    if (response.statusCode == 429) {
+      throw const _DoctorException(DoctorError.tooMany);
+    }
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw _DoctorException(
         DoctorError.serverError,

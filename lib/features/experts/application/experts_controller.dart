@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/models/localized_text.dart';
 import '../../../core/api/api_client.dart';
+import '../../../core/api/server_status.dart';
 import '../../../core/session/session_provider.dart';
 
 /// What kind of help an expert gives.
@@ -32,8 +33,6 @@ extension ExpertSpecialtyInfo on ExpertSpecialty {
         ExpertSpecialty.gardener => Icons.content_cut,
       };
 
-  /// Words (Arabic and English) that hint a question needs this specialty.
-  /// Used to suggest an expert after an AI answer.
   List<String> get keywords => switch (this) {
         ExpertSpecialty.pathologist => [
             'disease',
@@ -189,8 +188,8 @@ class Expert {
       );
 }
 
-/// Demo password for the engineer account.
-const String kExpertDemoPassword = 'Engineer@123';
+/// App ids fixed by email; every other engineer is 'e<server id>'.
+const Map<String, String> kExpertAppIds = {'engineer@smartplant.com': 'e1'};
 
 class ExpertsController extends Notifier<List<Expert>> {
   /// True once the engineers came from the server (/experts).
@@ -201,8 +200,7 @@ class ExpertsController extends Notifier<List<Expert>> {
 
   String? serverIdOf(String appId) => _serverIds[appId];
 
-  /// App id for a server engineer: the built-in id when the email matches
-  /// (so signing in as the engineer keeps working), else 'e<server id>'.
+  /// App id for a server engineer.
   String appIdFor(String serverId) {
     for (final e in _serverIds.entries) {
       if (e.value == serverId) return e.key;
@@ -216,14 +214,12 @@ class ExpertsController extends Notifier<List<Expert>> {
       if (prev?.token != next.token) load();
     });
     Future.microtask(load);
-    return kSeedExperts;
+    return const [];
   }
 
   Future<void>? _loading;
 
-  /// Waits for the engineer list, so chats, visits and reviews can match
-  /// server ids to the app's ids. Loads it once if it isn't there yet.
-  Future<void> ready() => fromServer ? Future.value() : (_loading ??= load());
+  Future<void> ready() => fromServer ? Future.value() : (_loading ??= load().whenComplete(() => _loading = null));
 
   Future<void> load() async {
     try {
@@ -232,8 +228,7 @@ class ExpertsController extends Notifier<List<Expert>> {
       final list = <Expert>[];
       for (final j in rows.cast<Map<String, dynamic>>()) {
         final email = j['email'] as String;
-        final seeded = kSeedExperts.where((e) => e.email == email);
-        final appId = seeded.isEmpty ? 'e${j['id']}' : seeded.first.id;
+        final appId = kExpertAppIds[email] ?? 'e${j['id']}';
         _serverIds[appId] = j['id'] as String;
         LocalizedText text(Object? m) => LocalizedText(
               en: (m as Map)['en'] as String,
@@ -266,7 +261,7 @@ class ExpertsController extends Notifier<List<Expert>> {
       fromServer = true;
       state = list;
     } on ApiException catch (e) {
-      debugPrint('Engineers: using built-in list (${e.code}).');
+      debugPrint('Engineers: not loaded (${e.code}).');
     }
   }
 
@@ -278,6 +273,7 @@ class ExpertsController extends Notifier<List<Expert>> {
       await apiSend('PATCH', '/experts/$sid', token: token, body: body);
     } on ApiException catch (e) {
       debugPrint('Engineers: not saved (${e.code}), reloading.');
+      noteUnsaved();
       await load();
     }
   }
@@ -307,8 +303,6 @@ class ExpertsController extends Notifier<List<Expert>> {
     _patch(id, {'available': value});
   }
 
-  /// The signed-in engineer saves their working hours (PUT /experts/me/hours).
-  /// Returns the server's error code, or null when saved.
   Future<String?> saveMyHours(
       String id, List<int> days, List<String> slots) async {
     final token = ref.read(sessionProvider).token;
@@ -334,8 +328,6 @@ class ExpertsController extends Notifier<List<Expert>> {
     _patch(id, {'approved': value});
   }
 
-  /// The signed-in engineer saves their page (PATCH /experts/me). Returns
-  /// the server's error code, or null when saved.
   Future<String?> saveMyProfile({
     required String name,
     required ExpertSpecialty specialty,
@@ -384,8 +376,6 @@ final visibleExpertsProvider = Provider<List<Expert>>(
   ],
 );
 
-/// Expert to suggest for a question, or null if it isn't about a topic
-/// an expert handles. Prefers a matching specialty, then the best rated.
 Expert? suggestExpertFor(String text, List<Expert> experts) {
   final t = text.toLowerCase();
   final available = [
@@ -403,32 +393,3 @@ Expert? suggestExpertFor(String text, List<Expert> experts) {
   }
   return null;
 }
-
-const List<Expert> kSeedExperts = [
-  Expert(
-    id: 'e1',
-    name: LocalizedText(en: 'Eng. Mahmoud Yaseen', ar: 'م. محمود ياسين'),
-    email: 'engineer@smartplant.com',
-    specialty: ExpertSpecialty.agronomist,
-    city: LocalizedText(en: 'Asira ash-Shamaliya', ar: 'عصيرة الشمالية'),
-    yearsExperience: 10,
-    rating: 4.9,
-    reviewCount: 58,
-    bio: LocalizedText(
-      en: 'Agricultural engineer from Asira ash-Shamaliya. Plant diseases '
-          'and pests, soil and fertilising, olive and fruit trees, '
-          'irrigation and home gardens.',
-      ar: 'مهندس زراعي من عصيرة الشمالية. أمراض النبات والآفات، التربة '
-          'والتسميد، أشجار الزيتون والأشجار المثمرة، الري والحدائق '
-          'المنزلية.',
-    ),
-    services: [
-      LocalizedText(en: 'Plant disease diagnosis', ar: 'تشخيص أمراض النبات'),
-      LocalizedText(en: 'Soil and fertiliser plan', ar: 'التربة وخطة التسميد'),
-      LocalizedText(
-          en: 'Olive and fruit trees', ar: 'الزيتون والأشجار المثمرة'),
-      LocalizedText(en: 'Irrigation advice', ar: 'نصائح الري'),
-      LocalizedText(en: 'Home garden consultation', ar: 'استشارة حديقة منزلية'),
-    ],
-  ),
-];

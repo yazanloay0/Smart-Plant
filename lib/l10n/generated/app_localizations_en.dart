@@ -9,10 +9,10 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appName => 'SmartPlant';
+  String get appName => 'SmartPlanet';
 
   @override
-  String get welcomeTitle => 'Welcome to SmartPlant';
+  String get welcomeTitle => 'Welcome to SmartPlanet';
 
   @override
   String get welcomeSubtitle => 'Your smart companion for plant care';
@@ -150,7 +150,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get connectingGreenhouse => 'Connecting to Greenhouse...';
 
   @override
-  String get welcomeElena => 'Welcome, Elena!';
+  String get welcomeElena => 'Welcome!';
 
   @override
   String get continueWithApple => 'Continue with Apple';
@@ -178,7 +178,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get signUpSubtitle =>
-      'Create your Smart Planet account and start growing today.';
+      'Create your SmartPlanet account and start growing today.';
 
   @override
   String get fullName => 'Full Name';
@@ -239,7 +239,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String plantsHappyToday(int count) {
-    return 'Let\'s keep your $count plants happy and thriving today.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Let\'s keep your $count plants happy and thriving today.',
+      one: 'Let\'s keep your plant happy and thriving today.',
+      zero: 'Add your first plant and we will help you look after it.',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -576,7 +583,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpHeroBody =>
-      'Find answers and learn how to get the best experience with SmartPlant.';
+      'Find answers and learn how to get the best experience with SmartPlanet.';
 
   @override
   String get helpFaq => 'Frequently Asked Questions';
@@ -627,7 +634,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpOrdersBody =>
-      'For order or delivery questions, please contact the SmartPlant support team when support contact details are available.';
+      'For order or delivery questions, please contact the SmartPlanet support team when support contact details are available.';
 
   @override
   String get helpDoctor => 'AI Plant Doctor';
@@ -865,7 +872,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get doctorAskHint => 'Ask about your plant...';
 
   @override
-  String get doctorFooter => 'Smart Planet | AI-powered plant care';
+  String get doctorFooter => 'SmartPlanet | AI-powered plant care';
 
   @override
   String get doctorSend => 'Send';
@@ -1323,7 +1330,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String plantWatered(String name, int days) {
-    return '$name watered. Next time in $days days.';
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return '$name watered. Next time in $_temp0.';
   }
 
   @override
@@ -1357,7 +1370,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String plantInDays(int days) {
-    return 'In $days days';
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'In $days days',
+      one: 'Tomorrow',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1924,7 +1943,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiErrorOffline =>
-      'The assistant is offline right now. Make sure the SmartPlant server is running, or talk to the engineer.';
+      'The assistant is offline right now. Make sure the SmartPlanet server is running, or talk to the engineer.';
 
   @override
   String aiTalkToExpert(String name) {
@@ -2246,8 +2265,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vendorSubmit => 'Send request';
 
   @override
-  String vendorRequestSent(String email, String password) {
-    return 'Request sent. Sign in with $email and password $password to follow it.';
+  String vendorRequestSent(String email) {
+    return 'Request sent. Sign in with $email and your password to follow it.';
   }
 
   @override
@@ -2319,7 +2338,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aiServerDown =>
-      'Couldn\'t reach the SmartPlant server. Make sure it\'s running and try again.';
+      'Couldn\'t reach the SmartPlanet server. Make sure it\'s running and try again.';
 
   @override
   String get chatSendPhoto => 'Send a photo';

@@ -6,10 +6,6 @@ import '../../../core/models/localized_text.dart';
 import '../../store/application/store_controller.dart';
 import 'orders_controller.dart';
 
-/// An offer on the whole cart, set by the admin. Offers apply on their own
-/// at checkout: the order gets the best one it qualifies for, nothing to
-/// type. Either [percent] or [amount] is set. [code] is only an internal
-/// name.
 class Coupon {
   const Coupon({
     required this.code,
@@ -54,43 +50,12 @@ class Coupon {
   }
 }
 
-/// Built-in offers, shown until the server's list loads (GET /coupons).
-final List<Coupon> kSampleCoupons = [
-  Coupon(
-    code: 'WELCOME5',
-    title: const LocalizedText(
-      en: '₪20 off your first order over ₪100',
-      ar: 'خصم ₪20 على طلبك الأول إذا زاد على ₪100',
-    ),
-    amount: 20,
-    minSubtotal: 100,
-    firstOrderOnly: true,
-    starts: DateTime(2026, 1, 1),
-    expires: DateTime(2027, 3, 31),
-  ),
-  Coupon(
-    code: 'BALCONY15',
-    title: const LocalizedText(
-      en: '15% off orders over ₪250',
-      ar: 'خصم 15% على الطلبات التي تزيد على ₪250',
-    ),
-    percent: 15,
-    minSubtotal: 250,
-    starts: DateTime(2026, 11, 1),
-    expires: DateTime(2027, 1, 15),
-  ),
-];
-
-/// The offers running today, from the server; the built-in ones when the
-/// server is down.
+/// The offers running today, from the server (GET /coupons).
 class CouponsController extends Notifier<List<Coupon>> {
   @override
   List<Coupon> build() {
     Future.microtask(load);
-    return [
-      for (final c in kSampleCoupons)
-        if (c.isActive) c,
-    ];
+    return const [];
   }
 
   Future<void> load() async {
@@ -115,7 +80,7 @@ class CouponsController extends Notifier<List<Coupon>> {
           ),
       ];
     } on ApiException catch (e) {
-      debugPrint('Offers: using built-in offers (${e.code}).');
+      debugPrint('Offers: not loaded (${e.code}).');
     }
   }
 }
@@ -127,8 +92,6 @@ final couponsProvider =
 final isFirstOrderProvider = Provider<bool>((ref) =>
     !ref.watch(myOrdersProvider).any((o) => o.status != OrderStatus.cancelled));
 
-/// Offers this customer can get at all (a welcome offer only before the
-/// first order).
 final myOffersProvider = Provider<List<Coupon>>((ref) {
   final first = ref.watch(isFirstOrderProvider);
   return [

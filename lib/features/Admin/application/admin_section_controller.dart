@@ -94,8 +94,6 @@ class AdminCustomer {
       );
 }
 
-/// Every customer account, from the server. Empty until it loads (and for
-/// accounts that may not see the list).
 class CustomersController extends Notifier<List<AdminCustomer>> {
   /// True while the first load is running.
   bool loading = false;
@@ -130,8 +128,6 @@ class CustomersController extends Notifier<List<AdminCustomer>> {
     }
   }
 
-  /// Blocks or unblocks a customer; the screen updates at once and goes
-  /// back if the server says no.
   Future<void> toggleActive(String id) async {
     final before = state;
     final c = state.where((c) => c.id == id).firstOrNull;

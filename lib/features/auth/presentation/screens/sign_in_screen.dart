@@ -13,8 +13,6 @@ import '../widgets/auth_form_kit.dart';
 import '../../../../core/widgets/sp_tatreez.dart';
 import '../widgets/google_button.dart';
 
-/// Maps every text on this screen to the ARB keys that already exist in
-/// the project (app_en.arb / app_ar.arb). No new keys are needed.
 class _Tx {
   const _Tx(this._l);
   final AppLocalizations _l;
@@ -51,12 +49,24 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   late final TextEditingController _passwordController;
   final FocusNode _passwordFocus = FocusNode();
 
+  /// Why the server signed them out ('blocked'...), if that brought them here.
+  String? _ended;
+
+  void _takeEnded(String? code) {
+    if (code == null) return;
+    setState(() => _ended = code);
+    ref.read(sessionEndedProvider.notifier).state = null;
+  }
+
   @override
   void initState() {
     super.initState();
     final form = ref.read(authControllerProvider);
     _emailController = TextEditingController(text: form.email);
     _passwordController = TextEditingController(text: form.password);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _takeEnded(ref.read(sessionEndedProvider));
+    });
   }
 
   @override
@@ -67,9 +77,6 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     super.dispose();
   }
 
-  /// Success beat: the controller holds the welcome state for ~0.9 s, then
-  /// this listener replaces the auth stack with the admin panel or the home
-  /// shell, depending on the signed-in account.
   void _onFormChanged(SignInFormData? prev, SignInFormData next) {
     if (prev?.status != SignInStatus.success &&
         next.status == SignInStatus.success) {
@@ -79,9 +86,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         final result = auth.lastResult;
         if (result == null) return;
         final user = result.user;
-        // Staff pages still keep their data in memory under the app's own
-        // ids ('e1', 'c1', 'v1'), found here by email.
-        final appId = auth.staffAccountFor(user.email)?.id;
+        final appId = auth.appIdFor(user.email);
         ref
             .read(sessionProvider.notifier)
             .signInWith(result, appId: appId, remember: next.rememberMe);
@@ -96,6 +101,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   @override
   Widget build(BuildContext context) {
     ref.listen<SignInFormData>(authControllerProvider, _onFormChanged);
+    ref.listen<String?>(sessionEndedProvider, (_, code) => _takeEnded(code));
     final form = ref.watch(authControllerProvider);
     final controller = ref.read(authControllerProvider.notifier);
     final l10n = AppLocalizations.of(context)!;
@@ -142,9 +148,10 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           ),
         ),
         AuthError(
-          text: form.errorMessage == null
-              ? null
-              : authErrorText(context, form.errorMessage!),
+          text: switch (form.errorMessage ?? _ended) {
+            final code? => authErrorText(context, code),
+            null => null,
+          },
         ),
         Row(
           children: [

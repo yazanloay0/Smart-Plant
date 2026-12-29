@@ -18,14 +18,9 @@ import 'garden_plant_screen.dart';
 import 'my_garden_controller.dart';
 import '../../core/widgets/sp_motion.dart';
 
-// The garden page's plant cards (big photo on top) and the cards beside
-// them: watering today, this month in the garden, and products for it.
-
 bool _ar(BuildContext c) => Localizations.localeOf(c).languageCode == 'ar';
 String _t(BuildContext c, String en, String ar) => _ar(c) ? ar : en;
 
-/// A plant as a photo card: the photo with its name on it, then when to
-/// water, its light and a "watered" button.
 class GardenPhotoCard extends StatelessWidget {
   const GardenPhotoCard({
     super.key,
@@ -310,8 +305,6 @@ class _SideCard extends StatelessWidget {
   }
 }
 
-/// "Watering today": the plants that need water now, each with a button,
-/// and "water them all".
 class GardenTodayCard extends ConsumerWidget {
   const GardenTodayCard({super.key, required this.onWater});
 

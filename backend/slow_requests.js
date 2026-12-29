@@ -1,9 +1,3 @@
-// Request timing for the SmartPlant backend.
-//
-// Every response is measured, the slow ones are logged once, and /metrics
-// reports rolling latency percentiles so the app can be checked from a phone
-// or the web without a profiler attached.
-
 const SAMPLE_SIZE = 400;
 const SLOW_MS = Number(process.env.SLOW_REQUEST_MS) || 500;
 
@@ -74,9 +68,6 @@ function snapshot() {
   };
 }
 
-// Express middleware: adds X-Response-Time to the response and records the
-// timing. The header is set just before the headers go out, so it is always
-// present even though the duration is only known at the end.
 function middleware(req, res, next) {
   const startNs = process.hrtime.bigint();
   const writeHead = res.writeHead;

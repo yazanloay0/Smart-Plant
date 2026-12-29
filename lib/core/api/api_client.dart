@@ -4,13 +4,13 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 
-/// The SmartPlant backend (backend/server.js). Change it here when the
-/// server moves; on the Android emulator the PC is 10.0.2.2. A phone on
-/// the same Wi-Fi uses the PC's LAN IP, so that is the default here.
-const String kApiBase = 'https://smart-plant-h9ja.onrender.com';
+import 'server_status.dart';
 
-/// A failed call. [code] is the server's error code ('bad_credentials',
-/// 'email_taken', ...) or 'network' when the server could not be reached.
+const String kApiBase = String.fromEnvironment(
+  'API_BASE',
+  defaultValue: 'http://127.0.0.1:8000',
+);
+
 class ApiException implements Exception {
   const ApiException(this.code, [this.message, this.status]);
 
@@ -21,6 +21,8 @@ class ApiException implements Exception {
   @override
   String toString() => 'ApiException($code, $status, $message)';
 }
+
+void Function(String token, String code)? onSessionEnded;
 
 Map<String, String> _headers(String? token) => {
       'Content-Type': 'application/json',
@@ -68,8 +70,6 @@ Future<Map<String, dynamic>> apiPost(
 Future<Map<String, dynamic>> apiGet(String path, {String? token}) => _send(
     () => http.get(Uri.parse('$kApiBase$path'), headers: _headers(token)));
 
-/// Any call: GET, POST, PUT, PATCH or DELETE, with an optional JSON body.
-/// Returns the decoded JSON (a Map, a List, or null).
 Future<Object?> apiSend(
   String method,
   String path, {
@@ -85,8 +85,10 @@ Future<Object?> apiSend(
       await req.send().timeout(const Duration(seconds: 20)),
     );
   } catch (_) {
+    if (method == 'GET') noteRead(path, null);
     throw const ApiException('network', 'Could not reach the server.');
   }
+  if (method == 'GET') noteRead(path, res.statusCode);
   Object? decoded;
   try {
     decoded = res.body.isEmpty ? null : jsonDecode(utf8.decode(res.bodyBytes));
@@ -95,6 +97,11 @@ Future<Object?> apiSend(
   }
   if (res.statusCode >= 200 && res.statusCode < 300) return decoded;
   final m = decoded is Map ? decoded : const {};
+  if (token != null &&
+      res.statusCode == 401 &&
+      (m['code'] == 'bad_token' || m['code'] == 'blocked')) {
+    onSessionEnded?.call(token, m['code'] as String);
+  }
   throw ApiException(
     m['code']?.toString() ?? 'http_${res.statusCode}',
     m['detail']?.toString(),

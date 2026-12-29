@@ -10,9 +10,6 @@ import '../../../experts/chat_extras.dart';
 import '../../application/reviews_controller.dart';
 import '../../application/store_controller.dart';
 
-// Product reviews: the summary and list on the product page, plus the card,
-// reply sheet and delete prompt that the company and admin screens reuse.
-
 bool _isAr(BuildContext c) => Localizations.localeOf(c).languageCode == 'ar';
 String _t(BuildContext c, String en, String ar) => _isAr(c) ? ar : en;
 
@@ -137,9 +134,6 @@ class RatingSummaryCard extends StatelessWidget {
   }
 }
 
-/// One review with the company reply under it. [header] shows above the
-/// author (the product name on the company and admin screens); [actions]
-/// sit at the bottom.
 class ProductReviewCard extends StatelessWidget {
   const ProductReviewCard({
     super.key,
@@ -434,13 +428,9 @@ Future<void> showReplySheet(
     ),
   );
   if (ok == true) onSubmit(text.text.trim());
-  // The sheet is still animating closed and its field still listens to
-  // the controller, so dispose it once the animation is over.
   Future<void>.delayed(const Duration(milliseconds: 500), text.dispose);
 }
 
-/// The reviews block on the product page: the summary, a box to rate and
-/// comment right there (any signed-in customer, once), then the comments.
 class ProductReviewsSection extends ConsumerStatefulWidget {
   const ProductReviewsSection({super.key, required this.product});
 
@@ -490,7 +480,6 @@ class _ProductReviewsSectionState extends ConsumerState<ProductReviewsSection> {
           _ReviewComposer(
             onSubmit: (stars, text) => ctrl.add(
               productId: product.id,
-              author: session.name,
               stars: stars,
               text: text,
             ),

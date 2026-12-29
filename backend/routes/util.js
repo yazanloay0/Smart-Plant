@@ -15,10 +15,6 @@ class Refuse extends Error {
   }
 }
 
-/**
- * Wraps an async handler: a Refuse becomes its error answer, anything else
- * is logged and answered as 503 'db_down'.
- */
 const handle = (label, fn) => async (req, res) => {
   try {
     return await fn(req, res);

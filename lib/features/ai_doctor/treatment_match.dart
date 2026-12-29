@@ -1,14 +1,6 @@
 import '../store/application/store_controller.dart';
 import 'ai_doctor_controller.dart';
 
-// Picks treatments from our own store for a photo diagnosis.
-//
-// Plant.id names the problem in English ("Fungi", "Insecta", "water excess
-// or uneven watering", "nutrient deficiency"...) and adds a description and
-// treatment notes. We look for words in all of that, turn them into plant
-// problems, and suggest the in-stock products whose "treats" list covers
-// them, best match first.
-
 const Map<PlantProblem, List<String>> _kWords = {
   PlantProblem.fungus: [
     'fung',
@@ -101,8 +93,6 @@ const Map<PlantProblem, List<String>> _kWords = {
   ],
 };
 
-/// Short words must be whole words ("rot" is not "protect", "iron" is not
-/// "environment"); the others match the start of a word ("fung" -> fungi).
 const Set<String> _kWholeWords = {
   'rot',
   'iron',
@@ -122,8 +112,6 @@ RegExp _pattern(String w) => _patterns.putIfAbsent(
       ),
     );
 
-/// How strongly each problem shows in the diagnosis (0..1 per disease,
-/// summed over the suggested diseases).
 Map<PlantProblem, double> problemsIn(PlantDiagnosis d) {
   final found = <PlantProblem, double>{};
   for (final disease in d.diseases) {
@@ -143,8 +131,6 @@ Map<PlantProblem, double> problemsIn(PlantDiagnosis d) {
   return found;
 }
 
-/// Up to [max] products from our store that treat what was found. Only
-/// approved products in stock; the best match first, then the cheaper.
 List<({StoreProduct product, Set<PlantProblem> covers})> suggestTreatments(
   PlantDiagnosis d,
   List<StoreProduct> products, {

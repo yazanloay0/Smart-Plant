@@ -15,11 +15,8 @@ import '../../../../l10n/generated/app_localizations.dart';
 const String _kLogoAsset = 'assets/images/logo_smart_planet.png';
 
 /// Existing photo, used as a fallback if a slide photo is missing.
-const String _kMontyAsset = 'assets/images/monty_deliciosa.jpg';
+const String _kMontyAsset = 'assets/images/monstera_deliciosa.jpg';
 
-/// One photo per slide: the old olive tree, a farmer planting an olive tree
-/// in Beit Ummar, and the olive harvest in Qaffin. A missing file falls
-/// back to the photo above.
 const List<String> _kSlideImages = [
   'assets/images/olive_1.jpg',
   'assets/images/welcome_2.jpg',
@@ -70,10 +67,6 @@ String _t(BuildContext context, String en, String ar) =>
 
 // ───────────────────────────── Screen ─────────────────────────────
 
-/// The first page: a full-screen photo that slowly zooms, drifting aurora
-/// light glowing behind frosted-glass panels with the headline, story-style
-/// bars that move to the next slide on their own, and floating cards for
-/// what the app does.
 class WelcomeScreen extends ConsumerStatefulWidget {
   const WelcomeScreen({super.key});
 
@@ -221,8 +214,6 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
 
 // ───────────────────────────── Backdrop ─────────────────────────────
 
-/// The slide photo filling the screen, slowly zooming in, with a soft
-/// cross-fade between slides and a dark shade where the text sits.
 class _Backdrop extends StatelessWidget {
   const _Backdrop({required this.image, required this.wide});
 
@@ -246,8 +237,6 @@ class _Backdrop extends StatelessWidget {
             child: _KenBurns(key: ValueKey(image), image: image),
           ),
         ),
-        // Shade: from the text side (start) on wide screens, from the
-        // bottom on phones, plus a light veil under the top bar.
         DecoratedBox(
           decoration: BoxDecoration(
             gradient: wide
@@ -274,19 +263,13 @@ class _Backdrop extends StatelessWidget {
                   ),
           ),
         ),
-        // Aurora light fields above the shades: the frosted panels blur
-        // them into slow-moving colour — the AI-glass glow.
         const _Aurora(),
       ],
     );
-    // Purely decorative: photo, shade and aurora carry no meaning of
-    // their own — kept out of the screen-reader walk entirely.
     return ExcludeSemantics(child: stack);
   }
 }
 
-/// One drifting light field: a huge, very soft radial gradient whose
-/// centre wanders on a slow loop.
 class _OrbSpec {
   const _OrbSpec(
     this.color,
@@ -342,9 +325,6 @@ const List<_OrbSpec> _kAuroraOrbs = [
   ),
 ];
 
-/// Ambient light drifting behind the frosted panels: the glass blur
-/// smears it into slow-moving colour over the photo — the AI-glass glow.
-/// Holds perfectly still under reduced motion.
 class _Aurora extends StatefulWidget {
   const _Aurora();
 
@@ -457,8 +437,6 @@ class _KenBurns extends StatelessWidget {
 
 // ───────────────────────────── Top bar ─────────────────────────────
 
-/// The logo on a frosted pill on the left and the language button on the
-/// right, in both languages. On phones the logo is centred.
 class _TopBar extends StatelessWidget {
   const _TopBar();
 
@@ -468,8 +446,6 @@ class _TopBar extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= 900;
-        // The logo grows with the screen: bigger on large monitors, still
-        // clear on small phones.
         final logoHeight = wide
             ? (constraints.maxWidth * 0.045).clamp(42.0, 66.0)
             : (constraints.maxWidth * 0.11).clamp(36.0, 50.0);
@@ -754,9 +730,6 @@ class _Reveal extends StatelessWidget {
   }
 }
 
-/// Frosted glass: blurs and re-saturates what is behind it, catches light on
-/// its top and bottom edges, and floats on a soft shadow so panels read as
-/// real glass over the photo.
 class _Glass extends StatelessWidget {
   const _Glass({
     required this.child,
@@ -774,16 +747,10 @@ class _Glass extends StatelessWidget {
   final bool dark;
   final double? opacity;
 
-  /// Rim light mixing warm gold and cool mint into the hairline edge,
-  /// for the hero panels.
   final bool iridescent;
 
-  /// A slow band of light gliding across the panel, like light catching
-  /// real glass.
   final bool specular;
 
-  // 1.25x saturation (luminance matrix lerped toward it) so the photo behind
-  // keeps its colour through the blur instead of greying out.
   static const List<double> _kSaturate = <double>[
     0.01575, 0.894, 0.09025, 0, 0, //
     0.26575, 0.644, 0.09025, 0, 0, //
@@ -822,8 +789,6 @@ class _Glass extends StatelessWidget {
     stops: [0.0, 0.42, 0.72, 1.0],
   );
 
-  /// Hero rim: gold and mint woven into the white hairline, so the edge
-  /// reads as lit glass rather than a flat outline.
   static const SweepGradient _kIridescent = SweepGradient(
     colors: [
       Color(0x73FFFFFF),
@@ -887,8 +852,6 @@ class _Glass extends StatelessWidget {
   }
 }
 
-/// A soft band of light gliding across a glass panel every few seconds,
-/// as if light were catching real glass. Stays off under reduced motion.
 class _SpecularSweep extends StatefulWidget {
   const _SpecularSweep();
 
@@ -989,8 +952,6 @@ class _AppChip extends StatelessWidget {
   }
 }
 
-/// A short gold hairline that fades out toward the end: the brand accent
-/// separating the pitch from the controls.
 class _GoldRule extends StatelessWidget {
   const _GoldRule();
 
@@ -1015,8 +976,6 @@ class _GoldRule extends StatelessWidget {
   }
 }
 
-/// The slide title; each new title rises in, word by word feel, with
-/// the highlighted word in gold.
 class _Headline extends StatelessWidget {
   const _Headline({
     required this.slide,
@@ -1027,8 +986,6 @@ class _Headline extends StatelessWidget {
   final _SlideData slide;
   final double fontSize;
 
-  /// Keeps two lines of room on phones so the bars and buttons below do
-  /// not jump between slides.
   final bool reserveTwoLines;
 
   @override
@@ -1085,8 +1042,6 @@ class _Headline extends StatelessWidget {
   }
 }
 
-/// One bar per slide, like stories: past ones full, the current one
-/// filling up, the next ones empty. Tap a bar to jump to it.
 class _StoryBars extends StatelessWidget {
   const _StoryBars({
     required this.page,
@@ -1154,8 +1109,6 @@ class _StoryBars extends StatelessWidget {
   }
 }
 
-/// "Get started" and "Sign in": side by side on wide screens, stacked on
-/// phones.
 class _Actions extends StatelessWidget {
   const _Actions({required this.row});
 
@@ -1189,8 +1142,6 @@ class _Actions extends StatelessWidget {
   }
 }
 
-/// Green button with a light sweep passing over it every few seconds;
-/// lifts and pushes its arrow forward under the mouse.
 class _ShineButton extends StatefulWidget {
   const _ShineButton({required this.label, required this.onTap});
 
@@ -1265,8 +1216,6 @@ class _ShineButtonState extends State<_ShineButton>
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  // The sweep: a soft white band crossing in the first
-                  // third of each cycle, then resting.
                   AnimatedBuilder(
                     animation: _shine,
                     builder: (context, _) {
@@ -1323,8 +1272,6 @@ class _ShineButtonState extends State<_ShineButton>
         ),
       ),
     );
-    // One announced node: the label speaks once with a button role; the
-    // arrow glyph is decorative.
     return Semantics(
       button: true,
       label: widget.label,
@@ -1333,8 +1280,6 @@ class _ShineButtonState extends State<_ShineButton>
   }
 }
 
-/// See-through outlined button that fills in under the mouse and presses
-/// down like the primary one.
 class _GhostButton extends StatefulWidget {
   const _GhostButton({required this.label, required this.onTap});
 
@@ -1391,8 +1336,6 @@ class _GhostButtonState extends State<_GhostButton> {
         ),
       ),
     );
-    // Same announced node as the primary button: the label speaks once
-    // with a button role.
     return Semantics(
       button: true,
       label: widget.label,

@@ -21,8 +21,6 @@ import '../store/application/store_controller.dart';
 bool _ar(BuildContext c) => Localizations.localeOf(c).languageCode == 'ar';
 String _t(BuildContext c, String en, String ar) => _ar(c) ? ar : en;
 
-/// The company edits its own page: name, bio, city, address, phone, logo.
-/// Saved with PATCH /companies/me (logo: PUT /companies/:id/logo).
 class CompanyProfileForm extends ConsumerStatefulWidget {
   const CompanyProfileForm({super.key});
 
@@ -70,7 +68,7 @@ class _CompanyProfileFormState extends ConsumerState<CompanyProfileForm> {
           _logo = c['logo'] as String?;
           _name.text = c['name'] as String? ?? '';
           _about.text = c['about'] as String? ?? '';
-          _city.text = c['city'] as String? ?? '';
+          _city.text = cityIn(context, c['city'] as String?);
           _address.text = c['address'] as String? ?? '';
           _phone.text = c['phone'] as String? ?? '';
           final lat = (c['lat'] as num?)?.toDouble();
@@ -90,7 +88,7 @@ class _CompanyProfileFormState extends ConsumerState<CompanyProfileForm> {
       await apiSend('PATCH', '/companies/me', token: _token, body: {
         'name': _name.text.trim(),
         'about': _about.text.trim(),
-        'city': _city.text.trim(),
+        'city': cityName(_city.text.trim(), arabic: false),
         'address': _address.text.trim(),
         'phone': _phone.text.trim(),
         'lat': _pin?.latitude,
@@ -294,8 +292,6 @@ class _CompanyProfileFormState extends ConsumerState<CompanyProfileForm> {
   }
 }
 
-/// "Where are you?": tap the map to put the company's pin; customers find
-/// it on the companies map.
 class _PinPicker extends StatelessWidget {
   const _PinPicker({
     required this.pin,

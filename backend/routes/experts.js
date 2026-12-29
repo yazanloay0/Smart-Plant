@@ -1,29 +1,3 @@
-// The engineer: profile, reviews, chats and garden visits.
-//
-//   GET   /experts                     everyone: approved engineers (admin: all)
-//   PATCH /experts/:id                 admin: { approved }; the engineer: { available }
-//   GET   /experts/reviews             everyone: reviews of the engineers
-//   POST  /experts/:id/reviews         customer: { stars, body }
-//   POST  /experts/reviews/:rid/reply  the engineer: { reply } ('' removes it)
-//   GET   /experts/:id/busy            everyone: taken and closed slots, next 45 days
-//   PUT   /experts/me/blocked          the engineer: { day, slot, blocked } closes or opens a slot
-//   PUT   /experts/me/hours            the engineer: { days: [1-7], slots: [window] } working hours
-//
-//   GET   /chats                       my conversations with their messages
-//   POST  /chats                       customer or admin: { expertId | companyId, topic? } -> thread
-//                                      (a company answers from its own account)
-//   POST  /chats/:id/messages          { body?, imagePath? }
-//   POST  /chats/:id/read              mark the other side's messages as read
-//
-//   GET   /visits                      customer: mine; engineer: mine; admin: all
-//   POST  /visits                      customer: { expertId, day, slot, address, note }
-//   PATCH /visits/:id                  engineer: accepted / declined / done
-//                                      (done may carry a report: { diagnosis, steps,
-//                                      products: [id], followUp: 'YYYY-MM-DD' });
-//                                      customer: declined (cancels their request)
-//
-// ":id" for an engineer is their users.id.
-
 const express = require('express');
 const db = require('../db');
 const { requireAuth, requireRole, optionalAuth } = require('./auth');
@@ -66,8 +40,6 @@ const expertJson = (e) => ({
 
 const SPECIALTIES = ['agronomist', 'pathologist', 'landscaper', 'irrigation', 'gardener'];
 
-// The engineer edits their own page: { name, specialty, city, yearsExperience,
-// bio, services: [text], photoUrl } (photoUrl from POST /uploads, null removes).
 experts.patch('/me', requireAuth, requireRole('expert'), handle('Saving engineer profile', async (req, res) => {
   const b = req.body || {};
   const id = req.auth.userId;
@@ -156,8 +128,6 @@ const VISIT_SLOTS = ['07:00 – 09:00', '09:00 – 11:00', '11:00 – 13:00', '1
   '15:00 – 17:00', '17:00 – 19:00', '19:00 – 21:00'];
 const isDay = (d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d);
 
-// Who is busy when: closed slots and booked visits (no names), so the
-// booking form can grey them out.
 experts.get('/:id/busy', handle('Loading engineer calendar', async (req, res) => {
   const id = Number(req.params.id);
   const { rows } = await db.query(
@@ -233,8 +203,6 @@ experts.post('/:id/reviews', requireAuth, requireRole('customer'), handle('Ratin
 
 chats.use(requireAuth);
 
-// A thread is between a customer (or the admin) and the "staff side": an
-// engineer (expert_id) or a company (company_id, answered by its account).
 const THREAD_SELECT = `
   SELECT t.id, t.expert_id, t.company_id, t.topic, t.created_at,
          o.full_name AS other_name, o.role AS other_role, ex.full_name AS expert_name,
@@ -381,6 +349,13 @@ const visitJson = (v) => ({
 
 const STATUSES = new Set(['pending', 'accepted', 'declined', 'done']);
 
+/** Whether [slot] ("11:00 – 13:00") on [day] ("2026-12-29") is over, in Palestine. */
+function slotOver(day, slot) {
+  const now = new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Hebron' }); // "2026-12-29 13:40:00"
+  const end = /(\d{2}:\d{2})\s*$/.exec(slot)?.[1] || '23:59';
+  return `${day} ${end}` <= now.slice(0, 16);
+}
+
 visits.get('/', handle('Loading visits', async (req, res) => {
   const where = { customer: 'WHERE v.customer_id = $1', expert: 'WHERE v.expert_id = $1', admin: '' }[req.auth.role];
   if (where === undefined) return res.json([]);
@@ -396,7 +371,7 @@ visits.post('/', requireRole('customer'), handle('Booking visit', async (req, re
   if (!day || !str(b.slot) || !str(a.city) || !str(a.street) || !str(a.phone)) {
     throw new Refuse(400, 'bad_visit', 'Pick a day, a time and an address.');
   }
-  if (new Date(day) < new Date(new Date().toDateString())) throw new Refuse(400, 'past_day');
+  if (slotOver(day, str(b.slot))) throw new Refuse(400, 'past_day', 'That time has already passed.');
   // Only on the engineer's working days and hours.
   const { rows: [hours] } = await db.query(
     `SELECT $2::text = ANY(work_slots) AS slot_ok,
@@ -429,7 +404,9 @@ visits.patch('/:id', handle('Updating visit', async (req, res) => {
   const status = req.body?.status;
   if (!STATUSES.has(status)) throw new Refuse(400, 'bad_status');
   const updated = await transaction(async (c) => {
-    const { rows } = await c.query('SELECT * FROM visits WHERE id = $1 FOR UPDATE', [Number(req.params.id)]);
+    const { rows } = await c.query(
+      `SELECT *, to_char(day, 'YYYY-MM-DD') AS day_text FROM visits WHERE id = $1 FOR UPDATE`,
+      [Number(req.params.id)]);
     const v = rows[0];
     if (!v) throw new Refuse(404, 'not_found');
     const isExpert = req.auth.role === 'expert' && Number(v.expert_id) === req.auth.userId;
@@ -437,6 +414,9 @@ visits.patch('/:id', handle('Updating visit', async (req, res) => {
     // The customer can only call off a request; the engineer answers and closes it.
     if (!(isExpert || (isCustomer && status === 'declined' && v.status === 'pending'))) {
       throw new Refuse(403, 'forbidden');
+    }
+    if (status === 'accepted' && v.status !== 'accepted' && slotOver(v.day_text, v.slot)) {
+      throw new Refuse(409, 'past_day', 'That time has already passed.');
     }
     await c.query('UPDATE visits SET status = $1 WHERE id = $2', [status, v.id]);
     const r = req.body?.report;

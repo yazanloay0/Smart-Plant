@@ -50,8 +50,6 @@ class ExpertAvatar extends StatelessWidget {
   }
 }
 
-/// The engineer's page: cover, photo and numbers, about and services, then
-/// their posts (with likes and comments) and what customers said.
 class ExpertDetailScreen extends ConsumerStatefulWidget {
   const ExpertDetailScreen({super.key, required this.expertId});
 
@@ -91,7 +89,7 @@ class _ExpertDetailScreenState extends ConsumerState<ExpertDetailScreen> {
     final serverId = ref.read(expertsProvider.notifier).serverIdOf(expert.id);
     final posts = serverId == null
         ? const <Post>[]
-        : ref.watch(expertPostsProvider(serverId)).value ?? const <Post>[];
+        : ref.watch(expertPostsProvider(serverId)).valueOrNull ?? const <Post>[];
     final hasThread =
         ref.watch(myThreadsProvider).any((t) => t.expertId == expert.id);
     final canContact = session.role == SessionRole.customer ||

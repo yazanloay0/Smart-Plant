@@ -1,7 +1,5 @@
 import 'package:flutter/widgets.dart';
 
-/// Turns an error code from the auth forms or the server into a sentence in
-/// the current language. Unknown codes fall back to a general message.
 String authErrorText(BuildContext context, String code) {
   final ar = Localizations.localeOf(context).languageCode == 'ar';
   final (en, arText) = switch (code) {
@@ -13,6 +11,12 @@ String authErrorText(BuildContext context, String code) {
     'bad_credentials' => (
         'Wrong email or password.',
         'البريد الإلكتروني أو كلمة المرور غير صحيحة.'
+      ),
+    'google_account' => (
+        'This account was made with Google. Tap "Continue with Google", '
+            'or set a password with "Forgot password".',
+        'هذا الحساب مسجّل عبر Google. اضغط «المتابعة باستخدام Google»، '
+            'أو أنشئ كلمة مرور من «نسيت كلمة المرور».'
       ),
     'email_taken' => (
         'An account with this email already exists. Sign in instead.',
@@ -44,19 +48,23 @@ String authErrorText(BuildContext context, String code) {
         'انتهت الجلسة. يرجى تسجيل الدخول مجدداً.'
       ),
     'network' => (
-        'Could not reach the SmartPlant server. Make sure it is running.',
+        'Could not reach the SmartPlanet server. Make sure it is running.',
         'تعذّر الاتصال بخادم سمارت بلانت. يرجى المحاولة لاحقاً.'
       ),
     'db_down' => (
         'The server could not reach the database. Try again shortly.',
         'تعذّر الوصول إلى قاعدة البيانات. يرجى المحاولة بعد قليل.'
       ),
+    'too_many' => (
+        'Too many tries. Wait a few minutes, then try again.',
+        'محاولات كثيرة. انتظر بضع دقائق ثم حاول مرة أخرى.'
+      ),
     'wrong_password' => (
         'Your current password is not right.',
         'كلمة المرور الحالية غير صحيحة.'
       ),
     'blocked' => (
-        'This account is blocked. Contact the SmartPlant team.',
+        'This account is blocked. Contact the SmartPlanet team.',
         'تم حظر حسابك. يرجى التواصل مع إدارة سمارت بلانت.'
       ),
     'same_password' => (

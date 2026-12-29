@@ -8,15 +8,9 @@ import '../../../../core/widgets/sp_motion.dart';
 import '../../../../core/widgets/sp_tatreez.dart';
 import 'auth_brand_panel.dart';
 
-/// Shared pieces of the sign-in and sign-up pages, so both look the same:
-/// the page layout, the header, the fields, the main button and the links.
-
 /// Soft border colour of the fields at rest.
 const Color _kFieldLine = Color(0xFFDCD3C1);
 
-/// The page: on wide screens the photo sits in a rounded frame on one side
-/// and the form floats clean on the other; on phones the photo is a strip
-/// with rounded bottom corners and the form is a sheet rising over it.
 class AuthPage extends StatelessWidget {
   const AuthPage({
     super.key,
@@ -49,8 +43,6 @@ class AuthPage extends StatelessWidget {
           ),
       ],
     );
-    // While the phone keyboard is up the page may scroll, so the field
-    // being typed in stays in view; otherwise everything fits on screen.
     final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
 
     return Scaffold(
@@ -93,8 +85,6 @@ class AuthPage extends StatelessWidget {
             ],
           );
         }
-        // Phone: a short photo strip with the logo, the form as a sheet
-        // over its bottom edge, filling the rest of the screen.
         const strip = 150.0;
         const overlap = 26.0;
         return Stack(
@@ -133,9 +123,6 @@ class AuthPage extends StatelessWidget {
   }
 }
 
-/// Shows [child] whole in the space given: centred when it fits, shrunk a
-/// little when the screen is short, never scrolling, unless [scroll] (the
-/// keyboard is up), when it scrolls instead.
 class _FitOnScreen extends StatelessWidget {
   const _FitOnScreen({
     required this.child,
@@ -152,10 +139,6 @@ class _FitOnScreen extends StatelessWidget {
     return LayoutBuilder(builder: (context, c) {
       final w = c.maxWidth < maxWidth ? c.maxWidth : maxWidth;
       final sized = SizedBox(width: w, child: child);
-      // The tree stays the same whether or not the keyboard is up; only the
-      // constraints change. Swapping in a different wrapper here would
-      // recreate the fields, so tapping one would drop focus and replay the
-      // entrance animations, which looks like the page reloading.
       return SingleChildScrollView(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         physics: scroll
@@ -164,8 +147,6 @@ class _FitOnScreen extends StatelessWidget {
         child: ConstrainedBox(
           constraints: BoxConstraints(
             minHeight: c.maxHeight,
-            // While typing the form may grow and scroll; otherwise it is
-            // capped to the screen so it shrinks to fit.
             maxHeight: scroll ? double.infinity : c.maxHeight,
           ),
           child: Align(
@@ -181,8 +162,6 @@ class _FitOnScreen extends StatelessWidget {
   }
 }
 
-/// Back on one side, language on the other. Over the photo on phones it
-/// uses frosted white circles.
 class _TopBar extends StatelessWidget {
   const _TopBar({required this.onPhoto});
 
@@ -287,8 +266,6 @@ class AuthHeader extends StatelessWidget {
   }
 }
 
-/// A labelled field: white, rounded, a soft border that turns green with a
-/// glow while typing in it; its icon turns green too.
 class AuthField extends StatefulWidget {
   const AuthField({
     super.key,
@@ -574,8 +551,6 @@ class AuthCheck extends StatelessWidget {
   }
 }
 
-/// The main button: green, rounded, with a soft shadow; shows a spinner
-/// while working and a tick when done.
 class AuthPrimaryButton extends StatelessWidget {
   const AuthPrimaryButton({
     super.key,
@@ -742,8 +717,6 @@ class AuthSwitchLine extends StatelessWidget {
   }
 }
 
-/// Small outlined pills at the bottom (browse as a guest, join as a
-/// company).
 class AuthExtraLinks extends StatelessWidget {
   const AuthExtraLinks({super.key, required this.links});
 

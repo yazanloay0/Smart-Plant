@@ -8,10 +8,6 @@ import '../../l10n/generated/app_localizations.dart';
 import '../delivery/application/couriers_controller.dart';
 import 'application/orders_controller.dart';
 
-/// Customer view of where an order is. The status only moves when someone
-/// does something: the admin gives it to a courier, the courier loads it at
-/// the warehouse ("on the way"), then hands it over ("delivered"). Nothing
-/// is guessed or animated.
 class OrderTrackingPanel extends ConsumerWidget {
   const OrderTrackingPanel({super.key, required this.order});
 

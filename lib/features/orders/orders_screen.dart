@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../experts/chat_extras.dart';
+import '../store/application/reviews_controller.dart';
+import '../../core/geo/places.dart';
 import '../../core/router/app_router.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/sp_sub_page.dart';
@@ -74,193 +77,267 @@ class _OrderCard extends ConsumerWidget {
     return Container(
       decoration: spInkCard(shadow: spHardShadow(context, 3)),
       clipBehavior: Clip.antiAlias,
-      child: Theme(
-        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
-          initiallyExpanded: initiallyExpanded,
-          tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-          childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
-          iconColor: SpPal.ink,
-          collapsedIconColor: SpPal.ink,
-          leading: SpPhoto(asset: order.items.first.imageAsset, size: 48),
-          title: Text(
-            l10n.orderNumber(order.id),
-            style: SpTypography.labelLg.copyWith(
-              color: SpPal.ink,
-              fontWeight: FontWeight.w900,
+      // Its own Material so the tile's tap ripple shows over the card colour.
+      child: Material(
+        type: MaterialType.transparency,
+        child: Theme(
+          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+          child: ExpansionTile(
+            initiallyExpanded: initiallyExpanded,
+            tilePadding:
+                const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+            childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+            iconColor: SpPal.ink,
+            collapsedIconColor: SpPal.ink,
+            leading: SpPhoto(asset: order.items.first.imageAsset, size: 48),
+            title: Text(
+              l10n.orderNumber(order.id),
+              style: SpTypography.labelLg.copyWith(
+                color: SpPal.ink,
+                fontWeight: FontWeight.w900,
+              ),
             ),
-          ),
-          subtitle: Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                SpInkChip(
-                  label: orderStatusLabel(l10n, order.status),
-                  icon: Icons.circle,
-                  iconColor: color,
-                ),
-                Text(
-                  '$date · ${formatPrice(order.total)}',
-                  style: SpTypography.labelSm.copyWith(color: SpPal.muted),
-                ),
+            subtitle: Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  SpInkChip(
+                    label: orderStatusLabel(l10n, order.status),
+                    icon: Icons.circle,
+                    iconColor: color,
+                  ),
+                  Text(
+                    '$date · ${formatPrice(order.total)}',
+                    style: SpTypography.labelSm.copyWith(color: SpPal.muted),
+                  ),
+                ],
+              ),
+            ),
+            children: [
+              if (order.status != OrderStatus.cancelled) ...[
+                OrderStatusTrack(status: order.status),
+                const SizedBox(height: 14),
+                OrderTrackingPanel(order: order),
+                const SizedBox(height: 14),
               ],
-            ),
-          ),
-          children: [
-            if (order.status != OrderStatus.cancelled) ...[
-              OrderStatusTrack(status: order.status),
-              const SizedBox(height: 14),
-              OrderTrackingPanel(order: order),
-              const SizedBox(height: 14),
-            ],
-            for (final item in order.items)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: InkWell(
-                  onTap: () => context.push(AppRoutes.product(item.productId)),
-                  child: Row(
-                    children: [
-                      SpPhoto(asset: item.imageAsset, size: 40),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${item.fullName}  ×${item.quantity}',
-                              style: SpTypography.bodyMd.copyWith(
-                                color:
-                                    item.unavailable ? SpPal.muted : SpPal.ink,
-                                decoration: item.unavailable
-                                    ? TextDecoration.lineThrough
-                                    : null,
-                              ),
-                            ),
-                            if (item.unavailable)
+              for (final item in order.items)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: InkWell(
+                    onTap: () =>
+                        context.push(AppRoutes.product(item.productId)),
+                    child: Row(
+                      children: [
+                        SpPhoto(asset: item.imageAsset, size: 40),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
                               Text(
-                                (Localizations.localeOf(context).languageCode ==
-                                            'ar'
-                                        ? 'غير متوفر لدى الشركة، ولم يُحتسب عليك'
-                                        : "The company didn't have it; not charged") +
-                                    (item.unavailableNote == null
-                                        ? ''
-                                        : ' · ${item.unavailableNote}'),
-                                style: SpTypography.labelSm.copyWith(
-                                  color: SpPal.red,
-                                  fontWeight: FontWeight.w800,
+                                '${item.fullName}  ×${item.quantity}',
+                                style: SpTypography.bodyMd.copyWith(
+                                  color: item.unavailable
+                                      ? SpPal.muted
+                                      : SpPal.ink,
+                                  decoration: item.unavailable
+                                      ? TextDecoration.lineThrough
+                                      : null,
                                 ),
                               ),
-                          ],
+                              if (item.unavailable)
+                                Text(
+                                  (Localizations.localeOf(context)
+                                                  .languageCode ==
+                                              'ar'
+                                          ? 'غير متوفر لدى الشركة، ولم يُحتسب عليك'
+                                          : "The company didn't have it; not charged") +
+                                      (item.unavailableNote == null
+                                          ? ''
+                                          : ' · ${item.unavailableNote}'),
+                                  style: SpTypography.labelSm.copyWith(
+                                    color: SpPal.red,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              if (order.status == OrderStatus.delivered &&
+                                  !item.unavailable)
+                                _RateItem(item: item),
+                            ],
+                          ),
                         ),
-                      ),
-                      Text(
-                        formatPrice(item.total),
-                        style: SpTypography.labelLg.copyWith(
-                          color: SpPal.ink,
-                          fontWeight: FontWeight.w800,
+                        Text(
+                          formatPrice(item.total),
+                          style: SpTypography.labelLg.copyWith(
+                            color: SpPal.ink,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            Divider(color: SpPal.ink.withValues(alpha: 0.3)),
-            if (order.discount > 0)
+              Divider(color: SpPal.ink.withValues(alpha: 0.3)),
+              if (order.discount > 0)
+                SpSummaryRow(
+                  label: order.offerTitle?.of(context) ??
+                      l10n.couponDiscount(order.couponCode ?? ''),
+                  value: '-${formatPrice(order.discount)}',
+                  valueColor: SpPal.green,
+                ),
               SpSummaryRow(
-                label: order.offerTitle?.of(context) ??
-                    l10n.couponDiscount(order.couponCode ?? ''),
-                value: '-${formatPrice(order.discount)}',
-                valueColor: SpPal.green,
+                label: l10n.cartDelivery,
+                value: order.deliveryFee == 0
+                    ? l10n.cartFree
+                    : formatPrice(order.deliveryFee),
               ),
-            SpSummaryRow(
-              label: l10n.cartDelivery,
-              value: order.deliveryFee == 0
-                  ? l10n.cartFree
-                  : formatPrice(order.deliveryFee),
-            ),
-            SpSummaryRow(
-              label: l10n.cartTotal,
-              value: formatPrice(order.total),
-              bold: true,
-            ),
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                const Icon(Icons.location_on_outlined,
-                    size: 16, color: SpPal.muted),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    '${order.address.label} · ${order.address.street}, '
-                    '${order.address.city}',
+              SpSummaryRow(
+                label: l10n.cartTotal,
+                value: formatPrice(order.total),
+                bold: true,
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  const Icon(Icons.location_on_outlined,
+                      size: 16, color: SpPal.muted),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      '${order.address.label} · ${order.address.street}, '
+                      '${cityIn(context, order.address.city)}',
+                      style: SpTypography.labelMd.copyWith(color: SpPal.muted),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  const Icon(Icons.payments_outlined,
+                      size: 16, color: SpPal.muted),
+                  const SizedBox(width: 6),
+                  Text(
+                    order.payment == PaymentMethod.cashOnDelivery
+                        ? l10n.payCash
+                        : l10n.payCard,
                     style: SpTypography.labelMd.copyWith(color: SpPal.muted),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Row(
-              children: [
-                const Icon(Icons.payments_outlined,
-                    size: 16, color: SpPal.muted),
-                const SizedBox(width: 6),
-                Text(
-                  order.payment == PaymentMethod.cashOnDelivery
-                      ? l10n.payCash
-                      : l10n.payCard,
-                  style: SpTypography.labelMd.copyWith(color: SpPal.muted),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                if (order.status == OrderStatus.processing) ...[
+                ],
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  if (order.status == OrderStatus.processing) ...[
+                    Expanded(
+                      child: SpInkButton(
+                        label: l10n.orderCancel,
+                        color: SpPal.card,
+                        textColor: SpPal.red,
+                        expand: true,
+                        onPressed: () async {
+                          final error = await ref
+                              .read(ordersProvider.notifier)
+                              .cancel(order.id);
+                          if (!context.mounted) return;
+                          spSnack(
+                            context,
+                            error != null
+                                ? orderErrorText(context, error)
+                                : l10n.orderCancelled(order.id),
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                  ],
                   Expanded(
                     child: SpInkButton(
-                      label: l10n.orderCancel,
-                      color: SpPal.card,
-                      textColor: SpPal.red,
+                      label: l10n.orderReorder,
                       expand: true,
-                      onPressed: () async {
-                        final error = await ref
-                            .read(ordersProvider.notifier)
-                            .cancel(order.id);
-                        if (!context.mounted) return;
-                        spSnack(
-                          context,
-                          error != null
-                              ? orderErrorText(context, error)
-                              : l10n.orderCancelled(order.id),
-                        );
+                      onPressed: () {
+                        final store =
+                            ref.read(storeControllerProvider.notifier);
+                        for (final item in order.items) {
+                          if (item.unavailable) continue;
+                          store.addToCart(
+                              item.productId, item.quantity, item.variantId);
+                        }
+                        spSnack(context, l10n.orderReordered);
+                        showCartPopover(context);
                       },
                     ),
                   ),
-                  const SizedBox(width: 10),
                 ],
-                Expanded(
-                  child: SpInkButton(
-                    label: l10n.orderReorder,
-                    expand: true,
-                    onPressed: () {
-                      final store = ref.read(storeControllerProvider.notifier);
-                      for (final item in order.items) {
-                        if (item.unavailable) continue;
-                        store.addToCart(
-                            item.productId, item.quantity, item.variantId);
-                      }
-                      spSnack(context, l10n.orderReordered);
-                      showCartPopover(context);
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ],
+              ),
+            ],
+          ),
         ),
+      ),
+    );
+  }
+}
+
+/// Under a delivered product: rate it right here, once.
+class _RateItem extends ConsumerWidget {
+  const _RateItem({required this.item});
+
+  final OrderItem item;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    final mine = ref.watch(myReviewProvider(item.productId));
+    if (mine != null) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.star_rounded, size: 16, color: SpPal.amber),
+          const SizedBox(width: 4),
+          Text(
+            ar ? 'قيّمته ${mine.stars} من 5' : 'You rated it ${mine.stars}/5',
+            style: SpTypography.labelSm.copyWith(color: SpPal.muted),
+          ),
+        ],
+      );
+    }
+    if (!ref.watch(canReviewProvider(item.productId))) {
+      return const SizedBox.shrink();
+    }
+    return TextButton.icon(
+      key: Key('rate-${item.productId}'),
+      style: TextButton.styleFrom(
+        foregroundColor: SpPal.green,
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        minimumSize: const Size(0, 40),
+      ),
+      icon: const Icon(Icons.star_outline_rounded, size: 18),
+      label: Text(
+        ar ? 'قيّم المنتج' : 'Rate this product',
+        style: SpTypography.labelMd.copyWith(
+          color: SpPal.green,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+      onPressed: () => showReviewSheet(
+        context,
+        title: item.name,
+        submitLabel: ar ? 'إرسال' : 'Send',
+        onSubmit: (stars, text) async {
+          final error = await ref
+              .read(reviewsProvider.notifier)
+              .add(productId: item.productId, stars: stars, text: text);
+          if (!context.mounted) return;
+          spSnack(
+            context,
+            error == null
+                ? AppLocalizations.of(context)!.reviewThanks
+                : orderErrorText(context, error),
+          );
+        },
       ),
     );
   }

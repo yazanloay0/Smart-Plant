@@ -10,7 +10,7 @@
     "db:setup": "node db/setup.js"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
@@ -21,7 +21,7 @@
     "groq-sdk": "^0.15.0",
     "jsonwebtoken": "^9.0.3",
     "multer": "^2.0.2",
-    "nodemailer": "^6.10.1",
+    "nodemailer": "^11.4.1",
     "pg": "^8.23.1"
   }
 }

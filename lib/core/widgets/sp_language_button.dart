@@ -43,8 +43,6 @@ class SpLanguageButton extends ConsumerWidget {
   }
 }
 
-/// The "AR / EN" chip: under the mouse the globe turns once, the chip turns
-/// green and lifts; the letters flip when the language changes.
 class _LangChip extends StatefulWidget {
   const _LangChip({required this.large, required this.code});
 

@@ -9,8 +9,6 @@ import '../../core/widgets/sp_tatreez.dart';
 import '../orders/application/coupons.dart';
 import '../store/application/store_controller.dart';
 
-/// One offer as the admin sees it: upcoming, running or ended, and how
-/// many orders used it.
 class AdminOffer {
   const AdminOffer({
     required this.code,
@@ -65,8 +63,6 @@ class AdminOffer {
 String _day(DateTime d) =>
     '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
-/// All offers for the admin (GET /coupons?all=1), with add, edit and end.
-/// Every change also refreshes the customers' list of offers.
 class AdminOffersController extends AsyncNotifier<List<AdminOffer>> {
   String? get _token => ref.read(sessionProvider).token;
 

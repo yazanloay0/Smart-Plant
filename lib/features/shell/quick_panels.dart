@@ -9,9 +9,6 @@ import '../profile/favorites_screen.dart';
 import '../profile/settings_screen.dart';
 import '../seasonal/seasonal_calendar_screen.dart';
 
-// Small pages that open as a panel over the current screen instead of a
-// page of their own. Their routes still work for links.
-
 Future<void> showOffers(BuildContext context) => showPageAsPanel(
       context,
       title: AppLocalizations.of(context)!.offersTitle,

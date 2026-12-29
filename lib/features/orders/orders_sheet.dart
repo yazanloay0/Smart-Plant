@@ -15,17 +15,12 @@ import 'application/orders_controller.dart';
 import 'order_tracking.dart';
 import 'orders_screen.dart';
 
-/// Orders still moving (preparing or on the way): the count on the
-/// header's orders button.
 final activeOrderCountProvider = Provider<int>((ref) => ref
     .watch(myOrdersProvider)
     .where((o) =>
         o.status == OrderStatus.processing || o.status == OrderStatus.shipped)
     .length);
 
-/// "My orders" as a quick panel over the current screen: where each order
-/// is, and cancel while it's still being prepared. The full page (items,
-/// totals, reorder) is one tap away.
 Future<void> showMyOrders(BuildContext context) {
   final l10n = AppLocalizations.of(context)!;
   final ar = Localizations.localeOf(context).languageCode == 'ar';

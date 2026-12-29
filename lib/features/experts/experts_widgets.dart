@@ -161,9 +161,6 @@ class ExpertsTeaser extends ConsumerWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(18),
       child: LayoutBuilder(
-        // Wide: the text sets the height and the photo fills the rest of
-        // the row to match. (IntrinsicHeight measured the wrapping buttons
-        // wrong, so the text overflowed when they went onto two lines.)
         builder: (context, c) => c.maxWidth >= 760
             ? Stack(
                 children: [

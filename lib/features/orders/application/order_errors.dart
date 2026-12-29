@@ -23,6 +23,14 @@ String orderErrorText(BuildContext context, String code) {
         'This order has already moved on, so it can\'t be changed.',
         'تم شحن الطلب، ولا يمكن تعديله.'
       ),
+    'not_ready' => (
+        'The company has not packed this order yet.',
+        'لم تنتهِ الشركة من تجهيز هذا الطلب بعد.'
+      ),
+    'past_day' => (
+        'That time has already passed. Pick another one.',
+        'مضى هذا الموعد. اختر موعداً آخر.'
+      ),
     'forbidden' => (
         'You don\'t have permission to do this.',
         'ليست لديك صلاحية لتنفيذ هذا الإجراء.'
@@ -32,7 +40,28 @@ String orderErrorText(BuildContext context, String code) {
         'Sign in again to continue.',
         'يرجى تسجيل الدخول مجدداً للمتابعة.'
       ),
-    'network' => (
+    'order_unsure' => (
+        'The server did not answer. Look in "My orders" before trying again.',
+        'لم يصل رد من الخادم. راجع «طلباتي» قبل إعادة المحاولة.'
+      ),
+    'slot_taken' => (
+        'That time was just booked. Pick another one.',
+        'تم حجز هذا الموعد. اختر موعداً آخر.'
+      ),
+    'off_hours' => (
+        'The engineer does not work at that time.',
+        'المهندس لا يعمل في هذا الموعد.'
+      ),
+    'no_contact' => (
+        'Talk to the engineer first, then rate them.',
+        'تحدث مع المهندس أولاً ثم قيّمه.'
+      ),
+    'too_many' => (
+        'Too many tries. Wait a little, then try again.',
+        'محاولات كثيرة. انتظر قليلاً ثم حاول مرة أخرى.'
+      ),
+    'blocked' => ('This account is blocked.', 'تم حظر هذا الحساب.'),
+    'network' || 'db_down' => (
         'Could not reach the server. Nothing was saved.',
         'تعذّر الاتصال بالخادم. لم يتم حفظ أي تغيير.'
       ),

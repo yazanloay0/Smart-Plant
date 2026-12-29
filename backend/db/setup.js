@@ -1,11 +1,4 @@
-// Creates the `smartplant` database (if needed), builds the tables and fills
-// them with the sample data.
-//
-//   npm run db:setup
-//
-// Warning: it rebuilds every table, so anything already in the database is
-// replaced by the sample data.
-
+// WARNING: deletes every table and builds the database again
 const fs = require('fs');
 const path = require('path');
 require('dotenv').config({ path: path.join(__dirname, '..', '.env') });

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/api_client.dart';
+import '../../core/api/server_status.dart';
 import '../../core/models/plant_care.dart';
 import '../../core/session/session_provider.dart';
 
@@ -80,10 +81,7 @@ class GardenPlant {
 }
 
 class GardenController extends Notifier<List<GardenPlant>> {
-  int _nextId = 4;
-
-  /// True once the plants came from the server (/garden). Signed out, or
-  /// with the server down, the sample garden below shows.
+  /// True once the plants came from the server (/garden).
   bool fromServer = false;
 
   String? get _token => ref.read(sessionProvider).token;
@@ -97,12 +95,10 @@ class GardenController extends Notifier<List<GardenPlant>> {
       fromServer = true;
       state = [for (final r in rows) _fromJson(r as Map<String, dynamic>)];
     } on ApiException catch (e) {
-      debugPrint('Garden: using sample plants (${e.code}).');
+      debugPrint('Garden: not loaded (${e.code}).');
     }
   }
 
-  /// Saves one change on the server and puts its answer in the list; if it
-  /// fails, reloads so the screen matches the database.
   Future<void> _save(
     String method,
     String path, [
@@ -117,6 +113,7 @@ class GardenController extends Notifier<List<GardenPlant>> {
       }
     } on ApiException catch (e) {
       debugPrint('Garden: save failed (${e.code}), reloading.');
+      noteUnsaved();
       await load();
     }
   }
@@ -177,7 +174,8 @@ class GardenController extends Notifier<List<GardenPlant>> {
     return null;
   }
 
-  void addPlant({
+  /// Returns an error code, or null when saved.
+  Future<String?> addPlant({
     required String name,
     required String type,
     int? waterEveryDays,
@@ -186,51 +184,32 @@ class GardenController extends Notifier<List<GardenPlant>> {
 
     /// Care tips from the photo check, saved in the plant's history.
     String? note,
-  }) {
+  }) async {
     final cleanName = name.trim();
     final cleanType = type.trim();
-    if (cleanName.isEmpty) return;
+    if (cleanName.isEmpty) return null;
+    final token = _token;
+    if (token == null) return 'no_token';
 
-    if (_online) {
-      apiSend('POST', '/garden', token: _token, body: {
+    try {
+      final r = await apiSend('POST', '/garden', token: token, body: {
         'name': cleanName,
         'type': cleanType,
         'waterEveryDays': waterEveryDays,
         if (light != PlantLight.unknown) 'light': light.name,
         if (imageAsset != null && !imageAsset.startsWith('upload:'))
           'imagePath': imageAsset,
-      }).then((r) async {
-        var plant = _fromJson(r as Map<String, dynamic>);
-        state = [...state, plant];
-        if (note != null && note.trim().isNotEmpty) {
-          final withNote = await apiSend('POST', '/garden/${plant.id}/events',
-              token: _token, body: {'kind': 'note', 'body': note.trim()});
-          plant = _fromJson(withNote as Map<String, dynamic>);
-          state = [
-            for (final p in state)
-              if (p.id == plant.id) plant else p,
-          ];
-        }
-      }).catchError((Object e) {
-        debugPrint('Garden: add failed ($e).');
       });
-      return;
+      final plant = _fromJson(r as Map<String, dynamic>);
+      state = [...state, plant];
+      if (note != null && note.trim().isNotEmpty) {
+        await _save('POST', '/garden/${plant.id}/events',
+            {'kind': 'note', 'body': note.trim()});
+      }
+      return null;
+    } on ApiException catch (e) {
+      return e.code;
     }
-
-    state = [
-      ...state,
-      GardenPlant(
-        id: 'g${_nextId++}',
-        name: cleanName,
-        type: cleanType.isEmpty ? null : cleanType,
-        icon: Icons.eco_rounded,
-        light: light,
-        color: const Color(0xFFE0EEDB),
-        imageAsset: imageAsset,
-        waterEveryDays: waterEveryDays,
-        lastWatered: waterEveryDays == null ? null : DateTime.now(),
-      ),
-    ];
   }
 
   void removePlant(String id) {
@@ -263,8 +242,6 @@ class GardenController extends Notifier<List<GardenPlant>> {
     );
   }
 
-  /// Takes back the last "watered" (a tap by mistake): removes that event
-  /// and puts the last watering back to [previous].
   void undoWater(String id, DateTime? previous) {
     _save('POST', '/garden/$id/unwater',
         {'previous': previous?.toUtc().toIso8601String()});

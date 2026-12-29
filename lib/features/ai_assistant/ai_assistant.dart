@@ -17,6 +17,7 @@ import '../orders/application/orders_controller.dart';
 import '../shell/application/shell_tab_provider.dart';
 import '../store/application/store_controller.dart';
 import '../../core/api/api_client.dart';
+import '../../core/session/session_provider.dart';
 import '../store/presentation/widgets/suggested_products.dart';
 
 /// Same chat endpoint as the AI doctor (smartplant_backend/main.py).
@@ -40,7 +41,7 @@ class AssistantMessage {
   /// Expert suggested under an AI answer.
   final String? expertId;
 
-  /// The request failed; [text] is empty and the UI shows the offline note.
+  /// The request failed; the UI shows the offline note when [text] is empty.
   final bool failed;
 }
 
@@ -57,11 +58,16 @@ class AssistantController extends Notifier<AssistantState> {
 
   void clear() => state = const AssistantState();
 
-  /// Sends [question] with a short description of the user's situation so
-  /// the model can give advice that fits their garden and cart.
-  Future<void> ask(String question, String appContext) async {
+  Future<void> ask(String question, String appContext,
+      {String lang = 'ar'}) async {
     final q = question.trim();
     if (q.isEmpty || state.thinking) return;
+
+    final history = [
+      for (final m in state.messages)
+        if (!m.failed && m.text.trim().isNotEmpty)
+          {'role': m.fromUser ? 'user' : 'assistant', 'text': m.text},
+    ];
 
     state = AssistantState(
       messages: [
@@ -72,14 +78,25 @@ class AssistantController extends Notifier<AssistantState> {
     );
 
     final experts = ref.read(visibleExpertsProvider);
+    final token = ref.read(sessionProvider).token;
+    var tooMany = false;
     try {
       final response = await http
           .post(
             Uri.parse(_kChatUrl),
-            headers: const {'Content-Type': 'application/json'},
-            body: jsonEncode({'message': '$appContext\n\nQuestion: $q'}),
+            headers: {
+              'Content-Type': 'application/json',
+              if (token != null) 'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode({
+              'message': q,
+              'context': appContext,
+              'history': history,
+              'lang': lang,
+            }),
           )
           .timeout(const Duration(seconds: 60));
+      tooMany = response.statusCode == 429;
       if (response.statusCode < 200 || response.statusCode >= 300) {
         throw Exception('HTTP ${response.statusCode}');
       }
@@ -115,7 +132,11 @@ class AssistantController extends Notifier<AssistantState> {
           ...state.messages,
           AssistantMessage(
             fromUser: false,
-            text: '',
+            text: !tooMany
+                ? ''
+                : lang == 'ar'
+                    ? 'أرسلت أسئلة كثيرة. انتظر قليلاً ثم حاول مرة أخرى.'
+                    : 'That was a lot of questions. Wait a little, then try again.',
             failed: true,
             expertId: expert?.id,
           ),
@@ -160,24 +181,18 @@ String buildAssistantContext(BuildContext context, WidgetRef ref) {
 
   final cart =
       store.cartLines.map((l) => '${l.quantity}x ${l.product.name}').join(', ');
-  final catalogue = store.products
-      .where((p) => p.stock > 0)
-      .map((p) => '${p.name} ${formatPrice(p.price)}')
-      .join(', ');
-
   return [
     'You are helping a SmartPlanet app user in Palestine. '
         'They are on $page.',
     'Their garden: ${plants.isEmpty ? 'empty' : plants}.',
     'Their cart: ${cart.isEmpty ? 'empty' : cart}.',
     'Orders so far: ${orders.length}.',
-    'Products in the SmartPlanet store: $catalogue.',
-    'No emoji, no greeting, no closing pleasantries; keep it short.',
-    'Use this to give specific advice. Recommend store products by name '
-        'only when they fit. If the problem needs a site visit or a '
-        'specialist, say so and suggest talking to one of the app\'s '
-        'engineers or technicians.',
-    if (isAr) 'Answer in Arabic (Palestinian/Levantine is welcome).',
+    'No emoji, no greeting, no closing pleasantries.',
+    'Use this to give specific advice (e.g. about a plant in their garden). '
+        'Recommend store products by name only when they fit. If the '
+        'problem needs a site visit or a specialist, say so and suggest '
+        'talking to one of the app\'s engineers or technicians.',
+    if (!isAr) 'Answer in English.',
   ].join('\n');
 }
 
@@ -255,7 +270,9 @@ class _AssistantSheetState extends ConsumerState<_AssistantSheet> {
   Future<void> _ask(String q) async {
     _text.clear();
     final ctx = buildAssistantContext(context, ref);
-    final future = ref.read(assistantProvider.notifier).ask(q, ctx);
+    final future = ref.read(assistantProvider.notifier).ask(q, ctx,
+        lang:
+            Localizations.localeOf(context).languageCode == 'en' ? 'en' : 'ar');
     _scrollDown();
     await future;
     _scrollDown();
@@ -525,7 +542,9 @@ class _AssistantBubble extends StatelessWidget {
               ),
               child: mine || failed
                   ? Text(
-                      failed ? l10n.aiErrorOffline : message.text,
+                      failed && message.text.isEmpty
+                          ? l10n.aiErrorOffline
+                          : message.text,
                       style: SpTypography.bodyMd.copyWith(
                         color: mine ? Colors.white : SpPal.red,
                         height: 1.55,

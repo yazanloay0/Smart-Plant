@@ -1,12 +1,3 @@
-// "Eye on the land": the 3 latest news stories about Palestinian farming,
-// agricultural wells, ponds and olives, from any outlet (found through Bing
-// News). Each has its photo and a link to the full story on its own site.
-//
-//   GET /news            the 3 stories (cached for an hour)
-//   GET /news/image/:i   story i's photo, passed through our server (browsers
-//                        block loading it straight from other sites). Only
-//                        these stories' photos are served, nothing else.
-
 const express = require('express');
 
 const router = express.Router();
@@ -65,8 +56,6 @@ async function load() {
   const seen = new Set();
   const found = [];
 
-  // The four searches are independent, so run them together instead of
-  // waiting for one outlet list to finish before starting the next.
   const batches = await Promise.all(QUERIES.map(async (q) => {
     try {
       const r = await fetch(
@@ -133,8 +122,6 @@ router.get('/news', async (_req, res) => {
     const stale =
       Date.now() - cache.at > 60 * 60 * 1000 || cache.items.length === 0;
     if (stale) {
-      // With stories already cached, refresh in the background and answer
-      // at once. With an empty cache, wait for one (now parallel) load.
       if (cache.items.length === 0) {
         await refresh();
       } else {
@@ -165,8 +152,6 @@ router.get('/news/image/:i', async (req, res) => {
   }
 });
 
-// Warm the cache at startup and keep it fresh, so the home screen never
-// waits for the outside news sites.
 refresh().catch(() => {});
 setInterval(() => {
   refresh().catch(() => {});

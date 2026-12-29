@@ -14,8 +14,6 @@ String _t(BuildContext c, String en, String ar) => _ar(c) ? ar : en;
 
 enum CompanyOfferStatus { pending, approved, rejected }
 
-/// A discount a company asked for on one of its products, for some days.
-/// It shows in the store once the admin approves it.
 class CompanyOffer {
   const CompanyOffer({
     required this.id,
@@ -76,6 +74,9 @@ class CompanyOffer {
       !_today.isAfter(endsAt);
 
   bool get over => _today.isAfter(endsAt);
+
+  /// Still can be approved.
+  bool get waiting => status == CompanyOfferStatus.pending && !over;
 }
 
 Future<List<CompanyOffer>> _fetch(String path, String? token) async {
@@ -102,8 +103,9 @@ final adminCompanyOffersProvider = FutureProvider<List<CompanyOffer>>((ref) {
 
 /// Admin: offers waiting for a decision (badge).
 final pendingCompanyOffersCountProvider = Provider<int>((ref) =>
-    (ref.watch(adminCompanyOffersProvider).value ?? const <CompanyOffer>[])
-        .where((o) => o.status == CompanyOfferStatus.pending)
+    (ref.watch(adminCompanyOffersProvider).valueOrNull ??
+            const <CompanyOffer>[])
+        .where((o) => o.waiting)
         .length);
 
 String _errorText(BuildContext c, String code) => switch (code) {
@@ -112,13 +114,16 @@ String _errorText(BuildContext c, String code) => switch (code) {
       'bad_percent' =>
         _t(c, 'The discount is 5% to 70%.', 'يجب أن يكون الخصم بين 5% و70%.'),
       'bad_dates' => _t(c, 'Check the days.', 'تحقق من التواريخ.'),
-      'too_long' =>
-        _t(c, 'An offer lasts 60 days at most.', 'الحد الأقصى لمدة العرض 60 يوماً.'),
+      'offer_over' => _t(c, 'The days of this offer have already passed.',
+          'انتهت أيام هذا العرض، ولا يمكن الموافقة عليه.'),
+      'too_long' => _t(c, 'An offer lasts 60 days at most.',
+          'الحد الأقصى لمدة العرض 60 يوماً.'),
       'not_live' => _t(c, 'The product must be live in the store first.',
           'يجب أن يكون المنتج منشوراً في المتجر أولاً.'),
       'company_pending' => _t(c, 'Your company is waiting for approval.',
           'شركتكم بانتظار موافقة الإدارة.'),
-      _ => _t(c, 'Could not save. Try again.', 'تعذّر الحفظ، يرجى المحاولة مرة أخرى.'),
+      _ => _t(c, 'Could not save. Try again.',
+          'تعذّر الحفظ، يرجى المحاولة مرة أخرى.'),
     };
 
 String _range(BuildContext c, DateTime a, DateTime b) {
@@ -128,8 +133,6 @@ String _range(BuildContext c, DateTime a, DateTime b) {
 
 // ───────────────────────── Company side ─────────────────────────
 
-/// The company's offers page: ask for a new discount, and see each one
-/// waiting, running, ended or turned down.
 class VendorOffersSection extends ConsumerWidget {
   const VendorOffersSection({super.key, required this.products});
 
@@ -449,8 +452,6 @@ class _OfferFormState extends ConsumerState<_OfferForm> {
   }
 }
 
-/// One offer: product, discount, days and where it stands. The company
-/// can withdraw it; the admin approves or turns it down.
 class CompanyOfferCard extends ConsumerStatefulWidget {
   const CompanyOfferCard({super.key, required this.offer, this.admin = false});
 
@@ -522,6 +523,10 @@ class _CompanyOfferCardState extends ConsumerState<CompanyOfferCard> {
   Widget build(BuildContext context) {
     final o = widget.offer;
     final (Color color, String label) = switch (o.status) {
+      CompanyOfferStatus.pending when o.over => (
+          SpPal.muted,
+          _t(context, 'Its days passed', 'انتهت أيامه')
+        ),
       CompanyOfferStatus.pending => (
           SpPal.amber,
           _t(context, 'Waiting for approval', 'بانتظار الموافقة')
@@ -553,11 +558,8 @@ class _CompanyOfferCardState extends ConsumerState<CompanyOfferCard> {
         color: SpPal.card,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: o.status == CompanyOfferStatus.pending && widget.admin
-              ? SpPal.amber
-              : kSpLine,
-          width:
-              o.status == CompanyOfferStatus.pending && widget.admin ? 1.6 : 1,
+          color: o.waiting && widget.admin ? SpPal.amber : kSpLine,
+          width: o.waiting && widget.admin ? 1.6 : 1,
         ),
       ),
       child: Column(
@@ -622,7 +624,9 @@ class _CompanyOfferCardState extends ConsumerState<CompanyOfferCard> {
                       ),
                     ),
                     const SizedBox(height: 2),
-                    Row(
+                    Wrap(
+                      spacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(
                           formatPrice(o.salePrice),
@@ -631,7 +635,6 @@ class _CompanyOfferCardState extends ConsumerState<CompanyOfferCard> {
                             fontWeight: FontWeight.w900,
                           ),
                         ),
-                        const SizedBox(width: 6),
                         Text(
                           formatPrice(o.price),
                           style: SpTypography.labelSm.copyWith(
@@ -639,18 +642,10 @@ class _CompanyOfferCardState extends ConsumerState<CompanyOfferCard> {
                             decoration: TextDecoration.lineThrough,
                           ),
                         ),
-                        const SizedBox(width: 10),
-                        const Icon(Icons.date_range,
-                            size: 14, color: SpPal.muted),
-                        const SizedBox(width: 3),
-                        Flexible(
-                          child: Text(
-                            _range(context, o.startsAt, o.endsAt),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: SpTypography.labelSm
-                                .copyWith(color: SpPal.muted),
-                          ),
+                        Text(
+                          _range(context, o.startsAt, o.endsAt),
+                          style: SpTypography.labelSm
+                              .copyWith(color: SpPal.muted),
                         ),
                       ],
                     ),
@@ -692,25 +687,27 @@ class _CompanyOfferCardState extends ConsumerState<CompanyOfferCard> {
             const SizedBox(height: 10),
             Row(
               children: [
-                Expanded(
-                  child: SpInkButton(
-                    key: Key('offer-approve-${o.id}'),
-                    label: _t(context, 'Approve', 'موافقة'),
-                    icon: Icons.check,
-                    expand: true,
-                    onPressed: _busy
-                        ? null
-                        : () => _run(
-                              (t) => apiSend('PATCH', '/product-offers/${o.id}',
-                                  token: t, body: {'status': 'approved'}),
-                              _t(
-                                  context,
-                                  'Approved. It shows in the store on its days.',
-                                  'تمت الموافقة، وسيظهر في المتجر خلال أيامه.'),
-                            ),
+                if (!o.over)
+                  Expanded(
+                    child: SpInkButton(
+                      key: Key('offer-approve-${o.id}'),
+                      label: _t(context, 'Approve', 'موافقة'),
+                      icon: Icons.check,
+                      expand: true,
+                      onPressed: _busy
+                          ? null
+                          : () => _run(
+                                (t) => apiSend(
+                                    'PATCH', '/product-offers/${o.id}',
+                                    token: t, body: {'status': 'approved'}),
+                                _t(
+                                    context,
+                                    'Approved. It shows in the store on its days.',
+                                    'تمت الموافقة، وسيظهر في المتجر خلال أيامه.'),
+                              ),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 10),
+                if (!o.over) const SizedBox(width: 10),
                 Expanded(
                   child: SpInkButton(
                     key: Key('offer-reject-${o.id}'),
@@ -737,7 +734,8 @@ class _CompanyOfferCardState extends ConsumerState<CompanyOfferCard> {
                               token: t),
                           o.running
                               ? _t(context, 'Offer stopped.', 'تم إيقاف العرض.')
-                              : _t(context, 'Offer withdrawn.', 'تم سحب العرض.'),
+                              : _t(
+                                  context, 'Offer withdrawn.', 'تم سحب العرض.'),
                         ),
                 icon: const Icon(Icons.stop_circle_outlined,
                     size: 18, color: SpPal.red),
@@ -757,8 +755,6 @@ class _CompanyOfferCardState extends ConsumerState<CompanyOfferCard> {
 
 // ───────────────────────── Admin side ─────────────────────────
 
-/// Admin: offers companies asked for, waiting ones first, with approve and
-/// turn down.
 class AdminCompanyOffers extends ConsumerWidget {
   const AdminCompanyOffers({super.key});
 

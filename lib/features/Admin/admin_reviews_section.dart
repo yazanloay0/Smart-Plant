@@ -8,8 +8,6 @@ import '../store/application/reviews_controller.dart';
 import '../store/application/store_controller.dart';
 import '../store/presentation/widgets/product_reviews.dart';
 
-/// Admin: every product review, with a filter for low ratings and a delete
-/// button for abusive or fake ones.
 class AdminReviewsSection extends ConsumerStatefulWidget {
   const AdminReviewsSection({super.key});
 

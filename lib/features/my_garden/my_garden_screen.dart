@@ -13,16 +13,15 @@ import '../../core/widgets/sp_language_button.dart';
 import '../../core/widgets/sp_sub_page.dart';
 import '../../core/widgets/sp_tatreez.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../orders/application/order_errors.dart';
 import 'my_garden_controller.dart';
-import 'garden_side.dart';
+import 'garden_side_cards.dart';
 import '../../core/api/api_client.dart';
 import '../../core/session/session_provider.dart';
 import '../auth/presentation/account_gate.dart';
 
 part 'add_plant_dialog.dart';
 
-/// Comfortable gap under the last card on phones; the shell ends the page
-/// above its bottom bar.
 const double _kBottomSpacing = 24;
 
 class MyGardenScreen extends ConsumerStatefulWidget {
@@ -50,7 +49,7 @@ class _MyGardenScreenState extends ConsumerState<MyGardenScreen> {
       builder: (_) => const _AddPlantDialog(),
     );
     if (!mounted || added == null) return;
-    _controller.addPlant(
+    final error = await _controller.addPlant(
       name: added.name,
       type: added.type,
       waterEveryDays: added.waterEveryDays,
@@ -58,7 +57,9 @@ class _MyGardenScreenState extends ConsumerState<MyGardenScreen> {
       imageAsset: added.photo,
       note: added.note,
     );
-    _showMessage(l10n.gardenAdded);
+    if (!mounted) return;
+    _showMessage(
+        error == null ? l10n.gardenAdded : orderErrorText(context, error));
   }
 
   void _confirmRemovePlant(String id, String name) {
@@ -187,8 +188,6 @@ class _MyGardenScreenState extends ConsumerState<MyGardenScreen> {
 
 // ───────────────────────────── Hero ─────────────────────────────
 
-/// Olive-green embroidered banner with an arch window, the plant count and
-/// the add button.
 class _GardenHero extends StatelessWidget {
   const _GardenHero({
     required this.count,
@@ -235,31 +234,32 @@ class _GardenHero extends StatelessWidget {
                           color: Colors.white.withValues(alpha: 0.85),
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          Icon(
-                            dueToday > 0
-                                ? Icons.water_drop
-                                : Icons.water_drop_outlined,
-                            size: 15,
-                            color: dueToday > 0
-                                ? const Color(0xFFF2C9A0)
-                                : Colors.white70,
-                          ),
-                          const SizedBox(width: 6),
-                          Flexible(
-                            child: Text(
+                      if (count > 0) const SizedBox(height: 4),
+                      if (count > 0)
+                        Row(
+                          children: [
+                            Icon(
                               dueToday > 0
-                                  ? l10n.gardenDueToday(dueToday)
-                                  : l10n.gardenAllWatered,
-                              style: SpTypography.labelMd.copyWith(
-                                color: Colors.white70,
+                                  ? Icons.water_drop
+                                  : Icons.water_drop_outlined,
+                              size: 15,
+                              color: dueToday > 0
+                                  ? const Color(0xFFF2C9A0)
+                                  : Colors.white70,
+                            ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                dueToday > 0
+                                    ? l10n.gardenDueToday(dueToday)
+                                    : l10n.gardenAllWatered,
+                                style: SpTypography.labelMd.copyWith(
+                                  color: Colors.white70,
+                                ),
                               ),
                             ),
-                          ),
-                        ],
-                      ),
+                          ],
+                        ),
                       const SizedBox(height: 16),
                       SpInkButton(
                         key: const Key('garden-add'),
@@ -540,8 +540,6 @@ class _InkField extends StatelessWidget {
 
 /// What to plant this month, with a link to the full calendar.
 
-/// Wide screens: the hero and the plants, with watering, the month and
-/// products in a column beside them. Phones: one column.
 class _GardenBody extends StatelessWidget {
   const _GardenBody({
     required this.wide,

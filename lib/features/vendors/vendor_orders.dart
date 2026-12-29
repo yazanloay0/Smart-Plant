@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/geo/places.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/sp_image.dart';
 import '../../core/widgets/sp_sub_page.dart';
@@ -25,8 +26,6 @@ VendorOrderStage vendorStage(Order o, String company) {
       : VendorOrderStage.toPack;
 }
 
-/// The company's orders: filter by stage, and "ready" once its part is
-/// packed, so the admin and the courier know they can collect it.
 class VendorOrdersSection extends ConsumerStatefulWidget {
   const VendorOrdersSection({
     super.key,
@@ -149,8 +148,6 @@ class _VendorOrdersSectionState extends ConsumerState<VendorOrdersSection> {
   }
 }
 
-/// One order as the company sees it: its own items and money, where the
-/// order is, and the "ready" button while it is being prepared.
 class VendorOrderCard extends ConsumerStatefulWidget {
   const VendorOrderCard({
     super.key,
@@ -170,8 +167,6 @@ class VendorOrderCard extends ConsumerStatefulWidget {
 class _VendorOrderCardState extends ConsumerState<VendorOrderCard> {
   bool _busy = false;
 
-  /// "We don't have this": asks why (optional), then takes the line off
-  /// the bill; the customer and the admin are told.
   Future<void> _unavailable(OrderItem item) async {
     final note = TextEditingController();
     final ok = await showDialog<bool>(
@@ -310,7 +305,7 @@ class _VendorOrderCardState extends ConsumerState<VendorOrderCard> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  '${loc.formatShortDate(o.createdAt)} · ${o.address.city}',
+                  '${loc.formatShortDate(o.createdAt)} · ${cityIn(context, o.address.city)}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: SpTypography.labelMd.copyWith(color: SpPal.muted),
@@ -361,7 +356,7 @@ class _VendorOrderCardState extends ConsumerState<VendorOrderCard> {
                       children: [
                         Text(
                           i.fullName,
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: SpTypography.labelLg.copyWith(
                             color: i.unavailable ? SpPal.muted : SpPal.ink,
@@ -381,27 +376,27 @@ class _VendorOrderCardState extends ConsumerState<VendorOrderCard> {
                               color: SpPal.red,
                               fontWeight: FontWeight.w800,
                             ),
+                          )
+                        else if (o.status == OrderStatus.processing &&
+                            i.id != null)
+                          TextButton.icon(
+                            key: Key('vendor-unavailable-${i.id}'),
+                            onPressed: _busy ? null : () => _unavailable(i),
+                            style: TextButton.styleFrom(
+                              foregroundColor: SpPal.red,
+                              padding: EdgeInsets.zero,
+                              minimumSize: const Size(0, 40),
+                            ),
+                            icon: const Icon(
+                                Icons.remove_shopping_cart_outlined,
+                                size: 16),
+                            label:
+                                Text(_t(context, 'Not available', 'غير متوفر')),
                           ),
                       ],
                     ),
                   ),
-                  if (!i.unavailable &&
-                      o.status == OrderStatus.processing &&
-                      i.id != null)
-                    Padding(
-                      padding: const EdgeInsetsDirectional.only(end: 8),
-                      child: TextButton.icon(
-                        key: Key('vendor-unavailable-${i.id}'),
-                        onPressed: _busy ? null : () => _unavailable(i),
-                        style: TextButton.styleFrom(
-                          foregroundColor: SpPal.red,
-                          visualDensity: VisualDensity.compact,
-                        ),
-                        icon: const Icon(Icons.remove_shopping_cart_outlined,
-                            size: 16),
-                        label: Text(_t(context, 'Not available', 'غير متوفر')),
-                      ),
-                    ),
+                  const SizedBox(width: 8),
                   Text(
                     '×${i.quantity}',
                     style: SpTypography.labelLg.copyWith(
@@ -489,8 +484,6 @@ class _VendorOrderCardState extends ConsumerState<VendorOrderCard> {
   }
 }
 
-/// For the admin and the courier: which companies have packed their part
-/// ("Ready 1/2 · Khilfeh ✓"). Nothing for orders that already left.
 class OrderReadyLine extends StatelessWidget {
   const OrderReadyLine({super.key, required this.order});
 
@@ -503,7 +496,7 @@ class OrderReadyLine extends StatelessWidget {
       return const SizedBox.shrink();
     }
     final done = o.companies.where((c) => c.ready).length;
-    final all = done == o.companies.length;
+    final all = o.allReady;
     final color = all ? SpPal.green : SpPal.amber;
     return Padding(
       padding: const EdgeInsets.only(top: 4),
@@ -517,9 +510,14 @@ class OrderReadyLine extends StatelessWidget {
           Text(
             all
                 ? _t(context, 'Packed, ready for pick-up',
-                    'جهّزت جميع الشركات طلباتها، جاهز للاستلام')
-                : _t(context, 'Packed $done of ${o.companies.length}',
-                    'جهّزت $done من ${o.companies.length} شركات'),
+                    'تم التجهيز، جاهز للاستلام')
+                : o.companies.length == 1
+                    ? _t(context, 'Waiting for the company to pack it',
+                        'بانتظار تجهيز الشركة')
+                    : _t(
+                        context,
+                        'Packed $done of ${o.companies.length}',
+                        'الجاهز $done من أصل ${o.companies.length}'),
             style: SpTypography.labelSm.copyWith(
               color: color,
               fontWeight: FontWeight.w800,

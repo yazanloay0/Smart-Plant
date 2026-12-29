@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/ai/ai_client.dart';
+import '../../core/session/session_provider.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/sp_sub_page.dart';
 import '../../core/widgets/sp_tatreez.dart';
@@ -15,8 +16,6 @@ import '../store/application/product_errors.dart';
 import '../../core/models/plant_care.dart';
 import '../store/presentation/widgets/product_traits.dart';
 
-/// Company adds a product: photo, name, price, stock and a description
-/// that can be drafted from the product name.
 Future<void> showVendorProductForm(
   BuildContext context,
   WidgetRef ref,
@@ -94,6 +93,7 @@ class _VendorProductDialogState extends ConsumerState<_VendorProductDialog> {
         'Plain, factual, two sentences, no emoji, no exclamation marks, no '
         'markdown. Reply with exactly two lines: the first line in Arabic, '
         'the second line starting with "EN:" in English.',
+        token: ref.read(sessionProvider).token,
       );
       final lines = reply
           .split('\n')

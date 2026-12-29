@@ -1,22 +1,12 @@
-// Three plant-care features:
-//
-//   POST /doctor                      photos (1-4 of the same plant, checked
-//                                     together) and/or question -> which plant
-//                                     it is, its health, an answer, and the
-//                                     store products the answer recommends
-//   GET  /garden/:id/checkups         a plant's photo check-ups, newest first
-//   POST /garden/:id/checkups         save a check-up: { imagePath, healthy,
-//                                     confidence, summary, diseases }
-//   GET  /reminders                   weather reminders for my garden, from
-//                                     the forecast at my default address
-
 const express = require('express');
 const multer = require('multer');
 const Groq = require('groq-sdk');
 const db = require('../db');
 const { requireAuth, optionalAuth } = require('./auth');
 const { Refuse, handle, transaction, str } = require('./util');
+const { aiLimit } = require('./rate_limit');
 const { loadCatalog, catalogBrief, pickProducts } = require('./ai_products');
+const { askAi, AiBusy } = require('./ai_chat');
 
 const router = express.Router();
 
@@ -39,8 +29,6 @@ function waterDays(w) {
 function lightLevel(text) {
   const t = (text || '').toLowerCase();
   if (!t) return null;
-  // "Indirect" first: advice often says "bright, indirect light; direct sun
-  // can scorch it", which mentions direct sun as a warning.
   if (/(indirect|partial|part shade|filtered)/.test(t)) return 'indirect';
   if (/(full sun|direct sun|bright direct|full sunlight|bright light)/.test(t)) return 'bright';
   if (/(low light|shade|tolerates low)/.test(t)) return 'low';
@@ -48,7 +36,6 @@ function lightLevel(text) {
 }
 
 const groq = process.env.GROQ_API_KEY ? new Groq({ apiKey: process.env.GROQ_API_KEY }) : null;
-const GROQ_MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
 
 const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
   'August', 'September', 'October', 'November', 'December'];
@@ -57,7 +44,7 @@ const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July
 function doctorPrompt(lang) {
   const month = MONTHS_EN[new Date().getMonth()];
   return [
-    'You are "the SmartPlant plant doctor", an experienced agricultural engineer ' +
+    'You are "the SmartPlanet plant doctor", an experienced agricultural engineer ' +
       'who helps home gardeners and small farmers in Palestine (Nablus, Jenin, ' +
       'Ramallah, Hebron...). Mediterranean climate: hot dry summers, rainy winters, ' +
       `frost on some winter nights. It is now ${month}.`,
@@ -75,20 +62,30 @@ function doctorPrompt(lang) {
       'problem and photo discussed before. Never ask again for anything already ' +
       'said (the plant, where it is, the symptoms). In a follow-up, do not repeat ' +
       'the whole diagnosis again; answer the new question.',
-    '- When a photo check result is given, trust it: say which plant it is and ' +
-      'whether it looks healthy. Name a disease as THE diagnosis only when the ' +
-      'check says it is CONFIDENT (80% or more). When it says NOT SURE (below 80%), ' +
-      'say plainly that you are not sure yet, give the 1-2 most likely causes as ' +
-      'possibilities (not facts), and ask for ONE more close photo of the sick part ' +
-      '(the top and underside of a sick leaf, or the stem) so it can be checked ' +
-      'together with the first one. If the check has a yes/no question, ask it too.',
+    '- When a photo check result is given, trust it: say which plant it is (only ' +
+      'if the check names one; on PLANT UNKNOWN never guess a plant name) and ' +
+      'whether it looks healthy. Then by how sure the check is: CONFIDENT -> name ' +
+      'the disease as the diagnosis. LIKELY -> name it as the most likely ' +
+      'diagnosis, give its full treatment, and say in one line what would confirm ' +
+      'it (a sign to look for, or a closer photo). NOT SURE -> say plainly you are ' +
+      'not sure yet, give the 1-2 most likely causes as possibilities, and ask for ' +
+      'ONE more close photo of the sick part (top and underside of a sick leaf, or ' +
+      'the stem) so it can be checked together with the first. Base the cause and ' +
+      'treatment on the "About ..." notes from the check (translated, adapted to ' +
+      'home gardens in Palestine) rather than generic advice. If the check has a ' +
+      'yes/no question, ask it too.',
     '- For a NEW problem, use these short parts with bold titles: **التشخيص**, ' +
-      '**السبب**, **العلاج** (numbered steps with amounts and timing, e.g. "مرة ' +
-      'كل أسبوع لمدة 3 أسابيع"), **الوقاية**. For a simple question, just answer ' +
+      '**السبب**, **العلاج** (numbered steps; for watering and home remedies say ' +
+      'how much and how often), **الوقاية**. For a simple question, just answer ' +
       'in a few lines without these parts.',
     '- Give advice that fits the season and the local climate, and safe home ' +
-      'options first (water, pruning, soap/neem spray) before chemicals. With ' +
-      'chemicals, say to follow the label and wear gloves.',
+      'options first (water, pruning, soap/neem spray) before chemicals.',
+    '- NEVER give a dose, a mixing amount, a number of sprays or days between ' +
+      'sprays for a pesticide, fungicide or fertiliser product: a wrong dose can ' +
+      'harm people and plants. Say only "حسب التعليمات المكتوبة على العبوة" (in ' +
+      'English: "follow the label") and to wear gloves and a mask. If the user ' +
+      'asks for the dose, say it is on the label or to ask one of the engineers ' +
+      'in the app.',
     '- If the information is not enough to decide, give your best guess AND ask ' +
       'ONE short question (e.g. how often they water, indoor or outside).',
     '- If the plant may be dying or the problem spreads fast, say to contact one ' +
@@ -118,17 +115,16 @@ function readHistory(raw) {
 
 /** How sure a diagnosis must be before we call it one. */
 const SURE = 0.8;
+/** Below this it is only a possibility, not "the likely diagnosis". */
+const LIKELY = 0.5;
+/** Below this the plant's name is more often wrong than right. */
+const PLANT_SURE = 0.5;
 
-/**
- * Plant.id: which plant it is AND its health, in one call. Several photos of
- * the same plant (other angles, a close-up of the sick part) are checked
- * together, which makes the result surer.
- */
 async function checkPhoto(images) {
-  if (!PLANT_ID_KEY) throw new Refuse(500, 'no_key', 'Plant.id API key is not configured.');
   if (images.some((image) => !IMAGE_TYPES.has(image.mimetype))) {
     throw new Refuse(400, 'bad_image', 'Send a JPG, PNG or WEBP photo.');
   }
+  if (!PLANT_ID_KEY) throw new Refuse(500, 'no_key', 'Plant.id API key is not configured.');
   const url = 'https://api.plant.id/v3/identification?details=' +
     'common_names,description,watering,best_light_condition,best_watering,treatment';
   let r;
@@ -167,6 +163,183 @@ async function checkPhoto(images) {
   return { result, plants };
 }
 
+const VISION_MODEL = process.env.GROQ_VISION_MODEL || 'qwen/qwen3.8-27b';
+const VISION_PROMPT =
+  'You are a plant pathologist looking at photos of ONE plant. Answer ONLY ' +
+  'with one JSON object, no other text: {"is_plant": true/false, ' +
+  '"common_name": English common name or null, "latin_name": scientific ' +
+  'name or null, "name_sure": 0-1 how sure you are of the plant, ' +
+  '"healthy": true/false, "healthy_sure": 0-1, "problems": [up to 3 ' +
+  '{"name": disease, pest or disorder in English, "sure": 0-1, ' +
+  '"why": the signs you see that point to it}], "seen": one or two ' +
+  'sentences on exactly what you see (spots, colours, which leaves, pests)}. ' +
+  'Be honest: give low "sure" numbers when the photo is unclear.';
+
+const unit = (x) => Math.min(1, Math.max(0, Number(x) || 0));
+
+async function visionCheck(images) {
+  if (!groq) throw new Refuse(500, 'no_key', 'No photo checker is configured.');
+  let raw;
+  try {
+    const completion = await groq.chat.completions.create({
+      model: VISION_MODEL,
+      // The free tier allows about 1000 output tokens a minute.
+      max_tokens: 700,
+      reasoning_effort: 'none',
+      messages: [{
+        role: 'user',
+        content: [
+          { type: 'text', text: VISION_PROMPT },
+          ...images.map((image) => ({
+            type: 'image_url',
+            image_url: { url: `data:${image.mimetype};base64,${image.buffer.toString('base64')}` },
+          })),
+        ],
+      }],
+    });
+    raw = completion.choices?.[0]?.message?.content || '';
+  } catch (e) {
+    console.error('Vision check failed:', e.message);
+    throw new Refuse(502, 'check_failed', 'Could not check the photo.');
+  }
+  let j;
+  try {
+    j = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
+  } catch {
+    console.error('Vision check: not JSON:', raw.slice(0, 200));
+    throw new Refuse(502, 'check_failed', 'Could not check the photo.');
+  }
+  const problems = (Array.isArray(j.problems) ? j.problems : []).slice(0, 3)
+    .filter((p) => p && str(p.name))
+    .map((p) => ({
+      name: str(p.name),
+      probability: unit(p.sure),
+      details: { description: str(p.why) || null },
+    }));
+  const latin = str(j.latin_name);
+  const common = str(j.common_name);
+  const healthy = j.healthy !== false;
+  const result = {
+    source: 'vision',
+    seen: str(j.seen) || null,
+    is_plant: { binary: j.is_plant !== false, probability: j.is_plant === false ? 0.1 : 0.9 },
+    is_healthy: { binary: healthy, probability: unit(j.healthy_sure ?? 0.6) },
+    disease: { suggestions: healthy && !problems.length ? [] : problems },
+  };
+  const plants = latin || common ? [{
+    name: latin || common,
+    probability: unit(j.name_sure),
+    commonNames: common ? [common] : [],
+    description: null,
+    waterEveryDays: null,
+    light: null,
+    wateringTip: null,
+    lightTip: null,
+  }] : [];
+  return { result, plants };
+}
+
+// Pl@ntNet (free, 500 photos a day) knows plant names well but not diseases.
+const PLANTNET_KEY = process.env.PLANTNET_API_KEY;
+const PLANTNET_TYPES = new Set(['image/jpeg', 'image/png']);
+
+async function plantNet(images) {
+  const photos = images.filter((image) => PLANTNET_TYPES.has(image.mimetype));
+  if (!PLANTNET_KEY || !photos.length) return null;
+  const form = new FormData();
+  for (const image of photos) {
+    form.append('images', new Blob([image.buffer], { type: image.mimetype }),
+      image.mimetype === 'image/png' ? 'plant.png' : 'plant.jpg');
+    form.append('organs', 'auto');
+  }
+  let list;
+  try {
+    const r = await fetch('https://my-api.plantnet.org/v2/identify/all?nb-results=10&lang=en&api-key=' +
+      encodeURIComponent(PLANTNET_KEY), {
+      method: 'POST', body: form, signal: AbortSignal.timeout(15_000),
+    });
+    if (r.status === 404) return []; // no plant it knows
+    if (!r.ok) {
+      console.error('Pl@ntNet', r.status, (await r.text()).slice(0, 200));
+      return null;
+    }
+    list = (await r.json()).results || [];
+  } catch (e) {
+    // Never the address: it holds the key.
+    console.error('Pl@ntNet did not answer:', e.name);
+    return null;
+  }
+  const genusOf = (x) => x.species?.genus?.scientificNameWithoutAuthor
+    || (x.species?.scientificNameWithoutAuthor || '').split(' ')[0];
+  const genera = new Map();
+  for (const x of list) {
+    const g = genusOf(x);
+    if (!g) continue;
+    const seen = genera.get(g) || { sum: 0, top: x, common: [] };
+    seen.sum += Number(x.score) || 0;
+    seen.common.push(...(x.species.commonNames || []).slice(0, 2));
+    genera.set(g, seen);
+  }
+  return [...genera].sort((a, b) => b[1].sum - a[1].sum).slice(0, 3).map(([genus, g]) => {
+    const one = g.top.score >= PLANT_SURE || g.top.score >= g.sum * 0.7;
+    return {
+      name: one ? g.top.species.scientificNameWithoutAuthor : genus,
+      probability: unit(g.sum),
+      commonNames: one ? (g.top.species.commonNames || []) : [...new Set(g.common)].slice(0, 4),
+      description: null,
+      waterEveryDays: null,
+      light: null,
+      wateringTip: null,
+      lightTip: null,
+    };
+  });
+}
+
+const sameGenus = (a, b) =>
+  a.name.split(' ')[0].toLowerCase() === b.name.split(' ')[0].toLowerCase();
+
+/** Without Plant.id: Pl@ntNet names the plant, the vision model its health. */
+async function freeCheck(images) {
+  const [named, seen] = await Promise.all([
+    plantNet(images),
+    visionCheck(images).catch((e) => e),
+  ]);
+  if (seen instanceof Error) {
+    if (!named?.length) throw seen;
+    // The name alone is still worth showing.
+    return {
+      result: { source: 'plantnet', is_plant: { binary: true, probability: 0.9 }, disease: { suggestions: [] } },
+      plants: named,
+    };
+  }
+  if (!named) return seen;
+  const guess = seen.plants[0];
+  if (!named.length) {
+    // Pl@ntNet knows no such plant: the other name is only a guess.
+    return {
+      ...seen,
+      plants: seen.plants.map((p) => ({ ...p, probability: Math.min(p.probability, PLANT_SURE - 0.05) })),
+    };
+  }
+  // Two checks that agree are surer than one.
+  if (guess && sameGenus(guess, named[0])) {
+    named[0].probability = Math.max(named[0].probability, 0.7);
+  }
+  return { ...seen, plants: named };
+}
+
+/** Plant.id first; if it can't answer, the free checkers. */
+async function photoCheck(images) {
+  try {
+    return await checkPhoto(images);
+  } catch (e) {
+    if (!(e instanceof Refuse) || !['check_failed', 'no_key'].includes(e.code)) throw e;
+    if (!groq && !PLANTNET_KEY) throw e;
+    if (PLANT_ID_KEY) console.warn('Plant.id unavailable, using the free checkers.');
+    return freeCheck(images);
+  }
+}
+
 /** The photo check written as plain text, for the AI's answer. */
 function describeCheck(result, plants, photoCount = 1) {
   if (!result) return '';
@@ -176,32 +349,51 @@ function describeCheck(result, plants, photoCount = 1) {
     lines.push('The photo check says this is probably not a plant.');
   }
   const top = plants[0];
-  if (top) {
+  if (top && top.probability >= PLANT_SURE) {
     lines.push(`Plant: ${top.commonNames[0] || top.name} (${top.name}), ` +
       `${Math.round(top.probability * 100)}% sure.`);
+  } else if (top) {
+    // A low guess is usually a wrong plant; naming it only confuses.
+    lines.push('PLANT UNKNOWN: the check could not tell which plant this is ' +
+      `(its best guess, ${top.name}, is only ${Math.round(top.probability * 100)}%). ` +
+      'Do NOT name a plant from the check. If the user said which plant it is, ' +
+      'use that; otherwise ask them which plant it is.');
   }
+  if (result.seen) lines.push('Seen in the photo (an AI looked at it, not a dedicated plant checker; treat its guesses with care): ' + result.seen);
   const h = result.is_healthy;
   if (h) lines.push(`Healthy: ${h.binary ? 'yes' : 'no'} (${Math.round(h.probability * 100)}%).`);
   const diseases = (result.disease?.suggestions || []).slice(0, 3);
   for (const d of diseases) {
     lines.push(`Possible problem: ${d.name} (${Math.round(d.probability * 100)}%).`);
   }
-  // Sure enough to name it? Only at 80% or more.
+  // How sure: CONFIDENT at 80%+, LIKELY at 50-80%, NOT SURE below.
   const likeliest = diseases[0];
   if (likeliest && h && !h.binary) {
+    const pct = Math.round(likeliest.probability * 100);
     lines.push(likeliest.probability >= SURE
       ? `CONFIDENT: the diagnosis is ${likeliest.name}.`
-      : `NOT SURE: the best guess is only ${Math.round(likeliest.probability * 100)}% (we need 80%).`);
+      : likeliest.probability >= LIKELY
+        ? `LIKELY (${pct}%): most likely ${likeliest.name}; say it is the likely ` +
+          'diagnosis, what would confirm it, and treat for it.'
+        : `NOT SURE: the best guess is only ${pct}%.`);
+    for (const d of diseases.slice(0, 2)) {
+      if (d.probability < 0.1) continue;
+      const det = d.details || {};
+      const t = det.treatment || {};
+      const facts = [
+        det.description && `What it is: ${det.description.slice(0, 600)}`,
+        t.biological?.length && `Home/biological treatment: ${t.biological.slice(0, 3).join(' ')}`,
+        t.chemical?.length && `Chemical treatment: ${t.chemical.slice(0, 3).join(' ')}`,
+        t.prevention?.length && `Prevention: ${t.prevention.slice(0, 3).join(' ')}`,
+      ].filter(Boolean);
+      if (facts.length) lines.push(`About ${d.name}:\n${facts.join('\n')}`);
+    }
   }
   const q = result.disease?.question;
   if (q?.text) lines.push(`Yes/no question that would settle it: ${q.text}`);
   return lines.join('\n');
 }
 
-// POST /doctor  (multipart: "image" and/or "message")
-// The plant doctor in one call: with a photo it says which plant it is and
-// checks its health; with text it answers, using the photo check if there
-// was one. Answers { health, plants, reply }.
 const doctor = handle('Plant doctor', async (req, res) => {
   const typed = str(req.body?.message).slice(0, 4000);
   const photos = req.files || [];
@@ -215,7 +407,7 @@ const doctor = handle('Plant doctor', async (req, res) => {
 
   let result = null;
   let plants = [];
-  if (photos.length) ({ result, plants } = await checkPhoto(photos));
+  if (photos.length) ({ result, plants } = await photoCheck(photos));
 
   let reply = null;
   let products = [];
@@ -231,28 +423,25 @@ const doctor = handle('Plant doctor', async (req, res) => {
       console.error('Store catalog:', e.message);
       return [];
     });
-    const brief = catalogBrief(items);
+    const brief = catalogBrief(items, lang, message);
     try {
-      const completion = await groq.chat.completions.create({
-        model: GROQ_MODEL,
-        messages: [
-          {
-            role: 'system',
-            content: brief ? `${doctorPrompt(lang)}\n\n${brief}` : doctorPrompt(lang),
-          },
-          ...history,
-          { role: 'user', content },
-        ],
-      });
-      const raw = completion.choices?.[0]?.message?.content?.trim() || null;
+      const raw = await askAi(groq, [
+        {
+          role: 'system',
+          content: brief ? `${doctorPrompt(lang)}\n\n${brief}` : doctorPrompt(lang),
+        },
+        ...history,
+        { role: 'user', content },
+      ]);
       if (raw) {
-        const picked = pickProducts(raw, items);
+        const picked = pickProducts(raw, items, lang);
         reply = picked.text || null;
         products = picked.ids;
       }
     } catch (e) {
       console.error('Groq failed:', e.message);
       // The photo check is still worth showing without the answer.
+      if (!result && e instanceof AiBusy) throw new Refuse(429, 'ai_busy', e.message);
       if (!result) throw new Refuse(502, 'ai_failed', 'The AI service request failed.');
     }
   }
@@ -260,7 +449,7 @@ const doctor = handle('Plant doctor', async (req, res) => {
   res.json({ health: result, plants, reply, products, photos: photos.length });
 });
 
-router.post('/doctor', optionalAuth, (req, res) => {
+router.post('/doctor', optionalAuth, aiLimit, (req, res) => {
   // Up to 4 photos of the same plant, all named "image".
   upload.array('image', 4)(req, res, (error) => {
     if (error?.code === 'LIMIT_UNEXPECTED_FILE') {
@@ -302,14 +491,10 @@ async function careCard(top) {
     top.wateringTip ? `Watering: ${top.wateringTip}` : '',
   ].filter(Boolean).join('\n');
   try {
-    const completion = await groq.chat.completions.create({
-      model: GROQ_MODEL,
-      messages: [
-        { role: 'system', content: CARE_PROMPT },
-        { role: 'user', content: facts },
-      ],
-    });
-    const raw = completion.choices?.[0]?.message?.content || '';
+    const raw = await askAi(groq, [
+      { role: 'system', content: CARE_PROMPT },
+      { role: 'user', content: facts },
+    ]);
     const json = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
     const every = Math.round(Number(json.water_every_days));
     return {
@@ -325,13 +510,9 @@ async function careCard(top) {
   }
 }
 
-// POST /garden/identify  (multipart "image")
-// Which plant the photo shows and how to look after it, to fill the "add
-// plant" form: { name, scientific, type, probability, waterEveryDays,
-// light, tips, isPlant }. Nothing is saved here.
 const identify = handle('Identifying plant', async (req, res) => {
   if (!req.file) throw new Refuse(400, 'empty', 'Send a photo of the plant.');
-  const { result, plants } = await checkPhoto([req.file]);
+  const { result, plants } = await photoCheck([req.file]);
   const isPlant = result?.is_plant?.binary !== false;
   const top = plants[0];
   if (!top || !isPlant) {
@@ -350,7 +531,7 @@ const identify = handle('Identifying plant', async (req, res) => {
   });
 });
 
-router.post('/garden/identify', requireAuth, (req, res) => {
+router.post('/garden/identify', requireAuth, aiLimit, (req, res) => {
   upload.single('image')(req, res, (error) => {
     if (error?.code === 'LIMIT_FILE_SIZE') {
       return res.status(413).json({ code: 'too_big', detail: 'Photo must be under 10 MB.' });
@@ -504,4 +685,4 @@ router.get('/reminders', requireAuth, handle('Weather reminders', async (req, re
   return res.json({ city: place.city, reminders: out });
 }));
 
-module.exports = { router };
+module.exports = { router, doctorPrompt, readHistory };

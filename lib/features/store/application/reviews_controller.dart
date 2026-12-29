@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/api/server_status.dart';
 
 import '../../../core/session/session_provider.dart';
 
@@ -64,21 +65,15 @@ class ProductReview {
 }
 
 class ReviewsController extends Notifier<List<ProductReview>> {
-  int _nextId = 100;
-
-  /// True once the reviews came from the server (/reviews).
-  bool fromServer = false;
-
   String? get _token => ref.read(sessionProvider).token;
 
   /// Reviews are public, so they load even before signing in.
   Future<void> load() async {
     try {
       final rows = await apiSend('GET', '/reviews') as List;
-      fromServer = true;
       state = [for (final r in rows) _fromJson(r as Map<String, dynamic>)];
     } on ApiException catch (e) {
-      debugPrint('Reviews: using sample reviews (${e.code}).');
+      debugPrint('Reviews: not loaded (${e.code}).');
     }
   }
 
@@ -105,10 +100,8 @@ class ReviewsController extends Notifier<List<ProductReview>> {
     );
   }
 
-  /// Saves on the server; the answer replaces the review in the list. On
-  /// failure the list reloads, so it never shows what wasn't saved.
   Future<String?> _save(String method, String path, [Object? body]) async {
-    if (!fromServer || _token == null) return null;
+    if (_token == null) return 'no_token';
     try {
       final r = await apiSend(method, path, token: _token, body: body);
       if (r is Map<String, dynamic> && r['id'] != null) {
@@ -131,96 +124,21 @@ class ReviewsController extends Notifier<List<ProductReview>> {
       if (prev?.token != next.token) load();
     });
     Future.microtask(load);
-    final now = DateTime.now();
-    DateTime ago(int d) => now.subtract(Duration(days: d));
-    return [
-      ProductReview(
-        id: 'r1',
-        productId: 'monstera',
-        author: 'Omar Khaled',
-        stars: 5,
-        text: 'وصلت مغلفة منيح وأكبر من الصورة. بعد شهر طلعت ورقة جديدة.',
-        date: ago(12),
-        reply: ReviewReply(
-          author: 'GreenRoots Nursery',
-          text: 'يسعدنا هالكلام! انتبه تسقيها بس لما يجف أول 3 سم من التربة.',
-          date: ago(11),
-        ),
-      ),
-      ProductReview(
-        id: 'r2',
-        productId: 'monstera',
-        author: 'Rana Yousef',
-        stars: 4,
-        text: 'نبتة حلوة وصحية، بس التوصيل تأخر يوم.',
-        date: ago(20),
-      ),
-      ProductReview(
-        id: 'r3',
-        productId: 'monstera',
-        author: 'Khalil Odeh',
-        stars: 5,
-        text: 'ثاني مرة بشتري منهم، دايماً النباتات بحالة ممتازة.',
-        date: ago(41),
-      ),
-      ProductReview(
-        id: 'r4',
-        productId: 'olive-tree',
-        author: 'Lina Saleh',
-        stars: 5,
-        text: 'زيتونة نبالي صحية، حطيتها بالبلكونة وماشية تمام.',
-        date: ago(30),
-      ),
-      ProductReview(
-        id: 'r5',
-        productId: 'peace-lily',
-        author: 'Adam Nasser',
-        stars: 4,
-        text: 'حلوة، بس الأصيص البلاستيك صغير شوي عليها.',
-        date: ago(8),
-      ),
-      ProductReview(
-        id: 'r6',
-        productId: 'peace-lily',
-        author: 'Huda Ali',
-        stars: 2,
-        text: 'وصلت وفي ورقتين صفر. إن شاء الله تتحسن.',
-        date: ago(3),
-      ),
-      ProductReview(
-        id: 'r7',
-        productId: 'nordic-pot',
-        author: 'Sami Hamdan',
-        stars: 5,
-        text: 'الفخار ثقيل ومتين، ولونه أحلى من الصورة.',
-        date: ago(15),
-      ),
-    ];
+    return const [];
   }
 
   /// Adds the signed-in customer's review. Returns an error code, or null.
   Future<String?> add({
     required String productId,
-    required String author,
     required int stars,
     required String text,
-  }) async {
-    if (fromServer && _token != null) {
-      return _save('POST', '/reviews',
+  }) =>
+      _save('POST', '/reviews',
           {'productId': productId, 'stars': stars, 'body': text});
-    }
-    state = [
-      ProductReview(
-        id: 'r${_nextId++}',
-        productId: productId,
-        author: author,
-        stars: stars,
-        text: text,
-        date: DateTime.now(),
-      ),
-      ...state,
-    ];
-    return null;
+
+  /// For changes that show at once: says so if one could not be saved.
+  Future<void> _saveShown(String method, String path, [Object? body]) async {
+    if (await _save(method, path, body) != null) noteUnsaved();
   }
 
   void _update(String id, ProductReview Function(ProductReview) f) =>
@@ -231,7 +149,7 @@ class ReviewsController extends Notifier<List<ProductReview>> {
       id,
       (r) => r.copyWith(stars: stars, text: text, editedAt: DateTime.now()),
     );
-    _save('PATCH', '/reviews/$id', {'stars': stars, 'body': text});
+    _saveShown('PATCH', '/reviews/$id', {'stars': stars, 'body': text});
   }
 
   void remove(String id) {
@@ -239,7 +157,7 @@ class ReviewsController extends Notifier<List<ProductReview>> {
       for (final r in state)
         if (r.id != id) r,
     ];
-    _save('DELETE', '/reviews/$id');
+    _saveShown('DELETE', '/reviews/$id');
   }
 
   void reply(String id, String company, String text) {
@@ -249,12 +167,12 @@ class ReviewsController extends Notifier<List<ProductReview>> {
         reply: ReviewReply(author: company, text: text, date: DateTime.now()),
       ),
     );
-    _save('PUT', '/reviews/$id/reply', {'body': text});
+    _saveShown('PUT', '/reviews/$id/reply', {'body': text});
   }
 
   void removeReply(String id) {
     _update(id, (r) => r.copyWith(clearReply: true));
-    _save('DELETE', '/reviews/$id/reply');
+    _saveShown('DELETE', '/reviews/$id/reply');
   }
 }
 
@@ -308,8 +226,6 @@ final myReviewProvider =
   return null;
 });
 
-/// Any signed-in customer may rate and comment once (buying it first is
-/// not needed; reviews from buyers get a "bought it" badge).
 final canReviewProvider = Provider.family<bool, String>((ref, productId) {
   final session = ref.watch(sessionProvider);
   return session.signedIn &&

@@ -5,8 +5,6 @@ import 'package:flutter/services.dart';
 import 'sp_tatreez.dart';
 import 'sp_motion.dart';
 
-/// A row that goes left and right: swipe on phones; with a mouse, drag it,
-/// use Shift + wheel over it, or press the arrow buttons on its sides.
 class SpSideScroller extends StatefulWidget {
   const SpSideScroller({
     super.key,
@@ -30,8 +28,6 @@ class SpSideScroller extends StatefulWidget {
 class _SpSideScrollerState extends State<SpSideScroller> {
   final _ctrl = ScrollController();
 
-  /// Items slide in only while the row first appears; ones built later
-  /// by scrolling show at once.
   final _born = DateTime.now();
   bool _atStart = true;
   bool _atEnd = false;
@@ -75,8 +71,6 @@ class _SpSideScrollerState extends State<SpSideScroller> {
     );
   }
 
-  /// Shift + mouse wheel, or a sideways trackpad swipe, moves the row. The
-  /// plain wheel keeps scrolling the page.
   void _wheel(PointerSignalEvent e) {
     if (e is! PointerScrollEvent || !_ctrl.hasClients) return;
     final p = _ctrl.position;
@@ -91,8 +85,6 @@ class _SpSideScrollerState extends State<SpSideScroller> {
     }
     final target =
         (p.pixels + delta).clamp(p.minScrollExtent, p.maxScrollExtent);
-    // Only take the wheel while the row can still move that way, so the
-    // page keeps scrolling once the row reaches its end.
     if (target != p.pixels) {
       GestureBinding.instance.pointerSignalResolver.register(e, (_) {
         _ctrl.jumpTo(target);
@@ -141,8 +133,6 @@ class _SpSideScrollerState extends State<SpSideScroller> {
       height: widget.height,
       child: Stack(
         children: [
-          // Re-check the arrows whenever the row's size is known or changes
-          // (all items may fit, so there is nothing to scroll).
           NotificationListener<ScrollMetricsNotification>(
             onNotification: (_) {
               WidgetsBinding.instance.addPostFrameCallback((_) => _update());

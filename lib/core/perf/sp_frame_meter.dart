@@ -5,8 +5,6 @@ import 'dart:ui' show Display;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
-/// Turn the frame meter on for a run:
-/// `flutter run --dart-define=SP_PERF=true`.
 class SpPerfConfig {
   const SpPerfConfig._();
 
@@ -40,12 +38,6 @@ class SpFrameStats {
   bool get isSmooth => fps >= 55 || (budgetMs < 12 && fps >= 100);
 }
 
-/// A small, cheap overlay that shows how smoothly the app is drawing:
-/// frames per second, average and p95 frame time, and the share of frames
-/// that missed the display budget.
-///
-/// It listens to [SchedulerBinding] timings and repaints twice a second at
-/// most, so the meter itself stays out of the way.
 class SpFrameMeter extends StatefulWidget {
   const SpFrameMeter({
     super.key,
@@ -56,8 +48,6 @@ class SpFrameMeter extends StatefulWidget {
   /// Show the sparkline and the full set of numbers.
   final bool expanded;
 
-  /// Called when the close button is tapped; the meter hides itself when
-  /// this is null.
   final VoidCallback? onClose;
 
   @override
@@ -127,8 +117,6 @@ class _SpFrameMeterState extends State<SpFrameMeter> {
         sorted[math.min(sorted.length - 1, (sorted.length * 0.95).floor())];
     final janky = _frames.where((value) => value > _budgetMs).length;
     final average = total / _frames.length;
-    // Only report a rate while frames are still arriving, so an idle screen
-    // shows zero instead of a frozen old number.
     final fresh = DateTime.now().difference(_lastFrameAt) <
         const Duration(milliseconds: 1500);
     final fps = fresh && average > 0 ? 1000 / average : 0.0;

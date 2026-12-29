@@ -1,24 +1,10 @@
-// Accounts: sign in, sign up, "who am I", and forgot password.
-//
-//   POST /auth/login        { email, password }        -> { token, user }
-//   POST /auth/register     { name, email, password }  -> { token, user }
-//   GET  /auth/me           Authorization: Bearer ...  -> { user }
-//   POST /auth/forgot       { email }                  -> { ok, devCode? }
-//   POST /auth/verify-code  { email, code }            -> { ok }
-//   POST /auth/reset        { email, code, password }  -> { ok }
-//   POST /auth/check-password  { current }            (signed in) -> { ok }
-//   POST /auth/change-password { current?, password } (signed in) -> { ok }
-//   GET  /auth/google-config                           -> { clientId }
-//   POST /auth/google       { accessToken }            -> { token, user, created }
-//
-// Errors are { detail, code }; the app turns `code` into Arabic or English.
-
 const crypto = require('crypto');
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const db = require('../db');
 const { mailReady, sendMail, resetCodeMail } = require('./mailer');
+const { limit, hit, clear, tooMany, clientIp } = require('./rate_limit');
 
 const router = express.Router();
 
@@ -28,8 +14,6 @@ const CODE_LIFE_MIN = 10;
 const MAX_CODE_TRIES = 5;
 const EMAIL_RE = /^[\w.+-]+@[\w-]+(\.[\w-]+)+$/;
 
-// Without an email account in .env (see mailer.js), outside production the
-// reset code is returned in the response for the demo.
 const SHOW_DEV_CODE = process.env.NODE_ENV !== 'production';
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '';
 
@@ -54,29 +38,51 @@ function publicUser(u) {
   };
 }
 
+const passwordMark = (u) => crypto.createHmac('sha256', JWT_SECRET)
+  .update(u.password_hash || '').digest('base64url').slice(0, 16);
+
 function tokenFor(u) {
-  return jwt.sign({ sub: String(u.id), role: u.role }, JWT_SECRET, {
+  return jwt.sign({ sub: String(u.id), role: u.role, pw: passwordMark(u) }, JWT_SECRET, {
     expiresIn: TOKEN_LIFE,
   });
 }
 
-/** Middleware: puts the signed-in user's id and role on req.auth. */
-function requireAuth(req, res, next) {
+async function readToken(req) {
   const m = /^Bearer (.+)$/.exec(req.get('Authorization') || '');
-  if (!m) return fail(res, 401, 'no_token', 'Sign in first.');
+  if (!m) return { code: 'no_token' };
+  let p;
   try {
-    const p = jwt.verify(m[1], JWT_SECRET);
-    req.auth = { userId: Number(p.sub), role: p.role };
-    return next();
+    p = jwt.verify(m[1], JWT_SECRET);
   } catch {
-    return fail(res, 401, 'bad_token', 'Your session has ended. Sign in again.');
+    return { code: 'bad_token' };
   }
+  const { rows: [u] } = await db.query(
+    'SELECT id, role, blocked, password_hash FROM users WHERE id = $1', [Number(p.sub)]);
+  if (!u || p.pw !== passwordMark(u)) return { code: 'bad_token' };
+  if (u.blocked) return { code: 'blocked' };
+  return { auth: { userId: Number(u.id), role: u.role } };
 }
 
-/**
- * Middleware: only these roles may continue. Use after requireAuth:
- *   router.post('/x', requireAuth, requireRole('admin', 'vendor'), handler)
- */
+const TOKEN_ERRORS = {
+  no_token: 'Sign in first.',
+  bad_token: 'Your session has ended. Sign in again.',
+  blocked: 'This account is blocked.',
+};
+
+/** Middleware: puts the signed-in user's id and role on req.auth. */
+async function requireAuth(req, res, next) {
+  let r;
+  try {
+    r = await readToken(req);
+  } catch (error) {
+    console.error('Checking the session failed:', error.message);
+    return fail(res, 503, 'db_down', 'Could not reach the database.');
+  }
+  if (!r.auth) return fail(res, 401, r.code, TOKEN_ERRORS[r.code]);
+  req.auth = r.auth;
+  return next();
+}
+
 function requireRole(...roles) {
   return (req, res, next) =>
     roles.includes(req.auth?.role)
@@ -85,15 +91,13 @@ function requireRole(...roles) {
 }
 
 /** Middleware: reads the token when there is one, but never blocks. */
-function optionalAuth(req, _res, next) {
-  const m = /^Bearer (.+)$/.exec(req.get('Authorization') || '');
-  if (m) {
-    try {
-      const p = jwt.verify(m[1], JWT_SECRET);
-      req.auth = { userId: Number(p.sub), role: p.role };
-    } catch {
-      // An old or broken token just means "not signed in" here.
-    }
+async function optionalAuth(req, _res, next) {
+  try {
+    // An old or broken token just means "not signed in" here.
+    const { auth } = await readToken(req);
+    if (auth) req.auth = auth;
+  } catch (error) {
+    console.error('Checking the session failed:', error.message);
   }
   next();
 }
@@ -103,19 +107,25 @@ const findUser = async (email) =>
 
 // ───────────────────────── Sign in / sign up ─────────────────────────
 
-router.post('/login', async (req, res) => {
+router.post('/login', limit({ name: 'login-ip', max: 60, minutes: 15 }), async (req, res) => {
   const email = cleanEmail(req.body?.email);
   const password = text(req.body?.password);
   if (!EMAIL_RE.test(email) || !password) {
     return fail(res, 400, 'bad_input', 'Enter your email and password.');
   }
+  const who = `${email}|${clientIp(req)}`;
+  const wait = hit('login', who, 10, 15) || hit('login-email', email, 50, 15);
+  if (wait) return tooMany(res, wait);
   try {
     const user = await findUser(email);
-    // Same answer for "no such email" and "wrong password", so the form
-    // can't be used to find out who has an account.
+    if (user && !user.password_hash) {
+      return fail(res, 401, 'google_account',
+        'This account signs in with Google. Use "Continue with Google", or set a password with "Forgot password".');
+    }
     const ok = user?.password_hash && (await bcrypt.compare(password, user.password_hash));
     if (!ok) return fail(res, 401, 'bad_credentials', 'Wrong email or password.');
     if (user.blocked) return fail(res, 403, 'blocked', 'This account is blocked.');
+    clear('login', who);
     return res.json({ token: tokenFor(user), user: publicUser(user) });
   } catch (error) {
     console.error('Login failed:', error.message);
@@ -123,7 +133,7 @@ router.post('/login', async (req, res) => {
   }
 });
 
-router.post('/register', async (req, res) => {
+router.post('/register', limit({ name: 'register', max: 20, minutes: 60 }), async (req, res) => {
   const name = text(req.body?.name).trim();
   const email = cleanEmail(req.body?.email);
   const password = text(req.body?.password);
@@ -151,18 +161,23 @@ router.post('/register', async (req, res) => {
 });
 
 router.get('/me', requireAuth, async (req, res) => {
-  const { rows } = await db.query('SELECT * FROM users WHERE id = $1', [req.auth.userId]);
-  if (!rows[0]) return fail(res, 401, 'bad_token', 'Account not found.');
-  // A blocked account is signed out when the app next checks the session.
-  if (rows[0].blocked) return fail(res, 401, 'blocked', 'This account is blocked.');
-  return res.json({ user: publicUser(rows[0]) });
+  try {
+    const { rows } = await db.query('SELECT * FROM users WHERE id = $1', [req.auth.userId]);
+    if (!rows[0]) return fail(res, 401, 'bad_token', 'Account not found.');
+    return res.json({ user: publicUser(rows[0]) });
+  } catch (error) {
+    console.error('Loading the account failed:', error.message);
+    return fail(res, 503, 'db_down', 'Could not reach the database.');
+  }
 });
 
 // ───────────────────────── Forgot password ─────────────────────────
 
-router.post('/forgot', async (req, res) => {
+router.post('/forgot', limit({ name: 'forgot-ip', max: 20, minutes: 60 }), async (req, res) => {
   const email = cleanEmail(req.body?.email);
   if (!EMAIL_RE.test(email)) return fail(res, 400, 'bad_email', 'Enter a valid email.');
+  const wait = hit('forgot', email, 5, 60);
+  if (wait) return tooMany(res, wait);
   try {
     const user = await findUser(email);
     // Unknown email: answer the same way, but create nothing.
@@ -221,7 +236,9 @@ async function checkCode(req, res) {
   return reset;
 }
 
-router.post('/verify-code', async (req, res) => {
+const codeLimit = limit({ name: 'code', max: 30, minutes: 15 });
+
+router.post('/verify-code', codeLimit, async (req, res) => {
   try {
     if (await checkCode(req, res)) res.json({ ok: true });
   } catch (error) {
@@ -230,7 +247,7 @@ router.post('/verify-code', async (req, res) => {
   }
 });
 
-router.post('/reset', async (req, res) => {
+router.post('/reset', codeLimit, async (req, res) => {
   const password = text(req.body?.password);
   if (password.length < 8) {
     return fail(res, 400, 'short_password', 'Password must be at least 8 characters.');
@@ -252,9 +269,11 @@ router.post('/reset', async (req, res) => {
 
 // ───────────────────────── Change password ─────────────────────────
 
-// Step 1 of "change password": is the current password right? The app asks
-// for the new one only after this says yes.
-router.post('/check-password', requireAuth, async (req, res) => {
+const passwordLimit = limit({
+  name: 'password', max: 15, minutes: 15, key: (req) => req.auth.userId,
+});
+
+router.post('/check-password', requireAuth, passwordLimit, async (req, res) => {
   const current = text(req.body?.current);
   try {
     const { rows: [user] } = await db.query(
@@ -271,7 +290,7 @@ router.post('/check-password', requireAuth, async (req, res) => {
   }
 });
 
-router.post('/change-password', requireAuth, async (req, res) => {
+router.post('/change-password', requireAuth, passwordLimit, async (req, res) => {
   const current = text(req.body?.current);
   const password = text(req.body?.password);
   if (password.length < 8) {
@@ -287,10 +306,11 @@ router.post('/change-password', requireAuth, async (req, res) => {
     if (user.password_hash && (await bcrypt.compare(password, user.password_hash))) {
       return fail(res, 400, 'same_password', 'The new password is the same as the old one.');
     }
-    await db.query('UPDATE users SET password_hash = $1 WHERE id = $2', [
-      await bcrypt.hash(password, 10), user.id,
-    ]);
-    return res.json({ ok: true });
+    const { rows: [changed] } = await db.query(
+      'UPDATE users SET password_hash = $1 WHERE id = $2 RETURNING *',
+      [await bcrypt.hash(password, 10), user.id]);
+    // Every older token stops working; this device goes on with a new one.
+    return res.json({ ok: true, token: tokenFor(changed) });
   } catch (error) {
     console.error('Change password failed:', error.message);
     return fail(res, 503, 'db_down', 'Could not reach the database.');

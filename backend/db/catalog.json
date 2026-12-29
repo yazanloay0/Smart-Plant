@@ -151,7 +151,7 @@
     "light": "bright",
     "water": 7,
     "difficulty": "easy",
-    "pet_safe": true
+    "pet_safe": false
    },
    "treats": [],
    "badge": "Baladi",
@@ -174,7 +174,7 @@
     "light": "bright",
     "water": 7,
     "difficulty": "easy",
-    "pet_safe": true
+    "pet_safe": false
    },
    "treats": [],
    "badge": "Baladi",
@@ -197,7 +197,7 @@
     "light": "bright",
     "water": 7,
     "difficulty": "easy",
-    "pet_safe": true
+    "pet_safe": false
    },
    "treats": [],
    "badge": "Heritage",
@@ -244,7 +244,7 @@
     "light": "bright",
     "water": 4,
     "difficulty": "moderate",
-    "pet_safe": true
+    "pet_safe": false
    },
    "treats": [],
    "badge": "Baladi",
@@ -290,7 +290,7 @@
     "light": "bright",
     "water": 5,
     "difficulty": "moderate",
-    "pet_safe": true
+    "pet_safe": false
    },
    "treats": [],
    "badge": "Hebron",
@@ -313,7 +313,7 @@
     "light": "bright",
     "water": 7,
     "difficulty": "moderate",
-    "pet_safe": true
+    "pet_safe": false
    },
    "treats": [],
    "badge": "Baladi",
@@ -421,14 +421,13 @@
    "price": 6,
    "stock": 80,
    "categories": [
-    "outdoor",
-    "petFriendly"
+    "outdoor"
    ],
    "care": {
     "light": "medium",
     "water": 3,
     "difficulty": "easy",
-    "pet_safe": true
+    "pet_safe": false
    },
    "treats": [],
    "badge": "Herb",
@@ -2199,7 +2198,7 @@
     "light": "bright",
     "water": 7,
     "difficulty": "easy",
-    "pet_safe": true
+    "pet_safe": false
    },
    "treats": [],
    "badge": "Fruit",

@@ -1,15 +1,3 @@
-// Questions on products. A customer asks on the product page; the question
-// goes to the company that sells the product, which answers from its
-// dashboard (the admin can answer or remove any question). Everyone sees
-// the questions and answers.
-//
-//   GET    /products/:id/questions   everyone: the product's questions, newest first
-//   POST   /products/:id/questions   customer: { body }
-//   GET    /questions/inbox          company: questions on its products;
-//                                    admin: all (?open=1 for unanswered only)
-//   POST   /questions/:id/answer     the product's company, or the admin: { answer }
-//   DELETE /questions/:id            the asker while unanswered, or the admin
-
 const express = require('express');
 const db = require('../db');
 const { requireAuth, requireRole, optionalAuth } = require('./auth');
@@ -48,7 +36,7 @@ const toJson = (r, me, role) => ({
   answeredAt: r.answered_at,
   answeredBy: r.answer
     ? {
-      name: r.answer_company || (r.answer_role === 'admin' ? 'SmartPlant' : r.answer_name),
+      name: r.answer_company || (r.answer_role === 'admin' ? 'SmartPlanet' : r.answer_name),
       kind: r.answer_company ? 'company' : r.answer_role === 'admin' ? 'admin' : 'staff',
       logo: r.answer_logo || null,
     }
@@ -69,7 +57,8 @@ router.post('/products/:id/questions', requireAuth, requireRole('customer'), han
   if (body.length < 3) throw new Refuse(400, 'need_text', 'Write your question.');
   if (body.length > 500) throw new Refuse(400, 'too_long', 'Keep it under 500 characters.');
   const { rowCount } = await db.query(
-    'SELECT 1 FROM products WHERE id = $1 AND approved AND NOT archived', [req.params.id]);
+    `SELECT 1 FROM products p JOIN companies c ON c.id = p.company_id
+     WHERE p.id = $1 AND p.approved AND c.approved AND NOT p.archived`, [req.params.id]);
   if (!rowCount) throw new Refuse(404, 'not_found', 'Product not found.');
   // A few questions a day per person is plenty.
   const { rows: [n] } = await db.query(

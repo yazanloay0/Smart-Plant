@@ -8,13 +8,9 @@ import '../../core/theme/app_typography.dart';
 import '../../core/widgets/sp_sub_page.dart';
 import '../../core/widgets/sp_tatreez.dart';
 import '../delivery/delivery_map.dart';
+import '../orders/application/order_errors.dart';
 import 'application/account_controllers.dart';
 
-/// "New address" in three easy steps: what to call it (Home / Work / other),
-/// the city from a list, the street, and a pin on the map so the courier
-/// finds the door (tap the map, or "use my location"). Opens from My
-/// addresses, checkout and visit booking. With [editing] it changes a
-/// saved address instead. Returns the saved address, or null when closed.
 Future<Address?> showAddressForm(
   BuildContext context,
   WidgetRef ref, {
@@ -58,8 +54,6 @@ class _AddressFormState extends ConsumerState<_AddressForm> {
   LatLng? _pin;
   String? _error;
 
-  /// Bumped when the camera should jump (city changed, location found);
-  /// a plain tap only moves the pin, so the map doesn't jump under you.
   int _camera = 0;
   bool _locating = false;
   String? _locateError;
@@ -144,7 +138,10 @@ class _AddressFormState extends ConsumerState<_AddressForm> {
   bool get _ar => Localizations.localeOf(context).languageCode == 'ar';
   String _t(String en, String ar) => _ar ? ar : en;
 
-  void _save() {
+  bool _saving = false;
+
+  Future<void> _save() async {
+    if (_saving) return;
     final label = switch (_kind) {
       _Kind.home => _t('Home', 'المنزل'),
       _Kind.work => _t('Work', 'العمل'),
@@ -163,26 +160,23 @@ class _AddressFormState extends ConsumerState<_AddressForm> {
     }
     final book = ref.read(addressesProvider.notifier);
     final editing = widget.editing;
-    final Address address;
-    if (editing != null) {
-      address = Address(
-        id: editing.id,
-        label: label,
-        city: _city,
-        street: street,
-        phone: phone,
-        location: _pin,
-      );
-      book.update(address);
-    } else {
-      address = book.add(
-        label: label,
-        city: _city,
-        street: street,
-        phone: phone,
-        location: _pin,
-        makeDefault: widget.makeDefault,
-      );
+    final address = Address(
+      id: editing?.id ?? '',
+      label: label,
+      city: _city,
+      street: street,
+      phone: phone,
+      location: _pin,
+    );
+    _saving = true;
+    final error = editing != null
+        ? await book.update(address)
+        : await book.add(address, makeDefault: widget.makeDefault);
+    _saving = false;
+    if (!mounted) return;
+    if (error != null) {
+      setState(() => _error = orderErrorText(context, error));
+      return;
     }
     Navigator.pop(context, address);
   }
@@ -397,8 +391,6 @@ class _AddressFormState extends ConsumerState<_AddressForm> {
             ClipRRect(
               borderRadius: BorderRadius.circular(14),
               child: DeliveryMap(
-                // Only a city change or "my location" moves the camera;
-                // a tap just moves the pin.
                 key: ValueKey('$_city-$_camera'),
                 height: 230,
                 showWarehouse: false,

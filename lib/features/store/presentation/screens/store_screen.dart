@@ -6,6 +6,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/sp_tatreez.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../application/store_controller.dart';
+import '../../../shell/presentation/server_notice.dart';
 import '../widgets/store_filters.dart';
 import '../../../../core/widgets/sp_side_scroller.dart';
 import '../../../home/presentation/widgets/home_showcase.dart';
@@ -26,8 +27,6 @@ class StoreScreen extends ConsumerWidget {
     final StoreController controller =
         ref.read(storeControllerProvider.notifier);
     final bool isWideLayout = MediaQuery.sizeOf(context).width >= 800;
-    // The shell ends the page above its bottom bar, so on phones the cart bar
-    // only needs a small gap and the last products need room for that bar.
     final double cartBarBottom =
         isWideLayout ? _kCartBarBottomWide : _kCartBarGap;
     final double bottomClearance =
@@ -71,8 +70,6 @@ class StoreScreen extends ConsumerWidget {
                             const StoreFilterPills(),
                             // The running offers, live (the same strip as home).
                             const HomeOffersStrip(),
-                            // A new kind, search, filter or sort starts again from
-                            // the first page.
                             _StoreProducts(
                               key: ValueKey(
                                 '${state.selectedCategory}|${state.searchQuery}|'
@@ -462,10 +459,6 @@ class _CategoryChips extends StatelessWidget {
   }
 }
 
-/// The products in the store.
-///  - Looking at everything (no kind, search or filter): one row per kind
-///    (indoor, outdoor, fruit trees...), each with "See all" that picks it.
-///  - A kind, a search or a filter: the first 12, then "Show more".
 class _StoreProducts extends ConsumerStatefulWidget {
   const _StoreProducts({super.key});
 
@@ -548,9 +541,11 @@ class _StoreProductsState extends ConsumerState<_StoreProducts> {
         );
 
     if (products.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.fromLTRB(20, 16, 20, 0),
-        child: _EmptyState(),
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+        child: ref.read(storeControllerProvider.notifier).fromServer
+            ? const _EmptyState()
+            : const LoadingOrRetry(),
       );
     }
 
